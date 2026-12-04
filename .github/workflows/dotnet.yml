@@ -3,8 +3,18 @@ name: .NET
 on:
   push:
     branches: ["master"]
+    paths-ignore: ["**.md", "documentation/**"]
   pull_request:
     branches: ["master"]
+    paths-ignore: ["**.md", "documentation/**"]
+
+permissions:
+  contents: read
+
+# Cancel superseded pull request runs; never cancel a run on master.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -13,26 +23,30 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
       - name: Setup .NET
-        uses: actions/setup-dotnet@v2
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: 8.0.x
-      - name: Restore dependencies test
-        run: dotnet restore FacturX.Test/FacturX.Test.csproj
-      - name: Build test
-        run: dotnet build FacturX.Test/FacturX.Test.csproj --no-restore
-      - name: Actual test
-        run: dotnet test FacturX.Test/FacturX.Test.csproj --no-build --verbosity normal
+      - name: Cache NuGet packages
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+      # Builds every target framework of the library first, so a broken target fails fast.
+      - name: Build library
+        run: dotnet build FacturX/FacturX.csproj
+      - name: Test
+        run: dotnet test FacturX.Test/FacturX.Test.csproj --verbosity normal
       # Windows only: the font tests need Arial, which is missing on the Linux runner (see issue #53)
       - name: Test PDF library
         if: runner.os == 'Windows'
         run: dotnet test FacturX.PDF.Test/FacturX.PDF.Test.csproj --verbosity normal
       - name: Test HTML renderer
         run: dotnet test FacturX.Render.Test/FacturX.Render.Test.csproj
-      - name: Restore library dependencies
-        run: dotnet restore FacturX/FacturX.csproj
-      - name: Build library
-        run: dotnet build FacturX/FacturX.csproj --no-restore
