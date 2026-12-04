@@ -539,6 +539,14 @@ namespace FacturX
         public TransportModeCodes? TransportMode { get; set; }
 
         /// <summary>
+        /// Maximum size of an invoice XML document accepted by <see cref="Load(Stream)"/>, <see cref="Load(string)"/>
+        /// and <see cref="GetVersion(Stream)"/>/<see cref="GetVersion(string)"/> (20 MiB).
+        /// Larger inputs are rejected with an <see cref="IllegalStreamException"/> before they are read, to bound memory use
+        /// for untrusted invoices.
+        /// </summary>
+        public const long MaxXmlSizeInBytes = 20 * 1024 * 1024;
+
+        /// <summary>
         /// Gets the ZUGFeRD version of a ZUGFeRD invoice that is passed via filename
         ///
         /// </summary>
