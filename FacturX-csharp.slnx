@@ -6,5 +6,6 @@
     <Project Path="FacturX.Test/FacturX.Test.csproj" />
     <Project Path="FacturX.PDF.Test/FacturX.PDF.Test.csproj" />
     <Project Path="FacturX.Excel.Test/FacturX.Excel.Test.csproj" />
+    <Project Path="FacturX.Render.Test/FacturX.Render.Test.csproj" />
     <Project Path="FacturX.Render.Demo/FacturX.Render.Demo.csproj" />
 </Solution>

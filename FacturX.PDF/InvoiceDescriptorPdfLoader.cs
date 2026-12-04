@@ -19,6 +19,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -65,22 +66,13 @@ namespace FacturX.PDF
 
         private static InvoiceDescriptor _LoadXml(PdfDocument document)
         {
-            PdfStream stream = _GetEmbeddedXmlStream(document);
-            if (stream == null)
+            PdfDictionary file = _GetEmbeddedXmlFile(document);
+            if (file?.Stream == null)
             {
                 return null;
             }
 
-            byte[] bytes;
-            if (stream.TryUnfilter())
-            {
-                bytes = stream.Value;
-            }
-            else
-            {
-                PdfSharp.Pdf.Filters.FlateDecode flate = new PdfSharp.Pdf.Filters.FlateDecode();
-                bytes = flate.Decode(stream.Value, new PdfSharp.Pdf.Filters.FilterParms(null));
-            }
+            byte[] bytes = _DecodeBounded(file, InvoicePdfProcessor.MaxEmbeddedXmlSize);
 
             // UTF-8 BOM sauber entfernen
             if (bytes.Length >= 3 &&
@@ -98,7 +90,55 @@ namespace FacturX.PDF
         } // !_LoadXml()
 
 
-        private static PdfStream _GetEmbeddedXmlStream(PdfDocument document, string xmlFileName = null)
+        /// <summary>
+        /// Returns the decoded content of the embedded file stream, but never more than maxSize bytes.
+        /// Only unfiltered and plain /FlateDecode streams are accepted, because only these can be decoded
+        /// incrementally here; PDFsharp's own filters always decode the whole stream into memory first.
+        /// </summary>
+        private static byte[] _DecodeBounded(PdfDictionary file, int maxSize)
+        {
+            byte[] raw = file.Stream.Value;
+            PdfItem filter = file.Elements["/Filter"];
+            if (filter is PdfArray filters && filters.Elements.Count == 1)
+            {
+                filter = filters.Elements[0];
+            }
+
+            if (filter == null)
+            {
+                if (raw.Length > maxSize)
+                {
+                    throw new EmbeddedXmlTooLargeException(maxSize);
+                }
+                return raw;
+            }
+
+            if (!(filter is PdfName name) || name.Value != "/FlateDecode" || file.Elements.ContainsKey("/DecodeParms"))
+            {
+                throw new NotSupportedException($"Unsupported filter for the embedded invoice XML: {filter}");
+            }
+
+            // DeflateStream reads raw deflate data only, so skip a zlib header (RFC 1950) if present
+            int offset = raw.Length >= 2 && (raw[0] & 0x0F) == 8 && ((raw[0] << 8) | raw[1]) % 31 == 0 ? 2 : 0;
+            using (var deflate = new DeflateStream(new MemoryStream(raw, offset, raw.Length - offset), CompressionMode.Decompress))
+            using (var result = new MemoryStream())
+            {
+                byte[] buffer = new byte[81920];
+                int read;
+                while ((read = deflate.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    if (result.Length + read > maxSize)
+                    {
+                        throw new EmbeddedXmlTooLargeException(maxSize);
+                    }
+                    result.Write(buffer, 0, read);
+                }
+                return result.ToArray();
+            }
+        } // !_DecodeBounded()
+
+
+        private static PdfDictionary _GetEmbeddedXmlFile(PdfDocument document, string xmlFileName = null)
         {
             List<string> potentialFilenames = new List<string>() { "FacturX.xml", "zugferd-invoice.xml", "factur-x.xml", "xrechnung.xml" };
             if (!String.IsNullOrWhiteSpace(xmlFileName))
@@ -163,13 +203,12 @@ namespace FacturX.PDF
 
                         if (fDict != null)
                         {
-                            var embeded = fDict.Value as PdfDictionary;
-                            return embeded.Stream;
+                            return fDict.Value as PdfDictionary;
                         }
                     }
                 } // !foreach(pdfElement)
             }
             return null;
-        } // !_GetEmbeddedXmlStream()
+        } // !_GetEmbeddedXmlFile()
     }
 }

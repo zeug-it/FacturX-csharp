@@ -30,6 +30,8 @@ jobs:
       - name: Test PDF library
         if: runner.os == 'Windows'
         run: dotnet test FacturX.PDF.Test/FacturX.PDF.Test.csproj --verbosity normal
+      - name: Test HTML renderer
+        run: dotnet test FacturX.Render.Test/FacturX.Render.Test.csproj
       - name: Restore library dependencies
         run: dotnet restore FacturX/FacturX.csproj
       - name: Build library
