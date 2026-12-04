@@ -37,6 +37,14 @@ namespace FacturX.PDF
 {
     public class InvoicePdfProcessor
     {
+        /// <summary>
+        /// Maximum decoded size in bytes (20 MiB) of the invoice XML embedded in a PDF.
+        /// Loading stops as soon as the decoded XML exceeds this size and throws an
+        /// <see cref="EmbeddedXmlTooLargeException"/>, which protects against decompression bombs.
+        /// </summary>
+        public const int MaxEmbeddedXmlSize = 20 * 1024 * 1024;
+
+
         public static async Task<InvoiceDescriptor> LoadFromPdfAsync(Stream pdfStream)
         {
             return await InvoiceDescriptorPdfLoader.LoadAsync(pdfStream);

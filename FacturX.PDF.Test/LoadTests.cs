@@ -18,6 +18,8 @@
  */
 using FacturX;
 using FacturX.PDF;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.Filters;
 
 namespace FacturX.PDF.Test
 {
@@ -70,5 +72,60 @@ namespace FacturX.PDF.Test
             Assert.IsTrue(ex.Source.Equals("FacturX.PDF"));
             Assert.IsTrue(ex.Message.Trim().Equals("Could not find PDF Element AF containing"));
         } // BasicLoadPdfFileWithPassword()
+
+
+        [TestMethod]
+        public void LoadGeneratedPdfWithFlateEncodedXml()
+        {
+            using MemoryStream pdf = _CreatePdfWithEmbeddedXml(paddedXmlSize: 0);
+
+            InvoiceDescriptor desc = InvoicePdfProcessor.LoadFromPdf(pdf);
+
+            Assert.AreEqual("471102", desc.InvoiceNo);
+        } // !LoadGeneratedPdfWithFlateEncodedXml()
+
+
+        [TestMethod]
+        public void LoadPdfWithOversizedEmbeddedXmlIsRejected()
+        {
+            // well-formed XML padded with whitespace: a few KB compressed, one byte over the limit decoded
+            using MemoryStream pdf = _CreatePdfWithEmbeddedXml(paddedXmlSize: InvoicePdfProcessor.MaxEmbeddedXmlSize + 1);
+
+            Assert.ThrowsException<EmbeddedXmlTooLargeException>(() => InvoicePdfProcessor.LoadFromPdf(pdf));
+        } // !LoadPdfWithOversizedEmbeddedXmlIsRejected()
+
+
+        private static MemoryStream _CreatePdfWithEmbeddedXml(int paddedXmlSize)
+        {
+            using MemoryStream xml = new MemoryStream();
+            new InvoiceProvider().CreateInvoice().Save(xml, FacturXVersion.Version23, Profile.Comfort);
+            byte[] xmlBytes = xml.ToArray();
+            byte[] content = new byte[Math.Max(paddedXmlSize, xmlBytes.Length)];
+            Array.Fill(content, (byte)' ');
+            Buffer.BlockCopy(xmlBytes, 0, content, 0, xmlBytes.Length);
+
+            PdfDocument document = new PdfDocument();
+            document.AddPage();
+            PdfDictionary file = new PdfDictionary();
+            file.CreateStream(Filtering.FlateDecode.Encode(content));
+            file.Elements.Add("/Filter", new PdfName("/FlateDecode"));
+            file.Elements.Add("/Type", new PdfName("/EmbeddedFile"));
+            document.Internals.AddObject(file);
+            PdfDictionary ef = new PdfDictionary();
+            ef.Elements.Add("/F", file.Reference);
+            PdfDictionary fileSpec = new PdfDictionary();
+            fileSpec.Elements.Add("/Type", new PdfName("/Filespec"));
+            fileSpec.Elements.Add("/F", new PdfString("factur-x.xml"));
+            fileSpec.Elements.Add("/EF", ef);
+            document.Internals.AddObject(fileSpec);
+            PdfArray af = new PdfArray(document);
+            af.Elements.Add(fileSpec.Reference!); // set by AddObject()
+            document.Internals.Catalog.Elements.Add("/AF", af);
+
+            MemoryStream pdf = new MemoryStream();
+            document.Save(pdf, closeStream: false);
+            pdf.Position = 0;
+            return pdf;
+        } // !_CreatePdfWithEmbeddedXml()
     }
 }
