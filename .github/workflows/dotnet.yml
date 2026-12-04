@@ -26,6 +26,8 @@ jobs:
         run: dotnet build FacturX.Test/FacturX.Test.csproj --no-restore
       - name: Actual test
         run: dotnet test FacturX.Test/FacturX.Test.csproj --no-build --verbosity normal
+      - name: Test PDF library
+        run: dotnet test FacturX.PDF.Test/FacturX.PDF.Test.csproj --verbosity normal
       - name: Restore library dependencies
         run: dotnet restore FacturX/FacturX.csproj
       - name: Build library
