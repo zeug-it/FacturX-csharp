@@ -137,8 +137,46 @@ namespace FacturX
         } //!_AddNamespaceIfExists()
 
 
+        /// <summary>
+        /// Parses untrusted invoice XML: rejects any DTD (internal or external entities), never resolves external
+        /// resources and enforces <see cref="InvoiceDescriptor.MaxXmlSizeInBytes"/>.
+        /// The stream is not closed.
+        /// </summary>
+        /// <exception cref="IllegalStreamException">The stream is larger than <see cref="InvoiceDescriptor.MaxXmlSizeInBytes"/>.</exception>
+        /// <exception cref="XmlException">The document is malformed or contains a DTD.</exception>
+        protected static XmlDocument _LoadXmlDocument(Stream stream)
+        {
+            _EnsureWithinSizeLimit(stream);
+
+            XmlDocument doc = new XmlDocument { XmlResolver = null };
+            // XmlTextReader with default settings reproduces XmlDocument.Load(Stream) exactly (no newline or attribute
+            // normalization, lenient character references); it is not disposed because that would close the caller's stream.
+            XmlTextReader reader = new XmlTextReader(stream, doc.NameTable)
+            {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null
+            };
+            doc.Load(reader);
+            return doc;
+        } // !_LoadXmlDocument()
+
+
+        /// <summary>
+        /// Rejects streams larger than <see cref="InvoiceDescriptor.MaxXmlSizeInBytes"/> before any full read.
+        /// </summary>
+        protected static void _EnsureWithinSizeLimit(Stream stream)
+        {
+            // shortcut: only seekable streams are checked; every public entry point already requires seeking (format detection rewinds the stream).
+            if (stream.CanSeek && stream.Length > InvoiceDescriptor.MaxXmlSizeInBytes)
+            {
+                throw new IllegalStreamException(String.Format("Invoice XML is larger than the maximum of {0} bytes", InvoiceDescriptor.MaxXmlSizeInBytes));
+            }
+        } // !_EnsureWithinSizeLimit()
+
+
         protected bool _IsReadableByThisReaderVersion(Stream stream, IList<string> validURIs)
         {
+            _EnsureWithinSizeLimit(stream);
             long oldStreamPosition = stream.Position;
             stream.Position = 0;
             using (StreamReader reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true))

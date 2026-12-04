@@ -52,8 +52,7 @@ namespace FacturX
             string firstPartOfDocument = System.Text.Encoding.UTF8.GetString(firstPartOfDocumentBuffer);
             bool isInvoice = true;
 
-            XmlDocument doc = new XmlDocument();
-            doc.Load(stream);
+            XmlDocument doc = _LoadXmlDocument(stream);
             XmlNamespaceManager nsmgr = new XmlNamespaceManager(doc.DocumentElement.OwnerDocument.NameTable);
 
             if ((firstPartOfDocument.IndexOf("<CreditNote", StringComparison.OrdinalIgnoreCase) > -1) ||
@@ -518,6 +517,7 @@ namespace FacturX
 
         private new bool _IsReadableByThisReaderVersion(Stream stream, IList<string> validURIs)
         {
+            _EnsureWithinSizeLimit(stream);
             long oldStreamPosition = stream.Position;
             stream.Position = 0;
             using (StreamReader reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true))
