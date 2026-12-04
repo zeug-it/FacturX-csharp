@@ -22,6 +22,8 @@ jobs:
         run: dotnet build FacturX.Test/FacturX.Test.csproj --no-restore
       - name: Actual test
         run: dotnet test FacturX.Test/FacturX.Test.csproj --no-build --verbosity normal
+      - name: Test HTML renderer
+        run: dotnet test FacturX.Render.Test/FacturX.Render.Test.csproj
       - name: Restore library dependencies
         run: dotnet restore FacturX/FacturX.csproj
       - name: Build library
