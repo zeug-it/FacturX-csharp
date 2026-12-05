@@ -19,9 +19,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices.ComTypes;
 using System.Text;
 using System.Xml;
 
@@ -127,7 +124,7 @@ namespace FacturX
     /// // Ergebnis: &lt;ram:ID schemeID="0088" /&gt;
     /// </code>
     /// </summary>
-    internal class ProfileAwareXmlTextWriter
+    internal class ProfileAwareXmlTextWriter : IDisposable
     {
         private XmlWriter TextWriter;
         private Stack<StackInfo> XmlStack = new Stack<StackInfo>();
@@ -167,10 +164,10 @@ namespace FacturX
             };
         } // !_CreateSettings()
 
-        public void Close()
+        public void Dispose()
         {
-            this.TextWriter?.Close();
-        } // !Close()
+            this.TextWriter?.Dispose();
+        } // !Dispose()
 
         public void Flush()
         {
@@ -218,35 +215,11 @@ namespace FacturX
                 return;
             }
 
-            if (!_IsValidXmlString(value))
-            {
-                if (_AutomaticallyCleanInvalidXmlCharacters == true)
-                {
-                    value = _CleanInvalidXmlChars(value);
-                }
-                else
-                {
-                    throw new IllegalCharacterException($"'{value}' contains illegal characters for xml.");
-                }
-            }
-
             WriteElementString(prefix, tagName, value, profile);
         } // !WriteOptionalElementString()
 
         public void WriteElementString(string prefix, string localName, string ns, string value, Profile profile = Profile.Unknown)
         {
-            if (!_IsValidXmlString(value))
-            {
-                if (_AutomaticallyCleanInvalidXmlCharacters == true)
-                {
-                    value = _CleanInvalidXmlChars(value);
-                }
-                else
-                {
-                    throw new IllegalCharacterException($"'{value}' contains illegal characters for xml.");
-                }
-            }
-
             Profile safeProfile = profile;
             if (profile == Profile.Unknown)
             {
@@ -258,6 +231,7 @@ namespace FacturX
                 return;
             }
 
+            value = _EnsureValidXmlString(value);
             _FlushPendingStartElements();
 
             // write value
@@ -292,19 +266,9 @@ namespace FacturX
 
         public void WriteAttributeString(string prefix, string localName, string value, Profile profile = Profile.Unknown)
         {
-            StackInfo infoForCurrentNode = this.XmlStack.First();
-            if (!infoForCurrentNode.IsVisible)
+            if (!_IsCurrentNodeWritable(profile))
             {
                 return;
-            }
-
-            if (profile != Profile.Unknown)
-            {
-                Profile bitmask = profile & this.CurrentProfile;
-                if (bitmask != this.CurrentProfile)
-                {
-                    return;
-                }
             }
 
             _FlushPendingStartElements();
@@ -322,24 +286,12 @@ namespace FacturX
 
         public void WriteValue(string value, Profile profile = Profile.Unknown)
         {
-            if (!_IsValidXmlString(value))
-            {
-                if (_AutomaticallyCleanInvalidXmlCharacters == true)
-                {
-                    value = _CleanInvalidXmlChars(value);
-                }
-                else
-                {
-                    throw new IllegalCharacterException($"'{value}' contains illegal characters for xml.");
-                }
-            }
-
-            StackInfo infoForCurrentNode = this.XmlStack.First();
-            if (!infoForCurrentNode.IsVisible)
+            if (!_IsCurrentNodeWritable(profile))
             {
                 return;
             }
 
+            value = _EnsureValidXmlString(value);
             _FlushPendingStartElements();
 
             // write value
@@ -348,24 +300,12 @@ namespace FacturX
 
         public void WriteComment(string comment, Profile profile = Profile.Unknown)
         {
-            if (!_IsValidXmlString(comment))
-            {
-                if (_AutomaticallyCleanInvalidXmlCharacters == true)
-                {
-                    comment = _CleanInvalidXmlChars(comment);
-                }
-                else
-                {
-                    throw new IllegalCharacterException($"'{comment}' contains illegal characters for xml.");
-                }
-            }
-
-            StackInfo infoForCurrentNode = this.XmlStack.FirstOrDefault();
-            if ((infoForCurrentNode != null) && !infoForCurrentNode.IsVisible)
+            if (!_IsCurrentNodeWritable(profile))
             {
                 return;
             }
 
+            comment = _EnsureValidXmlString(comment);
             _FlushPendingStartElements();
 
             // write value
@@ -374,24 +314,12 @@ namespace FacturX
 
         public void WriteRawString(string value, Profile profile = Profile.Unknown)
         {
-            if (!_IsValidXmlString(value))
-            {
-                if (_AutomaticallyCleanInvalidXmlCharacters == true)
-                {
-                    value = _CleanInvalidXmlChars(value);
-                }
-                else
-                {
-                    throw new IllegalCharacterException($"'{value}' contains illegal characters for xml.");
-                }
-            }
-
-            StackInfo infoForCurrentNode = this.XmlStack.First();
-            if (!infoForCurrentNode.IsVisible)
+            if (!_IsCurrentNodeWritable(profile))
             {
                 return;
             }
 
+            value = _EnsureValidXmlString(value);
             _FlushPendingStartElements();
             _NeedToIndentEndElement = true;
 
@@ -409,8 +337,7 @@ namespace FacturX
                 return;
             }
 
-            StackInfo infoForCurrentNode = this.XmlStack.First();
-            if (!infoForCurrentNode.IsVisible)
+            if (!_IsCurrentNodeWritable(profile))
             {
                 return;
             }
@@ -450,7 +377,11 @@ namespace FacturX
                     continue;
                 }
 
-                string ns = Namespaces.ContainsKey(info.Prefix) ? Namespaces[info.Prefix] : null;
+                string ns = null;
+                if (info.Prefix != null)
+                {
+                    Namespaces.TryGetValue(info.Prefix, out ns);
+                }
 
                 if (!String.IsNullOrWhiteSpace(info.Prefix))
                 {
@@ -483,6 +414,15 @@ namespace FacturX
 
             return true;
         } // !_DoesProfileFitToCurrentProfile()
+
+        /// <summary>
+        /// Content belongs to the innermost open element (or the document when none is open).
+        /// A hidden ancestor already marks that element as hidden.
+        /// </summary>
+        private bool _IsCurrentNodeWritable(Profile profile)
+        {
+            return (this.XmlStack.Count == 0 || this.XmlStack.Peek().IsVisible) && _DoesProfileFitToCurrentProfile(profile);
+        } // !_IsCurrentNodeWritable()
 
         private bool _IsNodeVisible()
         {
@@ -570,6 +510,21 @@ namespace FacturX
         private bool _IsValidXmlString(string input)
         {
             return ScanXmlString(input, false, out _);
+        }
+
+        private string _EnsureValidXmlString(string value)
+        {
+            if (_IsValidXmlString(value))
+            {
+                return value;
+            }
+
+            if (_AutomaticallyCleanInvalidXmlCharacters)
+            {
+                return _CleanInvalidXmlChars(value);
+            }
+
+            throw new IllegalCharacterException($"'{value}' contains illegal characters for xml.");
         }
         #endregion // !Cleanup function
     }

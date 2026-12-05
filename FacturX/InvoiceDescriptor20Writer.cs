@@ -60,7 +60,7 @@ namespace FacturX
         /// <remarks>BR-53: BT-6 und BT-111 verwenden dieselbe Ausgabebedingung.</remarks>
         public override void Save(InvoiceDescriptor descriptor, Stream stream, FacturXFormats format = FacturXFormats.CII, InvoiceFormatOptions options = null)
         {
-            if (!stream.CanWrite || !stream.CanSeek)
+            if (!stream.CanWrite)
             {
                 throw new IllegalStreamException("Cannot write to stream");
             }
@@ -71,7 +71,8 @@ namespace FacturX
             }
 
             // write data
-            long streamPosition = stream.Position;
+            // Non-seekable targets (HTTP response, pipe) are written without rewinding.
+            long streamPosition = stream.CanSeek ? stream.Position : 0;
 
             this._Descriptor = descriptor;
             this._Writer = new ProfileAwareXmlTextWriter(stream, descriptor.Profile, options?.AutomaticallyCleanInvalidCharacters ?? false);
@@ -1048,9 +1049,12 @@ namespace FacturX
 
             _Writer.WriteEndElement(); // !ram:Invoice
             _Writer.WriteEndDocument();
-            _Writer.Flush();
+            _Writer.Dispose(); // flushes; the target stream stays open
 
-            stream.Seek(streamPosition, SeekOrigin.Begin);
+            if (stream.CanSeek)
+            {
+                stream.Seek(streamPosition, SeekOrigin.Begin);
+            }
         } // !Save()
 
 
