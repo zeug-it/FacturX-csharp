@@ -62,7 +62,7 @@ namespace FacturX
 
             InvoiceDescriptor retval = new InvoiceDescriptor
             {
-                IsTest = XmlUtils.NodeAsBool(doc.DocumentElement, "//rsm:SpecifiedExchangedDocumentContext/ram:TestIndicator", nsmgr, false),
+                IsTest = XmlUtils.NodeAsBool(doc.DocumentElement, "//rsm:SpecifiedExchangedDocumentContext/ram:TestIndicator", nsmgr) ?? false,
                 BusinessProcess = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:BusinessProcessSpecifiedDocumentContextParameter/ram:ID", nsmgr),
                 Profile = default(Profile).FromString(XmlUtils.NodeAsString(doc.DocumentElement, "//ram:GuidelineSpecifiedDocumentContextParameter/ram:ID", nsmgr)),
                 Name = XmlUtils.NodeAsString(doc.DocumentElement, "//rsm:HeaderExchangedDocument/ram:Name", nsmgr),
@@ -75,9 +75,9 @@ namespace FacturX
             {
                 string content = XmlUtils.NodeAsString(node, ".//ram:Content", nsmgr);
                 string subjectCodeAsString = XmlUtils.NodeAsString(node, ".//ram:SubjectCode", nsmgr);
-                SubjectCodes subjectCode = EnumExtensions.StringToEnum<SubjectCodes>(subjectCodeAsString);
+                SubjectCodes? subjectCode = EnumExtensions.StringToNullableEnum<SubjectCodes>(subjectCodeAsString);
                 string contentCodeAsString = XmlUtils.NodeAsString(node, ".//ram:ContentCode", nsmgr);
-                ContentCodes contentCode = EnumExtensions.StringToEnum<ContentCodes>(contentCodeAsString);
+                ContentCodes? contentCode = EnumExtensions.StringToNullableEnum<ContentCodes>(contentCodeAsString);
                 retval.AddNote(content, subjectCode, contentCode);
             }
 
@@ -128,7 +128,7 @@ namespace FacturX
             //Read TransportModeCodes --> BT-X-152
             if (XmlUtils.NodeExists(doc, "//ram:ApplicableSupplyChainTradeDelivery/ram:RelatedSupplyChainConsignment/ram:SpecifiedLogisticsTransportMovement/ram:ModeCode", nsmgr))
             {
-                retval.TransportMode = EnumExtensions.StringToEnum<TransportModeCodes>(XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableSupplyChainTradeDelivery/ram:RelatedSupplyChainConsignment/ram:SpecifiedLogisticsTransportMovement/ram:ModeCode", nsmgr));
+                retval.TransportMode = EnumExtensions.StringToNullableEnum<TransportModeCodes>(XmlUtils.NodeAsString(doc.DocumentElement, "//ram:ApplicableSupplyChainTradeDelivery/ram:RelatedSupplyChainConsignment/ram:SpecifiedLogisticsTransportMovement/ram:ModeCode", nsmgr));
             }
 
             foreach (XmlNode referenceNode in doc.SelectNodes("//ram:ApplicableSupplyChainTradeAgreement/ram:AdditionalReferencedDocument", nsmgr))
@@ -195,10 +195,14 @@ namespace FacturX
             // anchored at the header: line settlements may contain SpecifiedTradeAllowanceCharge as well
             foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableSupplyChainTradeSettlement/ram:SpecifiedTradeAllowanceCharge", nsmgr))
             {
-                bool chargeIndicator = XmlUtils.NodeAsBool(node, ".//ram:ChargeIndicator", nsmgr);
-                if (chargeIndicator) // charge
+                bool? chargeIndicator = XmlUtils.NodeAsBool(node, ".//ram:ChargeIndicator", nsmgr);
+                if (!chargeIndicator.HasValue)
                 {
-                    retval._AddTradeCharge(XmlUtils.NodeAsDecimal(node, ".//ram:BasisAmount", nsmgr, 0).Value,
+                    continue; // neither allowance nor charge
+                }
+                if (chargeIndicator.Value) // charge
+                {
+                    retval._AddTradeCharge(XmlUtils.NodeAsDecimal(node, ".//ram:BasisAmount", nsmgr),
                                            retval.Currency,
                                            XmlUtils.NodeAsDecimal(node, ".//ram:ActualAmount", nsmgr, 0).Value,
                                            XmlUtils.NodeAsDecimal(node, "./ram:CalculationPercent", nsmgr),
@@ -210,7 +214,7 @@ namespace FacturX
                 }
                 else // allowance
                 {
-                    retval._AddTradeAllowance(XmlUtils.NodeAsDecimal(node, ".//ram:BasisAmount", nsmgr, 0).Value,
+                    retval._AddTradeAllowance(XmlUtils.NodeAsDecimal(node, ".//ram:BasisAmount", nsmgr),
                                               retval.Currency,
                                               XmlUtils.NodeAsDecimal(node, ".//ram:ActualAmount", nsmgr, 0).Value,
                                               XmlUtils.NodeAsDecimal(node, "./ram:CalculationPercent", nsmgr),
@@ -238,14 +242,14 @@ namespace FacturX
                 _ReadPaymentTerms(retval, node, nsmgr);
             }
 
-            retval.LineTotalAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//ram:SpecifiedTradeSettlementMonetarySummation/ram:LineTotalAmount", nsmgr, 0).Value;
+            retval.LineTotalAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//ram:SpecifiedTradeSettlementMonetarySummation/ram:LineTotalAmount", nsmgr);
             retval.ChargeTotalAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//ram:SpecifiedTradeSettlementMonetarySummation/ram:ChargeTotalAmount", nsmgr, null);
             retval.AllowanceTotalAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//ram:SpecifiedTradeSettlementMonetarySummation/ram:AllowanceTotalAmount", nsmgr, null);
             retval.TaxBasisAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//ram:SpecifiedTradeSettlementMonetarySummation/ram:TaxBasisTotalAmount", nsmgr, null);
-            retval.TaxTotalAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//ram:SpecifiedTradeSettlementMonetarySummation/ram:TaxTotalAmount", nsmgr, 0).Value;
-            retval.GrandTotalAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//ram:SpecifiedTradeSettlementMonetarySummation/ram:GrandTotalAmount", nsmgr, 0).Value;
+            retval.TaxTotalAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//ram:SpecifiedTradeSettlementMonetarySummation/ram:TaxTotalAmount", nsmgr);
+            retval.GrandTotalAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//ram:SpecifiedTradeSettlementMonetarySummation/ram:GrandTotalAmount", nsmgr);
             retval.TotalPrepaidAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//ram:SpecifiedTradeSettlementMonetarySummation/ram:TotalPrepaidAmount", nsmgr, null);
-            retval.DuePayableAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//ram:SpecifiedTradeSettlementMonetarySummation/ram:DuePayableAmount", nsmgr, 0).Value;
+            retval.DuePayableAmount = XmlUtils.NodeAsDecimal(doc.DocumentElement, "//ram:SpecifiedTradeSettlementMonetarySummation/ram:DuePayableAmount", nsmgr);
 
             retval.OrderDate = XmlUtils.NodeAsDateTime(doc.DocumentElement, "//ram:ApplicableSupplyChainTradeAgreement/ram:BuyerOrderReferencedDocument/ram:IssueDateTime/udt:DateTimeString", nsmgr);
             if (!retval.OrderDate.HasValue)
@@ -257,7 +261,7 @@ namespace FacturX
 
             foreach (XmlNode node in doc.SelectNodes("//ram:IncludedSupplyChainTradeLineItem", nsmgr))
             {
-                retval._AddTradeLineItem(_parseTradeLineItem(node, nsmgr));
+                retval._AddTradeLineItem(_parseTradeLineItem(node, retval.Currency, nsmgr));
             }
             return retval;
         } // !Load()
@@ -279,7 +283,7 @@ namespace FacturX
         } // !IsReadableByThisReaderVersion()
 
 
-        private static TradeLineItem _parseTradeLineItem(XmlNode tradeLineItem, XmlNamespaceManager nsmgr = null)
+        private static TradeLineItem _parseTradeLineItem(XmlNode tradeLineItem, CurrencyCodes invoiceCurrency, XmlNamespaceManager nsmgr = null)
         {
             if (tradeLineItem == null)
             {
@@ -327,17 +331,21 @@ namespace FacturX
             XmlNodeList appliedTradeAllowanceChargeNodes = tradeLineItem.SelectNodes(".//ram:SpecifiedSupplyChainTradeAgreement/ram:GrossPriceProductTradePrice/ram:AppliedTradeAllowanceCharge", nsmgr);
             foreach (XmlNode appliedTradeAllowanceChargeNode in appliedTradeAllowanceChargeNodes)
             {
-                bool chargeIndicator = XmlUtils.NodeAsBool(appliedTradeAllowanceChargeNode, "./ram:ChargeIndicator/udt:Indicator", nsmgr);
-                decimal basisAmount = XmlUtils.NodeAsDecimal(appliedTradeAllowanceChargeNode, "./ram:BasisAmount", nsmgr, 0).Value;
-                decimal calculationPercent = XmlUtils.NodeAsDecimal(appliedTradeAllowanceChargeNode, "./ram:CalculationPercent", nsmgr, 0).Value;
+                bool? chargeIndicator = XmlUtils.NodeAsBool(appliedTradeAllowanceChargeNode, "./ram:ChargeIndicator/udt:Indicator", nsmgr);
+                if (!chargeIndicator.HasValue)
+                {
+                    continue; // neither allowance nor charge
+                }
+                decimal? basisAmount = XmlUtils.NodeAsDecimal(appliedTradeAllowanceChargeNode, "./ram:BasisAmount", nsmgr, null);
+                decimal? calculationPercent = XmlUtils.NodeAsDecimal(appliedTradeAllowanceChargeNode, "./ram:CalculationPercent", nsmgr, null);
                 string basisAmountCurrency = XmlUtils.NodeAsString(appliedTradeAllowanceChargeNode, "./ram:BasisAmount/@currencyID", nsmgr);
                 decimal actualAmount = XmlUtils.NodeAsDecimal(appliedTradeAllowanceChargeNode, "./ram:ActualAmount", nsmgr, 0).Value;
                 string reason = XmlUtils.NodeAsString(appliedTradeAllowanceChargeNode, "./ram:Reason", nsmgr);
                 string reasonCode = XmlUtils.NodeAsString(appliedTradeAllowanceChargeNode, "./ram:ReasonCode", nsmgr);
 
-                if (chargeIndicator) // charge
+                if (chargeIndicator.Value) // charge
                 {
-                    item.AddTradeCharge(EnumExtensions.StringToEnum<CurrencyCodes>(basisAmountCurrency),
+                    item.AddTradeCharge((EnumExtensions.StringToNullableEnum<CurrencyCodes>(basisAmountCurrency) ?? invoiceCurrency),
                                         basisAmount,
                                         actualAmount,
                                         calculationPercent,
@@ -346,7 +354,7 @@ namespace FacturX
                 }
                 else // allowance
                 {
-                    item.AddTradeAllowance(EnumExtensions.StringToEnum<CurrencyCodes>(basisAmountCurrency),
+                    item.AddTradeAllowance((EnumExtensions.StringToNullableEnum<CurrencyCodes>(basisAmountCurrency) ?? invoiceCurrency),
                                            basisAmount,
                                            actualAmount,
                                            calculationPercent,
@@ -405,26 +413,7 @@ namespace FacturX
             item.PackageQuantity = XmlUtils.NodeAsDecimal(tradeLineItem, ".//ram:SpecifiedSupplyChainTradeDelivery/ram:PackageQuantity", nsmgr);
             item.PackageUnitCode = EnumExtensions.StringToNullableEnum<QuantityCodes>(XmlUtils.NodeAsString(tradeLineItem, ".//ram:SpecifiedSupplyChainTradeDelivery/ram:PackageQuantity/@unitCode", nsmgr));
 
-            // shortcut: same logic as IInvoiceDescriptorReader._ReadSpecifiedLineAllowanceCharges (#44) with the v1 element name; merge once both are on master
-            foreach (XmlNode node in tradeLineItem.SelectNodes(".//ram:SpecifiedSupplyChainTradeSettlement/ram:SpecifiedTradeAllowanceCharge", nsmgr))
-            {
-                bool chargeIndicator = XmlUtils.NodeAsBool(node, "./ram:ChargeIndicator/udt:Indicator", nsmgr);
-                decimal? basisAmount = XmlUtils.NodeAsDecimal(node, "./ram:BasisAmount", nsmgr, null);
-                CurrencyCodes currency = EnumExtensions.StringToEnum<CurrencyCodes>(XmlUtils.NodeAsString(node, "./ram:BasisAmount/@currencyID", nsmgr));
-                decimal actualAmount = XmlUtils.NodeAsDecimal(node, "./ram:ActualAmount", nsmgr, 0).Value;
-                string reason = XmlUtils.NodeAsString(node, "./ram:Reason", nsmgr);
-                decimal? chargePercentage = XmlUtils.NodeAsDecimal(node, "./ram:CalculationPercent", nsmgr, null);
-                string reasonCode = XmlUtils.NodeAsString(node, "./ram:ReasonCode", nsmgr);
-
-                if (chargeIndicator) // charge
-                {
-                    item.AddSpecifiedTradeCharge(currency, basisAmount, actualAmount, chargePercentage, reason, EnumExtensions.StringToNullableEnum<ChargeReasonCodes>(reasonCode));
-                }
-                else // allowance
-                {
-                    item.AddSpecifiedTradeAllowance(currency, basisAmount, actualAmount, chargePercentage, reason, EnumExtensions.StringToNullableEnum<AllowanceReasonCodes>(reasonCode));
-                }
-            }
+            _ReadSpecifiedLineAllowanceCharges(item, tradeLineItem, nsmgr, invoiceCurrency, "ram:SpecifiedSupplyChainTradeSettlement");
 
             return item;
         } // !_parseTradeLineItem()
@@ -438,7 +427,7 @@ namespace FacturX
             return new AdditionalReferencedDocument()
             {
                 ID = XmlUtils.NodeAsString(node, "ram:ID", nsmgr),
-                TypeCode = EnumExtensions.StringToEnum<AdditionalReferencedDocumentTypeCode>(XmlUtils.NodeAsString(node, "ram:TypeCode", nsmgr)),
+                TypeCode = EnumExtensions.StringToNullableEnum<AdditionalReferencedDocumentTypeCode>(XmlUtils.NodeAsString(node, "ram:TypeCode", nsmgr)),
                 ReferenceTypeCode = EnumExtensions.StringToNullableEnum<ReferenceTypeCodes>(XmlUtils.NodeAsString(node, "ram:ReferenceTypeCode", nsmgr)),
                 IssueDateTime = XmlUtils.NodeAsDateTime(node, "ram:IssueDateTime", nsmgr)
             };

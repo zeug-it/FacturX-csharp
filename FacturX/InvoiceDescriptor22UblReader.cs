@@ -85,7 +85,7 @@ namespace FacturX
 
             InvoiceDescriptor retval = new InvoiceDescriptor
             {
-                IsTest = XmlUtils.NodeAsBool(doc.DocumentElement, "//cbc:TestIndicator", nsmgr, false),
+                IsTest = XmlUtils.NodeAsBool(doc.DocumentElement, "//cbc:TestIndicator", nsmgr) ?? false,
                 BusinessProcess = XmlUtils.NodeAsString(doc.DocumentElement, "//cbc:ProfileID", nsmgr),
                 Profile = default(Profile).FromString(XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:CustomizationID", nsmgr)),
                 InvoiceNo = XmlUtils.NodeAsString(doc.DocumentElement, "/*/cbc:ID", nsmgr),
@@ -305,11 +305,11 @@ namespace FacturX
             DateTime? taxPointDate = XmlUtils.NodeAsDateTime(baseNode, "./cbc:TaxPointDate", nsmgr); // BT-7, same target as CII
             foreach (XmlNode node in doc.SelectNodes("/*/cac:TaxTotal/cac:TaxSubtotal", nsmgr))
             {
-                retval.AddApplicableTradeTax(XmlUtils.NodeAsDecimal(node, "cbc:TaxableAmount", nsmgr, 0).Value,
+                retval._AddApplicableTradeTax(XmlUtils.NodeAsDecimal(node, "cbc:TaxableAmount", nsmgr, 0).Value,
                                              XmlUtils.NodeAsDecimal(node, "cac:TaxCategory/cbc:Percent", nsmgr, 0).Value,
                                              XmlUtils.NodeAsDecimal(node, "cbc:TaxAmount", nsmgr, 0).Value,
-                                             EnumExtensions.StringToEnum<TaxTypes>(XmlUtils.NodeAsString(node, "cac:TaxCategory/cac:TaxScheme/cbc:ID", nsmgr)),
-                                             EnumExtensions.StringToEnum<TaxCategoryCodes>(XmlUtils.NodeAsString(node, "cac:TaxCategory/cbc:ID", nsmgr)),
+                                             EnumExtensions.StringToNullableEnum<TaxTypes>(XmlUtils.NodeAsString(node, "cac:TaxCategory/cac:TaxScheme/cbc:ID", nsmgr)),
+                                             EnumExtensions.StringToNullableEnum<TaxCategoryCodes>(XmlUtils.NodeAsString(node, "cac:TaxCategory/cbc:ID", nsmgr)),
                                              null,
                                              EnumExtensions.StringToNullableEnum<TaxExemptionReasonCodes>(XmlUtils.NodeAsString(node, "cac:TaxCategory/cbc:TaxExemptionReasonCode", nsmgr)),
                                              XmlUtils.NodeAsString(node, "cac:TaxCategory/cbc:TaxExemptionReason", nsmgr)
@@ -321,11 +321,15 @@ namespace FacturX
             // so we specify the node with the parent node
             foreach (XmlNode node in baseNode.SelectNodes("./cac:AllowanceCharge", nsmgr))
             {
-                bool chargeIndicator = XmlUtils.NodeAsBool(node, ".//cbc:ChargeIndicator", nsmgr);
-
-                if (chargeIndicator) // charge
+                bool? chargeIndicator = XmlUtils.NodeAsBool(node, ".//cbc:ChargeIndicator", nsmgr);
+                if (!chargeIndicator.HasValue)
                 {
-                    retval._AddTradeCharge(XmlUtils.NodeAsDecimal(node, ".//cbc:BaseAmount", nsmgr, 0).Value,
+                    continue; // neither allowance nor charge
+                }
+
+                if (chargeIndicator.Value) // charge
+                {
+                    retval._AddTradeCharge(XmlUtils.NodeAsDecimal(node, ".//cbc:BaseAmount", nsmgr),
                                            retval.Currency,
                                            XmlUtils.NodeAsDecimal(node, ".//cbc:Amount", nsmgr, 0).Value,
                                            XmlUtils.NodeAsDecimal(node, ".//cbc:MultiplierFactorNumeric", nsmgr), // BT-101
@@ -333,11 +337,11 @@ namespace FacturX
                                            EnumExtensions.StringToNullableEnum<TaxTypes>(XmlUtils.NodeAsString(node, ".//cac:TaxCategory/cac:TaxScheme/cbc:ID", nsmgr)),
                                            EnumExtensions.StringToNullableEnum<TaxCategoryCodes>(XmlUtils.NodeAsString(node, ".//cac:TaxCategory/cbc:ID", nsmgr)),
                                            XmlUtils.NodeAsDecimal(node, ".//cac:TaxCategory/cbc:Percent", nsmgr, 0).Value,
-                                           EnumExtensions.StringToEnum<ChargeReasonCodes>(XmlUtils.NodeAsString(node, "./cbc:AllowanceChargeReasonCode", nsmgr)));
+                                           EnumExtensions.StringToNullableEnum<ChargeReasonCodes>(XmlUtils.NodeAsString(node, "./cbc:AllowanceChargeReasonCode", nsmgr)));
                 }
                 else // allowance
                 {
-                    retval._AddTradeAllowance(XmlUtils.NodeAsDecimal(node, ".//cbc:BaseAmount", nsmgr, 0).Value,
+                    retval._AddTradeAllowance(XmlUtils.NodeAsDecimal(node, ".//cbc:BaseAmount", nsmgr),
                                               retval.Currency,
                                               XmlUtils.NodeAsDecimal(node, ".//cbc:Amount", nsmgr, 0).Value,
                                               XmlUtils.NodeAsDecimal(node, ".//cbc:MultiplierFactorNumeric", nsmgr), // BT-94
@@ -345,7 +349,7 @@ namespace FacturX
                                               EnumExtensions.StringToNullableEnum<TaxTypes>(XmlUtils.NodeAsString(node, ".//cac:TaxCategory/cac:TaxScheme/cbc:ID", nsmgr)),
                                               EnumExtensions.StringToNullableEnum<TaxCategoryCodes>(XmlUtils.NodeAsString(node, ".//cac:TaxCategory/cbc:ID", nsmgr)),
                                               XmlUtils.NodeAsDecimal(node, ".//cac:TaxCategory/cbc:Percent", nsmgr, 0).Value,
-                                              EnumExtensions.StringToEnum<AllowanceReasonCodes>(XmlUtils.NodeAsString(node, "./cbc:AllowanceChargeReasonCode", nsmgr)));
+                                              EnumExtensions.StringToNullableEnum<AllowanceReasonCodes>(XmlUtils.NodeAsString(node, "./cbc:AllowanceChargeReasonCode", nsmgr)));
                 }
             }
 
@@ -483,7 +487,7 @@ namespace FacturX
 
             foreach (XmlNode node in doc.SelectNodes(tradeLineItemSelector, nsmgr))
             {
-                retval._AddTradeLineItems(_parseTradeLineItem(node, nsmgr));
+                retval._AddTradeLineItems(_parseTradeLineItem(node, retval.Currency, nsmgr));
             }
 
             return retval;
@@ -532,7 +536,7 @@ namespace FacturX
         } // !_IsUblRoot()
 
 
-        private static List<TradeLineItem> _parseTradeLineItem(XmlNode tradeLineItem, XmlNamespaceManager nsmgr = null, string parentLineId = null)
+        private static List<TradeLineItem> _parseTradeLineItem(XmlNode tradeLineItem, CurrencyCodes invoiceCurrency, XmlNamespaceManager nsmgr = null, string parentLineId = null)
         {
             if (tradeLineItem == null)
             {
@@ -571,8 +575,8 @@ namespace FacturX
                 NetQuantity = XmlUtils.NodeAsDecimal(tradeLineItem, "./cac:Price/cbc:BaseQuantity", nsmgr),
                 BilledQuantity = billedQuantity ?? 0,
                 LineTotalAmount = XmlUtils.NodeAsDecimal(tradeLineItem, "./cbc:LineExtensionAmount", nsmgr, 0),
-                TaxCategoryCode = EnumExtensions.StringToEnum<TaxCategoryCodes>(XmlUtils.NodeAsString(tradeLineItem, "./cac:Item/cac:ClassifiedTaxCategory/cbc:ID", nsmgr)),
-                TaxType = EnumExtensions.StringToEnum<TaxTypes>(XmlUtils.NodeAsString(tradeLineItem, "./cac:Item/cac:ClassifiedTaxCategory/cac:TaxScheme/cbc:ID", nsmgr)),
+                TaxCategoryCode = EnumExtensions.StringToNullableEnum<TaxCategoryCodes>(XmlUtils.NodeAsString(tradeLineItem, "./cac:Item/cac:ClassifiedTaxCategory/cbc:ID", nsmgr)),
+                TaxType = EnumExtensions.StringToNullableEnum<TaxTypes>(XmlUtils.NodeAsString(tradeLineItem, "./cac:Item/cac:ClassifiedTaxCategory/cac:TaxScheme/cbc:ID", nsmgr)),
                 TaxPercent = XmlUtils.NodeAsDecimal(tradeLineItem, "./cac:Item/cac:ClassifiedTaxCategory/cbc:Percent", nsmgr, 0).Value,
                 NetUnitPrice = netUnitPrice,
                 GrossUnitPrice = grossUnitPrice,
@@ -699,58 +703,62 @@ namespace FacturX
             XmlNodeList specifiedTradeAllowanceChargeNodes = tradeLineItem.SelectNodes("./cac:AllowanceCharge", nsmgr);
             foreach (XmlNode specifiedTradeAllowanceChargeNode in specifiedTradeAllowanceChargeNodes)
             {
-                bool chargeIndicator = XmlUtils.NodeAsBool(specifiedTradeAllowanceChargeNode, "./cbc:ChargeIndicator", nsmgr);
-                decimal basisAmount = XmlUtils.NodeAsDecimal(specifiedTradeAllowanceChargeNode, "./cbc:BaseAmount", nsmgr, 0).Value; // BT-137 / BT-142
+                bool? chargeIndicator = XmlUtils.NodeAsBool(specifiedTradeAllowanceChargeNode, "./cbc:ChargeIndicator", nsmgr);
+                if (!chargeIndicator.HasValue)
+                {
+                    continue; // neither allowance nor charge
+                }
+                decimal? basisAmount = XmlUtils.NodeAsDecimal(specifiedTradeAllowanceChargeNode, "./cbc:BaseAmount", nsmgr, null); // BT-137 / BT-142
                 string basisAmountCurrency = XmlUtils.NodeAsString(specifiedTradeAllowanceChargeNode, "./cbc:BaseAmount/@currencyID", nsmgr);
                 decimal actualAmount = XmlUtils.NodeAsDecimal(specifiedTradeAllowanceChargeNode, "./cbc:Amount", nsmgr, 0).Value; // BT-136 / BT-141
                 decimal? chargePercentage = XmlUtils.NodeAsDecimal(specifiedTradeAllowanceChargeNode, "./cbc:MultiplierFactorNumeric", nsmgr); // BT-138 / BT-143
                 string reason = XmlUtils.NodeAsString(specifiedTradeAllowanceChargeNode, "./cbc:AllowanceChargeReason", nsmgr);
                 string reasonCode = XmlUtils.NodeAsString(specifiedTradeAllowanceChargeNode, "./cbc:AllowanceChargeReasonCode", nsmgr);
 
-                if (chargeIndicator) // charge
+                if (chargeIndicator.Value) // charge
                 {
-                    item.AddSpecifiedTradeCharge(EnumExtensions.StringToEnum<CurrencyCodes>(basisAmountCurrency),
+                    item.AddSpecifiedTradeCharge((EnumExtensions.StringToNullableEnum<CurrencyCodes>(basisAmountCurrency) ?? invoiceCurrency),
                                                  basisAmount,
                                                  actualAmount,
                                                  chargePercentage,
                                                  reason,
-                                                 EnumExtensions.StringToEnum<ChargeReasonCodes>(reasonCode));
+                                                 EnumExtensions.StringToNullableEnum<ChargeReasonCodes>(reasonCode));
                 }
                 else // allowance
                 {
-                    item.AddSpecifiedTradeAllowance(EnumExtensions.StringToEnum<CurrencyCodes>(basisAmountCurrency),
+                    item.AddSpecifiedTradeAllowance((EnumExtensions.StringToNullableEnum<CurrencyCodes>(basisAmountCurrency) ?? invoiceCurrency),
                                                     basisAmount,
                                                     actualAmount,
                                                     chargePercentage,
                                                     reason,
-                                                    EnumExtensions.StringToEnum<AllowanceReasonCodes>(reasonCode));
+                                                    EnumExtensions.StringToNullableEnum<AllowanceReasonCodes>(reasonCode));
                 }
             }
 
             // BT-147 / BT-148, the discount of the item price. UBL allows one of them per line.
             if (priceAllowanceChargeNode != null)
             {
-                bool chargeIndicator = XmlUtils.NodeAsBool(priceAllowanceChargeNode, "./cbc:ChargeIndicator", nsmgr);
+                bool? chargeIndicator = XmlUtils.NodeAsBool(priceAllowanceChargeNode, "./cbc:ChargeIndicator", nsmgr);
                 decimal actualAmount = XmlUtils.NodeAsDecimal(priceAllowanceChargeNode, "./cbc:Amount", nsmgr, 0).Value; // BT-147
                 string actualAmountCurrency = XmlUtils.NodeAsString(priceAllowanceChargeNode, "./cbc:Amount/@currencyID", nsmgr);
                 string reason = XmlUtils.NodeAsString(priceAllowanceChargeNode, "./cbc:AllowanceChargeReason", nsmgr);
                 string reasonCode = XmlUtils.NodeAsString(priceAllowanceChargeNode, "./cbc:AllowanceChargeReasonCode", nsmgr);
 
-                if (chargeIndicator) // charge
+                if (chargeIndicator == true) // charge
                 {
-                    item.AddTradeCharge(EnumExtensions.StringToEnum<CurrencyCodes>(actualAmountCurrency),
+                    item.AddTradeCharge((EnumExtensions.StringToNullableEnum<CurrencyCodes>(actualAmountCurrency) ?? invoiceCurrency),
                                         priceBasisAmount,
                                         actualAmount,
                                         reason,
-                                        EnumExtensions.StringToEnum<ChargeReasonCodes>(reasonCode));
+                                        EnumExtensions.StringToNullableEnum<ChargeReasonCodes>(reasonCode));
                 }
-                else // allowance
+                else if (chargeIndicator == false) // allowance; without a valid indicator it is neither
                 {
-                    item.AddTradeAllowance(EnumExtensions.StringToEnum<CurrencyCodes>(actualAmountCurrency),
+                    item.AddTradeAllowance((EnumExtensions.StringToNullableEnum<CurrencyCodes>(actualAmountCurrency) ?? invoiceCurrency),
                                            priceBasisAmount,
                                            actualAmount,
                                            reason,
-                                           EnumExtensions.StringToEnum<AllowanceReasonCodes>(reasonCode));
+                                           EnumExtensions.StringToNullableEnum<AllowanceReasonCodes>(reasonCode));
                 }
             }
 
@@ -800,7 +808,7 @@ namespace FacturX
             XmlNodeList subInvoiceLineNodes = tradeLineItem.SelectNodes(subSelector, nsmgr);
             foreach (XmlNode subInvoiceLineNode in subInvoiceLineNodes)
             {
-                List<TradeLineItem> parseResultList = _parseTradeLineItem(subInvoiceLineNode, nsmgr, item.AssociatedDocument.LineID);
+                List<TradeLineItem> parseResultList = _parseTradeLineItem(subInvoiceLineNode, invoiceCurrency, nsmgr, item.AssociatedDocument.LineID);
                 foreach (TradeLineItem resultItem in parseResultList)
                 {
                     //Don't add nodes that are already in the resultList
@@ -985,7 +993,7 @@ namespace FacturX
             {
                 ID = XmlUtils.NodeAsString(node, ".//cbc:ID", nsmgr),
                 ReferenceTypeCode = EnumExtensions.StringToNullableEnum<ReferenceTypeCodes>(XmlUtils.NodeAsString(node, ".//cbc:ID/@schemeID", nsmgr)),
-                TypeCode = EnumExtensions.StringToEnum<AdditionalReferencedDocumentTypeCode>(XmlUtils.NodeAsString(node, ".//cbc:DocumentTypeCode", nsmgr)),
+                TypeCode = EnumExtensions.StringToNullableEnum<AdditionalReferencedDocumentTypeCode>(XmlUtils.NodeAsString(node, ".//cbc:DocumentTypeCode", nsmgr)),
                 Name = XmlUtils.NodeAsString(node, ".//cbc:DocumentDescription", nsmgr),
                 URIID = XmlUtils.NodeAsString(node, "./cac:Attachment/cac:ExternalReference/cbc:URI", nsmgr, null) // BT-124
             };
