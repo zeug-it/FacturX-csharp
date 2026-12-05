@@ -157,11 +157,11 @@ namespace FacturX
                 case FacturXVersion.Version20:
                     switch (profile)
                     {
-                        case Profile.Minimum: return "urn:FacturX.de:2p0:minimum";
-                        case Profile.Basic: return "urn:cen.eu:en16931:2017#compliant#urn:FacturX.de:2p0:basic";
-                        case Profile.BasicWL: return "urn:FacturX.de:2p0:basicwl";
+                        case Profile.Minimum: return "urn:zugferd.de:2p0:minimum";
+                        case Profile.Basic: return "urn:cen.eu:en16931:2017#compliant#urn:zugferd.de:2p0:basic";
+                        case Profile.BasicWL: return "urn:zugferd.de:2p0:basicwl";
                         case Profile.Comfort: return "urn:cen.eu:en16931:2017";
-                        case Profile.Extended: return "urn:cen.eu:en16931:2017#conformant#urn:FacturX.de:2p0:extended";
+                        case Profile.Extended: return "urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended";
                         default: throw new Exception("Unsupported profile for ZUGFeRD version 20");
                     }
                 case FacturXVersion.Version23:
@@ -173,17 +173,7 @@ namespace FacturX
                         case Profile.Comfort: return "urn:cen.eu:en16931:2017";
                         case Profile.Extended: return "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended";
                         case Profile.XRechnung1: return "urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_1.2";
-                        case Profile.XRechnung:
-                            {
-                                if (DateTime.Now >= new DateTime(2024, 02, 01))
-                                {
-                                    return "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0";
-                                }
-                                else
-                                {
-                                    return "urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_2.3";
-                                }
-                            }
+                        case Profile.XRechnung: return "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0";
                         case Profile.EReporting: return "urn.cpro.gouv.fr:1p0:ereporting";
                         default: throw new Exception("Unsupported profile for ZUGFeRD version 21");
                     }

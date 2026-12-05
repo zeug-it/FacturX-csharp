@@ -17,6 +17,7 @@
  * under the License.
  */
 
+using System.Text;
 using System.Xml;
 
 namespace FacturX.Test
@@ -77,6 +78,28 @@ namespace FacturX.Test
             Assert.IsTrue(receivingAdviceNode.ParentNode.ChildNodes.Cast<XmlNode>().ToList().IndexOf(receivingAdviceNode)
                 < deliveryNoteNode.ParentNode.ChildNodes.Cast<XmlNode>().ToList().IndexOf(deliveryNoteNode));
         } // !TestReceivingAdviceReferencedDocumentOrder()
+
+
+        [TestMethod]
+        [DataRow(Profile.Minimum, "urn:zugferd.de:2p0:minimum")]
+        [DataRow(Profile.BasicWL, "urn:zugferd.de:2p0:basicwl")]
+        [DataRow(Profile.Basic, "urn:cen.eu:en16931:2017#compliant#urn:zugferd.de:2p0:basic")]
+        [DataRow(Profile.Extended, "urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended")]
+        public void TestWritesOfficialGuidelineId(Profile profile, string expectedGuidelineId)
+        {
+            InvoiceDescriptor descriptor = _InvoiceProvider.CreateInvoice();
+
+            using MemoryStream stream = new MemoryStream();
+            descriptor.Save(stream, FacturXVersion.Version20, profile);
+            string xml = Encoding.UTF8.GetString(stream.ToArray());
+
+            StringAssert.Contains(xml, $">{expectedGuidelineId}<");
+            Assert.DoesNotContain("FacturX.de", xml);
+
+            stream.Position = 0;
+            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(stream);
+            Assert.AreEqual(profile, loadedInvoice.Profile);
+        } // !TestWritesOfficialGuidelineId()
 
 
         [TestMethod]

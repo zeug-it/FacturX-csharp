@@ -16,6 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
+using System.Globalization;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
@@ -40,6 +41,64 @@ namespace FacturX.Test
             Assert.AreEqual(desc.TradeLineItems[0].AssociatedDocument.LineID, "1");
             Assert.AreEqual(desc.TradeLineItems[1].AssociatedDocument.LineID, "2");
         } // !TestAutomaticLineIds()
+
+
+        [TestMethod]
+        [DataRow("th-TH")]
+        [DataRow("tr-TR")]
+        [DataRow("fi-FI")]
+        public void TestDatesAreWrittenIndependentOfCurrentCulture(string cultureName)
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.InvoiceDate = new DateTime(2024, 3, 5);
+            desc.OrderNo = "ORDER-1";
+            desc.OrderDate = new DateTime(2024, 3, 5);
+
+            CultureInfo originalCulture = CultureInfo.CurrentCulture;
+            try
+            {
+                CultureInfo.CurrentCulture = new CultureInfo(cultureName);
+
+                string v1Xml = _saveToString(desc, FacturXVersion.Version1, Profile.Comfort);
+                StringAssert.Contains(v1Xml, ">20240305<");
+                StringAssert.Contains(v1Xml, ">2024-03-05T00:00:00<");
+                StringAssert.Contains(_saveToString(desc, FacturXVersion.Version20, Profile.Comfort), ">20240305<");
+                StringAssert.Contains(_saveToString(desc, FacturXVersion.Version23, Profile.Comfort), ">20240305<");
+                StringAssert.Contains(_saveToString(desc, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL), ">2024-03-05<");
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = originalCulture;
+            }
+        } // !TestDatesAreWrittenIndependentOfCurrentCulture()
+
+
+        [TestMethod]
+        public void TestXRechnungGuidelineIdIsIdenticalInCiiAndUbl()
+        {
+            const string expectedGuidelineId = ">urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0<";
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+
+            StringAssert.Contains(_saveToString(desc, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.CII), expectedGuidelineId);
+            StringAssert.Contains(_saveToString(desc, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL), expectedGuidelineId);
+        } // !TestXRechnungGuidelineIdIsIdenticalInCiiAndUbl()
+
+
+        [TestMethod]
+        public void TestOriginTradeCountryWritesCodeValue()
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.TradeLineItems[0].OriginTradeCountry = CountryCodes._1A;
+
+            string xml = _saveToString(desc, FacturXVersion.Version23, Profile.Extended);
+
+            StringAssert.Contains(xml, ">1A<");
+            Assert.DoesNotContain("_1A", xml);
+
+            using MemoryStream stream = new(Encoding.UTF8.GetBytes(xml));
+            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(stream);
+            Assert.AreEqual(CountryCodes._1A, loadedInvoice.TradeLineItems[0].OriginTradeCountry);
+        } // !TestOriginTradeCountryWritesCodeValue()
 
 
         [TestMethod]
@@ -1764,5 +1823,13 @@ namespace FacturX.Test
             Assert.AreEqual(buyerTradingName, ciiBuyerLegalEntityName);
             Assert.AreEqual(desc.Buyer.Name, ciiBuyerName);
         } // !BT27Bt44PuzzlingInUBLandCII()
+
+
+        private static string _saveToString(InvoiceDescriptor desc, FacturXVersion version, Profile profile, FacturXFormats format = FacturXFormats.CII)
+        {
+            using MemoryStream stream = new();
+            desc.Save(stream, version, profile, format);
+            return Encoding.UTF8.GetString(stream.ToArray());
+        } // !_saveToString()
     }
 }

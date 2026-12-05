@@ -253,7 +253,7 @@ namespace FacturX
                 if (tradeLineItem.OriginTradeCountry != null)
                 {
                     _Writer.WriteStartElement("ram", "OriginTradeCountry", PROFILE_COMFORT_EXTENDED_XRECHNUNG);
-                    _Writer.WriteElementString("ram", "ID", tradeLineItem.OriginTradeCountry.ToString());
+                    _Writer.WriteElementString("ram", "ID", tradeLineItem.OriginTradeCountry.EnumToString());
                     _Writer.WriteEndElement(); // !ram:OriginTradeCountry
                 }
 
@@ -638,7 +638,7 @@ namespace FacturX
                         if (traceAccountingAccount.TradeAccountTypeCode.HasValue)
                         {
                             _Writer.WriteStartElement("ram", "TypeCode", Profile.Extended);
-                            _Writer.WriteValue(((int)traceAccountingAccount.TradeAccountTypeCode.Value).ToString()); // BT-X-99
+                            _Writer.WriteValue(traceAccountingAccount.TradeAccountTypeCode.Value.EnumToString()); // BT-X-99
                             _Writer.WriteEndElement(); // !ram:TypeCode
                         }
 
@@ -1311,7 +1311,7 @@ namespace FacturX
                     if (traceAccountingAccount.TradeAccountTypeCode.HasValue)
                     {
                         _Writer.WriteStartElement("ram", "TypeCode", Profile.Extended);
-                        _Writer.WriteValue(((int)traceAccountingAccount.TradeAccountTypeCode.Value).ToString()); // BT-X-290
+                        _Writer.WriteValue(traceAccountingAccount.TradeAccountTypeCode.Value.EnumToString()); // BT-X-290
                         _Writer.WriteEndElement(); // !ram:TypeCode
                     }
 
