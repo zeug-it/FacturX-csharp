@@ -7,7 +7,7 @@
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>FacturX.PDF-csharp</PackageId>
     <PackageReadmeFile></PackageReadmeFile>
-    <RepositoryUrl>https://github.com/hervecadroy/FacturX-csharp/</RepositoryUrl>
+    <RepositoryUrl>https://github.com/zeug-it/FacturX-csharp/</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <IncludeSymbols>True</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
@@ -25,7 +25,7 @@
 This library allows to load and create PDF/A files containing FacturX invoice data.
     </Description>
     <Copyright>Apache-2.0 - Fork of ZUGFeRD-csharp by Stephan Stapel</Copyright>
-    <PackageProjectUrl>https://github.com/hervecadroy/FacturX-csharp/</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/zeug-it/FacturX-csharp/</PackageProjectUrl>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <SignAssembly>True</SignAssembly>
     <AssemblyOriginatorKeyFile>FacturX.PDF.snk</AssemblyOriginatorKeyFile>
