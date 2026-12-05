@@ -549,38 +549,17 @@ namespace FacturX
         /// <summary>
         /// Gets the ZUGFeRD version of a ZUGFeRD invoice that is passed via filename
         ///
+        /// UBL invoices are reported as <see cref="FacturXVersion.Version23"/>; use <see cref="GetFormat(Stream)"/> to tell CII and UBL apart.
+        /// The guideline ID "urn:cen.eu:en16931:2017" is used by ZUGFeRD 2.0 and 2.3 alike and is reported as <see cref="FacturXVersion.Version23"/>.
         /// </summary>
         /// <param name="filename">Stream where to read the ZUGFeRD invoice</param>
         /// <returns>ZUGFeRD version of the invoice that was passed to the function</returns>
         public static FacturXVersion GetVersion(string filename)
         {
-            IInvoiceDescriptorReader reader = new InvoiceDescriptor1Reader();
-            if (reader.IsReadableByThisReaderVersion(filename))
+            using (Stream fs = _OpenInvoiceFile(filename))
             {
-                return FacturXVersion.Version1;
+                return GetVersion(fs);
             }
-
-            reader = new InvoiceDescriptor22UBLReader();
-            if (reader.IsReadableByThisReaderVersion(filename))
-            {
-                return FacturXVersion.Version23;
-            }
-
-            reader = new InvoiceDescriptor23CIIReader();
-            if (reader.IsReadableByThisReaderVersion(filename))
-            {
-                return FacturXVersion.Version23;
-            }
-
-            reader = new InvoiceDescriptor20Reader();
-            if (reader.IsReadableByThisReaderVersion(filename))
-            {
-                return FacturXVersion.Version20;
-            }
-
-            throw new UnsupportedException("No ZUGFeRD invoice reader was able to parse this file '" + filename + "'!");
-
-            // return null;
         } // !GetVersion()
 
 
@@ -588,43 +567,40 @@ namespace FacturX
         /// <summary>
         /// Gets the ZUGFeRD version of a ZUGFeRD invoice that is passed via stream
         ///
+        /// See <see cref="GetVersion(string)"/> for UBL and the ZUGFeRD 2.0/2.3 EN 16931 ambiguity.
         /// </summary>
         /// <param name="stream">Stream where to read the ZUGFeRD invoice</param>
         /// <returns>ZUGFeRD version of the invoice that was passed to the function</returns>
         public static FacturXVersion GetVersion(Stream stream)
         {
-            IInvoiceDescriptorReader reader = new InvoiceDescriptor1Reader();
-            if (reader.IsReadableByThisReaderVersion(stream))
+            using (MemoryStream buffer = IInvoiceDescriptorReader._BufferInput(stream))
             {
-                return FacturXVersion.Version1;
+                _DetectReader(buffer, out FacturXVersion version);
+                return version;
             }
-
-            reader = new InvoiceDescriptor22UBLReader();
-            if (reader.IsReadableByThisReaderVersion(stream))
-            {
-                return FacturXVersion.Version23;
-            }
-
-            reader = new InvoiceDescriptor23CIIReader();
-            if (reader.IsReadableByThisReaderVersion(stream))
-            {
-                return FacturXVersion.Version23;
-            }
-
-            reader = new InvoiceDescriptor20Reader();
-            if (reader.IsReadableByThisReaderVersion(stream))
-            {
-                return FacturXVersion.Version20;
-            }
-
-            throw new UnsupportedException("No ZUGFeRD invoice reader was able to parse this stream!");
         } // !GetVersion()
+
+
+        /// <summary>
+        /// Gets the syntax (CII or UBL) of an invoice that is passed via stream.
+        /// The stream is not closed.
+        /// </summary>
+        /// <param name="stream">Stream where to read the invoice</param>
+        /// <returns>Syntax of the invoice</returns>
+        public static FacturXFormats GetFormat(Stream stream)
+        {
+            using (MemoryStream buffer = IInvoiceDescriptorReader._BufferInput(stream))
+            {
+                return _DetectReader(buffer, out _) is InvoiceDescriptor22UBLReader ? FacturXFormats.UBL : FacturXFormats.CII;
+            }
+        } // !GetFormat()
 
 
         /// <summary>
         /// Loads a ZUGFeRD invoice from a stream.
         ///
         /// Please make sure that the stream is open, otherwise this call will raise an IllegalStreamException.
+        /// The input is read once from the start (position 0 for seekable streams); non-seekable streams are supported.
         ///
         /// Important: the stream will not be closed by this function, make sure to close it by yourself!
         ///
@@ -633,33 +609,10 @@ namespace FacturX
         /// <returns></returns>
         public static InvoiceDescriptor Load(Stream stream)
         {
-            IInvoiceDescriptorReader reader = new InvoiceDescriptor1Reader();
-            if (reader.IsReadableByThisReaderVersion(stream))
+            using (MemoryStream buffer = IInvoiceDescriptorReader._BufferInput(stream))
             {
-                return reader.Load(stream);
+                return _DetectReader(buffer, out _).Load(buffer);
             }
-
-            reader = new InvoiceDescriptor22UBLReader();
-            if (reader.IsReadableByThisReaderVersion(stream))
-            {
-                return reader.Load(stream);
-            }
-
-            reader = new InvoiceDescriptor23CIIReader();
-            if (reader.IsReadableByThisReaderVersion(stream))
-            {
-                return reader.Load(stream);
-            }
-
-            reader = new InvoiceDescriptor20Reader();
-            if (reader.IsReadableByThisReaderVersion(stream))
-            {
-                return reader.Load(stream);
-            }
-
-            throw new UnsupportedException("No ZUGFeRD invoice reader was able to parse this stream!");
-
-            // return null;
         } // !Load()
 
 
@@ -672,34 +625,48 @@ namespace FacturX
         /// <returns></returns>
         public static InvoiceDescriptor Load(string filename)
         {
-            IInvoiceDescriptorReader reader = new InvoiceDescriptor1Reader();
-            if (reader.IsReadableByThisReaderVersion(filename))
+            using (Stream fs = _OpenInvoiceFile(filename))
             {
-                return reader.Load(filename);
+                return Load(fs);
             }
-
-            reader = new InvoiceDescriptor22UBLReader();
-            if (reader.IsReadableByThisReaderVersion(filename))
-            {
-                return reader.Load(filename);
-            }
-
-            reader = new InvoiceDescriptor23CIIReader();
-            if (reader.IsReadableByThisReaderVersion(filename))
-            {
-                return reader.Load(filename);
-            }
-
-            reader = new InvoiceDescriptor20Reader();
-            if (reader.IsReadableByThisReaderVersion(filename))
-            {
-                return reader.Load(filename);
-            }
-
-            throw new UnsupportedException("No ZUGFeRD invoice reader was able to parse this file '" + filename + "'!");
-
-            // return null;
         } // !Load()
+
+
+        private static Stream _OpenInvoiceFile(string filename)
+        {
+            if (!System.IO.File.Exists(filename))
+            {
+                throw new FileNotFoundException();
+            }
+
+            return new FileStream(filename, FileMode.Open, FileAccess.Read);
+        } // !_OpenInvoiceFile()
+
+
+        /// <summary>
+        /// Selects the reader for the buffered input; the single place that defines the detection order.
+        /// </summary>
+        private static IInvoiceDescriptorReader _DetectReader(Stream buffer, out FacturXVersion version)
+        {
+            KeyValuePair<IInvoiceDescriptorReader, FacturXVersion>[] candidates =
+            {
+                new KeyValuePair<IInvoiceDescriptorReader, FacturXVersion>(new InvoiceDescriptor1Reader(), FacturXVersion.Version1),
+                new KeyValuePair<IInvoiceDescriptorReader, FacturXVersion>(new InvoiceDescriptor22UBLReader(), FacturXVersion.Version23),
+                new KeyValuePair<IInvoiceDescriptorReader, FacturXVersion>(new InvoiceDescriptor23CIIReader(), FacturXVersion.Version23),
+                new KeyValuePair<IInvoiceDescriptorReader, FacturXVersion>(new InvoiceDescriptor20Reader(), FacturXVersion.Version20),
+            };
+
+            foreach (KeyValuePair<IInvoiceDescriptorReader, FacturXVersion> candidate in candidates)
+            {
+                if (candidate.Key.IsReadableByThisReaderVersion(buffer))
+                {
+                    version = candidate.Value;
+                    return candidate.Key;
+                }
+            }
+
+            throw new UnsupportedException("No ZUGFeRD invoice reader was able to parse this stream!");
+        } // !_DetectReader()
 
 
         /// <summary>
