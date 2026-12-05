@@ -195,5 +195,36 @@ namespace FacturX
             stream.Position = oldStreamPosition;
             return false;
         } // !_IsReadableByThisReaderVersion()
+
+
+        /// <summary>
+        /// Reads one bank account per payment means node. Account and institution are taken from the same node, so a
+        /// payment means without institution does not shift the BICs of the following means to the wrong IBAN.
+        /// </summary>
+        protected static List<BankAccount> _ReadBankAccounts(XmlNodeList paymentMeansNodes, string accountElement, string institutionElement, XmlNamespaceManager nsmgr)
+        {
+            List<BankAccount> accounts = new List<BankAccount>();
+            foreach (XmlNode paymentMeansNode in paymentMeansNodes)
+            {
+                XmlNode account = paymentMeansNode.SelectSingleNode(accountElement, nsmgr);
+                XmlNode institution = paymentMeansNode.SelectSingleNode(institutionElement, nsmgr);
+                if (account == null && institution == null)
+                {
+                    continue;
+                }
+
+                accounts.Add(new BankAccount()
+                {
+                    IBAN = XmlUtils.NodeAsString(account, "ram:IBANID", nsmgr),
+                    ID = XmlUtils.NodeAsString(account, "ram:ProprietaryID", nsmgr),
+                    Name = XmlUtils.NodeAsString(account, "ram:AccountName", nsmgr),
+                    BIC = XmlUtils.NodeAsString(institution, "ram:BICID", nsmgr),
+                    Bankleitzahl = XmlUtils.NodeAsString(institution, "ram:GermanBankleitzahlID", nsmgr),
+                    BankName = XmlUtils.NodeAsString(institution, "ram:Name", nsmgr)
+                });
+            }
+
+            return accounts;
+        } // !_ReadBankAccounts()
     }
 }

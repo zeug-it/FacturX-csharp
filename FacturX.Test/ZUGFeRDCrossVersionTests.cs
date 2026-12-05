@@ -156,6 +156,33 @@ namespace FacturX.Test
 
 
         [TestMethod]
+        [DataRow(FacturXVersion.Version1)]
+        [DataRow(FacturXVersion.Version20)]
+        [DataRow(FacturXVersion.Version23)]
+        public void TestCreditorAccountWithoutInstitutionKeepsBicPairing(FacturXVersion version)
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.CreditorBankAccounts.Clear();
+            desc.AddCreditorFinancialAccount(iban: "DE11", bic: "BICDE11");
+            desc.AddCreditorFinancialAccount(iban: "FR22", bic: "BICFR22");
+
+            XmlDocument xml = new();
+            xml.LoadXml(_saveToString(desc, version, Profile.Extended));
+            XmlNode firstInstitution = xml.SelectSingleNode("(//*[local-name()='PayeeSpecifiedCreditorFinancialInstitution'])[1]")!;
+            firstInstitution.ParentNode!.RemoveChild(firstInstitution);
+
+            using MemoryStream stream = new(Encoding.UTF8.GetBytes(xml.OuterXml));
+            InvoiceDescriptor loaded = InvoiceDescriptor.Load(stream);
+
+            Assert.HasCount(2, loaded.CreditorBankAccounts);
+            Assert.AreEqual("DE11", loaded.CreditorBankAccounts[0].IBAN);
+            Assert.AreEqual("", loaded.CreditorBankAccounts[0].BIC);
+            Assert.AreEqual("FR22", loaded.CreditorBankAccounts[1].IBAN);
+            Assert.AreEqual("BICFR22", loaded.CreditorBankAccounts[1].BIC);
+        } // !TestCreditorAccountWithoutInstitutionKeepsBicPairing()
+
+
+        [TestMethod]
         [DataRow(FacturXVersion.Version1, Profile.Extended)]
         [DataRow(FacturXVersion.Version20, Profile.Extended)]
         [DataRow(FacturXVersion.Version23, Profile.Extended)]
