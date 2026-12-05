@@ -487,5 +487,22 @@ namespace FacturX.Test
             Assert.IsFalse(result.IsValid);
             Assert.AreEqual(2, result.Messages.Count(message => message.Contains("BR-CO-17", StringComparison.Ordinal)));
         }
+
+
+        [TestMethod]
+        public void Version1GlobalIDCheckSkipsAbsentPartiesAndNamesTheCheckedScheme()
+        {
+            InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
+
+            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version1);
+            Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Messages));
+
+            descriptor.ShipTo = new Party { Name = "Recipient", GlobalID = new GlobalID(GlobalIDSchemeIdentifiers.Sirene, "123") };
+            result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version1);
+
+            Assert.IsFalse(result.IsValid);
+            Assert.AreEqual("Global identifier scheme Sirene is not supported for recipients (ShipTo) in ZUGFeRD 1.0",
+                result.Messages.Single(message => message.StartsWith("Global identifier scheme", StringComparison.Ordinal)));
+        }
     }
 }
