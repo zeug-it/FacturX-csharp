@@ -184,6 +184,31 @@ namespace FacturX
         } //!_AddNamespaceIfExists()
 
 
+        protected static Contact _nodeAsContact(XmlNode baseNode, string xpath, XmlNamespaceManager nsmgr = null)
+        {
+            if (baseNode == null)
+            {
+                return null;
+            }
+
+            XmlNode node = baseNode.SelectSingleNode(xpath, nsmgr);
+            if (node == null)
+            {
+                return null;
+            }
+
+            Contact retval = new Contact()
+            {
+                Name = XmlUtils.NodeAsString(node, "./ram:PersonName", nsmgr),
+                OrgUnit = XmlUtils.NodeAsString(node, "./ram:DepartmentName", nsmgr),
+                PhoneNo = XmlUtils.NodeAsString(node, "./ram:TelephoneUniversalCommunication/ram:CompleteNumber", nsmgr),
+                FaxNo = XmlUtils.NodeAsString(node, "./ram:FaxUniversalCommunication/ram:CompleteNumber", nsmgr),
+                EmailAddress = XmlUtils.NodeAsString(node, "./ram:EmailURIUniversalCommunication/ram:URIID", nsmgr)
+            };
+            return retval;
+        } // !_nodeAsContact()
+
+
         /// <summary>
         /// Parses untrusted invoice XML: rejects any DTD (internal or external entities), never resolves external
         /// resources and enforces <see cref="InvoiceDescriptor.MaxXmlSizeInBytes"/>.
@@ -265,6 +290,39 @@ namespace FacturX
         {
             return new IllegalStreamException(String.Format("Invoice XML is larger than the maximum of {0} bytes", InvoiceDescriptor.MaxXmlSizeInBytes));
         } // !_TooLarge()
+
+
+        /// <summary>
+        /// Reads SpecifiedTradeProduct/ApplicableProductCharacteristic and IncludedReferencedProduct of a CII line
+        /// (same element names in ZUGFeRD 1.0 and CII D16B).
+        /// </summary>
+        protected static void _ReadProductCharacteristicsAndIncludedProducts(TradeLineItem item, XmlNode tradeLineItem, XmlNamespaceManager nsmgr)
+        {
+            foreach (XmlNode characteristicNode in tradeLineItem.SelectNodes(".//ram:SpecifiedTradeProduct/ram:ApplicableProductCharacteristic", nsmgr))
+            {
+                item.ApplicableProductCharacteristics.Add(new ApplicableProductCharacteristic()
+                {
+                    Description = XmlUtils.NodeAsString(characteristicNode, ".//ram:Description", nsmgr),
+                    Value = XmlUtils.NodeAsString(characteristicNode, ".//ram:Value", nsmgr),
+                });
+            }
+
+            foreach (XmlNode includedItem in tradeLineItem.SelectNodes(".//ram:SpecifiedTradeProduct/ram:IncludedReferencedProduct", nsmgr))
+            {
+                item.IncludedReferencedProducts.Add(new IncludedReferencedProduct()
+                {
+                    GlobalID = new GlobalID(EnumExtensions.StringToNullableEnum<GlobalIDSchemeIdentifiers>(XmlUtils.NodeAsString(includedItem, ".//ram:GlobalID/@schemeID", nsmgr)),
+                                            XmlUtils.NodeAsString(includedItem, ".//ram:GlobalID", nsmgr)),
+                    SellerAssignedID = XmlUtils.NodeAsString(includedItem, ".//ram:SellerAssignedID", nsmgr),
+                    BuyerAssignedID = XmlUtils.NodeAsString(includedItem, ".//ram:BuyerAssignedID", nsmgr),
+                    IndustryAssignedID = XmlUtils.NodeAsString(includedItem, ".//ram:IndustryAssignedID", nsmgr),
+                    Name = XmlUtils.NodeAsString(includedItem, ".//ram:Name", nsmgr),
+                    Description = XmlUtils.NodeAsString(includedItem, ".//ram:Description", nsmgr),
+                    UnitQuantity = XmlUtils.NodeAsDecimal(includedItem, ".//ram:UnitQuantity", nsmgr, null),
+                    UnitCode = EnumExtensions.StringToNullableEnum<QuantityCodes>(XmlUtils.NodeAsString(includedItem, ".//ram:UnitQuantity/@unitCode", nsmgr, null))
+                });
+            }
+        } // !_ReadProductCharacteristicsAndIncludedProducts()
 
 
         protected bool _IsReadableByThisReaderVersion(Stream stream, IList<string> validURIs)
