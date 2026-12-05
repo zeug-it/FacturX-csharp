@@ -1016,6 +1016,12 @@ namespace FacturX
         XCD,
 
         /// <summary>
+        /// Caribbean guilder
+        /// </summary>
+        [EnumStringValue("XCG")]
+        XCG,
+
+        /// <summary>
         /// SDR (Special Drawing Right)
         /// </summary>
         [EnumStringValue("XDR")]
