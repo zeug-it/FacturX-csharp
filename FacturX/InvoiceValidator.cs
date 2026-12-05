@@ -69,26 +69,37 @@ namespace FacturX
             decimal lineTotal = 0m;
             foreach (TradeLineItem item in descriptor.GetTradeLineItems())
             {
-                decimal total = decimal.Multiply(item.NetUnitPrice, item.BilledQuantity);
-
-                // BT-146 is stated per price base quantity BT-149; an absent base quantity means 1.
-                if (item.NetQuantity.HasValue)
+                // A top-level DETAIL line is a regular invoice line.
+                LineStatusReasonCodes? reason = item.AssociatedDocument?.LineStatusReasonCode;
+                if (reason == LineStatusReasonCodes.INFORMATION ||
+                    (reason == LineStatusReasonCodes.DETAIL && !String.IsNullOrWhiteSpace(item.AssociatedDocument?.ParentLineID)))
                 {
-                    if (item.NetQuantity.Value > 0m)
-                    {
-                        total /= item.NetQuantity.Value;
-                    }
-                    else
-                    {
-                        retval.Messages.Add(String.Format("BT-149: Price base quantity for line item [{0}] must be greater than 0", item.Name));
-                        retval.IsValid = false;
-                    }
+                    continue;
                 }
 
-                // BT-131 includes BG-28 line charges and excludes BG-27 line allowances.
-                total -= item.GetSpecifiedTradeAllowances().Sum(allowance => allowance.ActualAmount);
-                total += item.GetSpecifiedTradeCharges().Sum(charge => charge.ActualAmount);
+                // BT-146 is stated per price base quantity BT-149; an absent base quantity means 1.
+                decimal priceBaseQuantity = item.NetQuantity.GetValueOrDefault(1m);
+                if (priceBaseQuantity <= 0m)
+                {
+                    retval.Messages.Add(String.Format("BT-149: Price base quantity for line item [{0}] must be greater than 0", item.Name));
+                    retval.IsValid = false;
+                    priceBaseQuantity = 1m;
+                }
 
+                decimal total;
+                if (item.LineTotalAmount.HasValue)
+                {
+                    total = item.LineTotalAmount.Value;
+                }
+                else
+                {
+                    total = item.NetUnitPrice * item.BilledQuantity / priceBaseQuantity;
+                    // BT-131 includes BG-28 line charges and excludes BG-27 line allowances.
+                    total -= item.GetSpecifiedTradeAllowances().Sum(allowance => allowance.ActualAmount);
+                    total += item.GetSpecifiedTradeCharges().Sum(charge => charge.ActualAmount);
+                }
+
+                total = IInvoiceDescriptorWriter.RoundAmount(total);
                 lineTotal += total;
 
                 /*
@@ -230,13 +241,13 @@ namespace FacturX
                 retval.Messages.Add("trade.settlement.monetarySummation.lineTotal Message: Kein LineTotalAmount vorhanden");
                 retval.IsValid = false;
             }
-            else if (Math.Abs(lineTotal - descriptor.LineTotalAmount.Value) < 0.01m)
+            else if (lineTotal == IInvoiceDescriptorWriter.RoundAmount(descriptor.LineTotalAmount.Value))
             {
                 retval.Messages.Add(String.Format("trade.settlement.monetarySummation.lineTotal Message: Berechneter Wert ist wie vorhanden:[{0:0.0000}]", lineTotal));
             }
             else
             {
-                retval.Messages.Add(String.Format("trade.settlement.monetarySummation.lineTotal Message: Berechneter Wert ist[{0:0.0000}] aber tatsächliche vorhander Wert ist[{1:0.0000}] | Actual value: {1:0.0000})", lineTotal, descriptor.LineTotalAmount));
+                retval.Messages.Add(String.Format("BR-CO-10: trade.settlement.monetarySummation.lineTotal expected [{0:0.00}] but declared [{1:0.0000}]", lineTotal, descriptor.LineTotalAmount));
                 retval.IsValid = false;
             }
 
