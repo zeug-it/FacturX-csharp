@@ -61,6 +61,49 @@ namespace FacturX
         } // !IsReadableByThisReaderVersion()
 
 
+        /// <summary>
+        /// Reads URIUniversalCommunication/URIID of a CII party (BT-34, BT-49); null if absent or the scheme is unknown.
+        /// </summary>
+        protected static ElectronicAddress _ReadElectronicAddress(XmlNode baseNode, string partyXPath, XmlNamespaceManager nsmgr)
+        {
+            XmlNode uriNode = baseNode.SelectSingleNode(partyXPath + "/ram:URIUniversalCommunication/ram:URIID", nsmgr);
+            ElectronicAddressSchemeIdentifiers? scheme = EnumExtensions.StringToNullableEnum<ElectronicAddressSchemeIdentifiers>(XmlUtils.NodeAsString(uriNode, "@schemeID", nsmgr));
+            if (!scheme.HasValue)
+            {
+                return null;
+            }
+
+            return new ElectronicAddress() { Address = uriNode.InnerText, ElectronicAddressSchemeID = scheme.Value };
+        } // !_ReadElectronicAddress()
+
+
+        /// <summary>
+        /// Reads the line-level allowances and charges of a CII D16B line (BG-27, BG-28).
+        /// </summary>
+        protected static void _ReadSpecifiedLineAllowanceCharges(TradeLineItem item, XmlNode tradeLineItem, XmlNamespaceManager nsmgr)
+        {
+            foreach (XmlNode node in tradeLineItem.SelectNodes(".//ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeAllowanceCharge", nsmgr))
+            {
+                bool chargeIndicator = XmlUtils.NodeAsBool(node, "./ram:ChargeIndicator/udt:Indicator", nsmgr);
+                decimal? basisAmount = XmlUtils.NodeAsDecimal(node, "./ram:BasisAmount", nsmgr, null);
+                CurrencyCodes currency = EnumExtensions.StringToEnum<CurrencyCodes>(XmlUtils.NodeAsString(node, "./ram:BasisAmount/@currencyID", nsmgr));
+                decimal actualAmount = XmlUtils.NodeAsDecimal(node, "./ram:ActualAmount", nsmgr, 0).Value;
+                string reason = XmlUtils.NodeAsString(node, "./ram:Reason", nsmgr);
+                decimal? chargePercentage = XmlUtils.NodeAsDecimal(node, "./ram:CalculationPercent", nsmgr, null);
+                string reasonCode = XmlUtils.NodeAsString(node, "./ram:ReasonCode", nsmgr);
+
+                if (chargeIndicator) // charge
+                {
+                    item.AddSpecifiedTradeCharge(currency, basisAmount, actualAmount, chargePercentage, reason, EnumExtensions.StringToEnum<ChargeReasonCodes>(reasonCode));
+                }
+                else // allowance
+                {
+                    item.AddSpecifiedTradeAllowance(currency, basisAmount, actualAmount, chargePercentage, reason, EnumExtensions.StringToEnum<AllowanceReasonCodes>(reasonCode));
+                }
+            }
+        } // !_ReadSpecifiedLineAllowanceCharges()
+
+
         /*
         protected XmlNamespaceManager _GenerateNamespaceManagerFromNode(XmlNode node)
         {
@@ -182,6 +225,31 @@ namespace FacturX
                 mgr.AddNamespace(prefix, expectedUri);
             }
         } //!_AddNamespaceIfExists()
+
+
+        protected static Contact _nodeAsContact(XmlNode baseNode, string xpath, XmlNamespaceManager nsmgr = null)
+        {
+            if (baseNode == null)
+            {
+                return null;
+            }
+
+            XmlNode node = baseNode.SelectSingleNode(xpath, nsmgr);
+            if (node == null)
+            {
+                return null;
+            }
+
+            Contact retval = new Contact()
+            {
+                Name = XmlUtils.NodeAsString(node, "./ram:PersonName", nsmgr),
+                OrgUnit = XmlUtils.NodeAsString(node, "./ram:DepartmentName", nsmgr),
+                PhoneNo = XmlUtils.NodeAsString(node, "./ram:TelephoneUniversalCommunication/ram:CompleteNumber", nsmgr),
+                FaxNo = XmlUtils.NodeAsString(node, "./ram:FaxUniversalCommunication/ram:CompleteNumber", nsmgr),
+                EmailAddress = XmlUtils.NodeAsString(node, "./ram:EmailURIUniversalCommunication/ram:URIID", nsmgr)
+            };
+            return retval;
+        } // !_nodeAsContact()
 
 
         /// <summary>
