@@ -407,7 +407,7 @@ namespace FacturX.Test
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
             Assert.AreEqual("Test", loadedInvoice.Invoicee.Name);
-            Assert.AreEqual("Max Mustermann", loadedInvoice.Invoicee.ContactName);
+            Assert.IsNull(loadedInvoice.Invoicee.ContactName); // ContactName is not written into the postal address
             Assert.AreEqual("83022", loadedInvoice.Invoicee.Postcode);
             Assert.AreEqual("Rosenheim", loadedInvoice.Invoicee.City);
             Assert.AreEqual("Münchnerstraße 123", loadedInvoice.Invoicee.Street);
@@ -724,7 +724,7 @@ namespace FacturX.Test
             Assert.AreEqual(GlobalIDSchemeIdentifiers.DUNS, loadedInvoice.ShipTo.GlobalID.SchemeID);
             Assert.AreEqual("789", loadedInvoice.ShipTo.GlobalID.ID);
             Assert.AreEqual("Ship To", loadedInvoice.ShipTo.Name);
-            Assert.AreEqual("Max Mustermann", loadedInvoice.ShipTo.ContactName);
+            Assert.IsNull(loadedInvoice.ShipTo.ContactName); // ContactName is not written into the postal address
             Assert.AreEqual("Münchnerstr. 55", loadedInvoice.ShipTo.Street);
             Assert.AreEqual("83022", loadedInvoice.ShipTo.Postcode);
             Assert.AreEqual("Rosenheim", loadedInvoice.ShipTo.City);
@@ -734,7 +734,7 @@ namespace FacturX.Test
             Assert.AreEqual(GlobalIDSchemeIdentifiers.DUNS, loadedInvoice.ShipFrom.GlobalID.SchemeID);
             Assert.AreEqual("789", loadedInvoice.ShipFrom.GlobalID.ID);
             Assert.AreEqual("Ship From", loadedInvoice.ShipFrom.Name);
-            Assert.AreEqual("Eva Musterfrau", loadedInvoice.ShipFrom.ContactName);
+            Assert.IsNull(loadedInvoice.ShipFrom.ContactName); // ContactName is not written into the postal address
             Assert.AreEqual("Alpenweg 5", loadedInvoice.ShipFrom.Street);
             Assert.AreEqual("83022", loadedInvoice.ShipFrom.Postcode);
             Assert.AreEqual("Rosenheim", loadedInvoice.ShipFrom.City);
@@ -764,7 +764,7 @@ namespace FacturX.Test
 
 
             Assert.AreEqual("Test", loadedInvoice.Invoicee.Name);
-            Assert.AreEqual("Max Mustermann", loadedInvoice.Invoicee.ContactName);
+            Assert.IsNull(loadedInvoice.Invoicee.ContactName); // ContactName is not written into the postal address
             Assert.AreEqual("83022", loadedInvoice.Invoicee.Postcode);
             Assert.AreEqual("Rosenheim", loadedInvoice.Invoicee.City);
             Assert.AreEqual("Münchnerstraße 123", loadedInvoice.Invoicee.Street);
@@ -773,7 +773,7 @@ namespace FacturX.Test
             Assert.AreEqual(CountryCodes.DE, loadedInvoice.Invoicee.Country);
 
             Assert.AreEqual("Test", loadedInvoice.Payee.Name);
-            Assert.AreEqual("Max Mustermann", loadedInvoice.Payee.ContactName);
+            Assert.IsNull(loadedInvoice.Payee.ContactName); // ContactName is not written into the postal address
             Assert.AreEqual("83022", loadedInvoice.Payee.Postcode);
             Assert.AreEqual("Rosenheim", loadedInvoice.Payee.City);
             Assert.AreEqual("Münchnerstraße 123", loadedInvoice.Payee.Street);

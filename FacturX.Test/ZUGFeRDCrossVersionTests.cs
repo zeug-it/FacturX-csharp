@@ -2014,6 +2014,42 @@ namespace FacturX.Test
         } // !TestDiscountAndPenaltyInOnePaymentTermsNodeAreBothRead()
 
 
+        /// <summary>
+        /// LineOne/LineTwo/LineThree map to Street/Street2/AddressLine3 in order; ContactName stays out of the address (issue 46).
+        /// </summary>
+        [TestMethod]
+        [DataRow(FacturXVersion.Version1)]
+        [DataRow(FacturXVersion.Version20)]
+        [DataRow(FacturXVersion.Version23)]
+        public void TestPostalAddressLinesKeepTheirPositions(FacturXVersion version)
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.Seller.Street = "Main Street 1";
+            desc.Seller.Street2 = "Building B";
+            desc.Seller.AddressLine3 = "Floor 3";
+            desc.Seller.ContactName = "Max Mustermann";
+
+            string xml = _saveToString(desc, version, Profile.Extended);
+            StringAssert.Contains(xml, "<ram:LineOne>Main Street 1</ram:LineOne>");
+            StringAssert.Contains(xml, "<ram:LineTwo>Building B</ram:LineTwo>");
+            Assert.DoesNotContain(">Max Mustermann</ram:Line", xml);
+
+            using MemoryStream stream = new(Encoding.UTF8.GetBytes(xml));
+            InvoiceDescriptor loaded = InvoiceDescriptor.Load(stream);
+            Assert.AreEqual("Main Street 1", loaded.Seller.Street);
+            Assert.AreEqual("Building B", loaded.Seller.Street2);
+            Assert.IsNull(loaded.Seller.ContactName);
+            if (version != FacturXVersion.Version1) // ZUGFeRD 1.0 has no LineThree
+            {
+                Assert.AreEqual("Floor 3", loaded.Seller.AddressLine3);
+            }
+
+            string ubl = _saveToString(loaded, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            StringAssert.Contains(ubl, "<cbc:StreetName>Main Street 1</cbc:StreetName>");
+            StringAssert.Contains(ubl, "<cbc:AdditionalStreetName>Building B</cbc:AdditionalStreetName>");
+        } // !TestPostalAddressLinesKeepTheirPositions()
+
+
         private static string _saveToString(InvoiceDescriptor desc, FacturXVersion version, Profile profile, FacturXFormats format = FacturXFormats.CII)
         {
             using MemoryStream stream = new();

@@ -618,20 +618,8 @@ namespace FacturX
                 Country = EnumExtensions.StringToNullableEnum<CountryCodes>(XmlUtils.NodeAsString(node, "ram:PostalTradeAddress/ram:CountryID", nsmgr))
             };
 
-            string lineOne = XmlUtils.NodeAsString(node, "ram:PostalTradeAddress/ram:LineOne", nsmgr);
-            string lineTwo = XmlUtils.NodeAsString(node, "ram:PostalTradeAddress/ram:LineTwo", nsmgr);
-
-            if (!String.IsNullOrWhiteSpace(lineTwo))
-            {
-                retval.Street2 = lineOne;
-                retval.ContactName = lineOne;
-                retval.Street = lineTwo;
-            }
-            else
-            {
-                retval.Street = lineOne;
-                retval.Street2 = null;
-            }
+            retval.Street = XmlUtils.NodeAsString(node, "ram:PostalTradeAddress/ram:LineOne", nsmgr); // BT-35
+            retval.Street2 = XmlUtils.NodeAsString(node, "ram:PostalTradeAddress/ram:LineTwo", nsmgr); // BT-36
 
             retval.AddressLine3 = XmlUtils.NodeAsString(node, "ram:PostalTradeAddress/ram:LineThree", nsmgr);
             retval.CountrySubdivisionName = XmlUtils.NodeAsString(node, "ram:PostalTradeAddress/ram:CountrySubDivisionName", nsmgr);

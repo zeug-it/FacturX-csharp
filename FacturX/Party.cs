@@ -39,7 +39,9 @@ namespace FacturX
         public string Description { get; set; }
 
         /// <summary>
-        /// Name of the contact at the party
+        /// Name of the contact at the party.
+        /// Not part of the postal address: CII and UBL writers do not write it into an address line.
+        /// Use the party contact (e.g. SellerContact, BuyerContact) for BT-41/BT-56.
         /// </summary>
         public string ContactName { get; set; }
 
@@ -59,13 +61,13 @@ namespace FacturX
         public CountryCodes? Country { get; set; }
 
         /// <summary>
-        /// Street name and number
+        /// Street name and number (LineOne in CII, StreetName in UBL)
         /// e.g. used for BT-35, BT-50
         /// </summary>
         public string Street { get; set; }
 
         /// <summary>
-        /// Additional address line (LineTwo in CII, AddressLine2 in UBL)
+        /// Additional address line (LineTwo in CII, AdditionalStreetName in UBL)
         /// e.g. used for BT-36, BT-51
         /// </summary>
         public string Street2 { get; set; }
@@ -77,7 +79,7 @@ namespace FacturX
         /// <summary>
         /// Address line 3
         /// It's an additional line to give more details to the address.
-        /// This field is purely optional.
+        /// This field is purely optional (LineThree in CII, AddressLine/Line in UBL).
         /// e.g. used for BT-162, BT-164, BT-165
         /// </summary>
         public string AddressLine3 { get; set; }

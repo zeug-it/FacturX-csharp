@@ -1296,10 +1296,8 @@ namespace FacturX
 
                 writer.WriteStartElement("ram", "PostalTradeAddress");
                 writer.WriteOptionalElementString("ram", "PostcodeCode", party.Postcode);
-                string lineOneValue = !string.IsNullOrWhiteSpace(party.Street2) ? party.Street2 : (!string.IsNullOrWhiteSpace(party.ContactName) ? party.ContactName : party.Street);
-                string lineTwoValue = (!string.IsNullOrWhiteSpace(party.Street2) || !string.IsNullOrWhiteSpace(party.ContactName)) ? party.Street : null;
-                writer.WriteOptionalElementString("ram", "LineOne", lineOneValue);
-                writer.WriteOptionalElementString("ram", "LineTwo", lineTwoValue);
+                writer.WriteOptionalElementString("ram", "LineOne", party.Street);
+                writer.WriteOptionalElementString("ram", "LineTwo", party.Street2);
 
                 writer.WriteOptionalElementString("ram", "LineThree", party.AddressLine3); // BT-163
 
