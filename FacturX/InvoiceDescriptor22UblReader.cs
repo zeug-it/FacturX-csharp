@@ -31,6 +31,9 @@ namespace FacturX
 {
     internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
     {
+        private const string InvoiceNamespace = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2";
+        private const string CreditNoteNamespace = "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2";
+
         /// <summary>
         /// Parses the ZUGFeRD invoice from the given stream.
         ///
@@ -47,59 +50,38 @@ namespace FacturX
                 throw new IllegalStreamException("Cannot read from stream");
             }
 
-            byte[] firstPartOfDocumentBuffer = new byte[1024];
-            stream.Read(firstPartOfDocumentBuffer, 0, 1024);
-            stream.Position = 0;
-            string firstPartOfDocument = System.Text.Encoding.UTF8.GetString(firstPartOfDocumentBuffer);
-            bool isInvoice = true;
+            // UBL was always read from the start of the stream; keep that for callers that pass a stream not positioned at 0.
+            if (stream.CanSeek)
+            {
+                stream.Position = 0;
+            }
 
             XmlDocument doc = _LoadXmlDocument(stream);
-            XmlNamespaceManager nsmgr = new XmlNamespaceManager(doc.DocumentElement.OwnerDocument.NameTable);
+            XmlNode baseNode = doc.DocumentElement;
 
-            if ((firstPartOfDocument.IndexOf("<CreditNote", StringComparison.OrdinalIgnoreCase) > -1) ||
-                (firstPartOfDocument.IndexOf("<ubl:CreditNote", StringComparison.OrdinalIgnoreCase) > -1) ||
-                (firstPartOfDocument.IndexOf("<ns0:CreditNote", StringComparison.OrdinalIgnoreCase) > -1))
+            // Decide by the parsed root element, never by text: any namespace prefix is legal XML.
+            // A root without namespace is tolerated as before.
+            bool isInvoice;
+            if (_IsUblRoot(baseNode, "Invoice", InvoiceNamespace))
+            {
+                isInvoice = true;
+            }
+            else if (_IsUblRoot(baseNode, "CreditNote", CreditNoteNamespace))
             {
                 isInvoice = false;
             }
-
-            if (isInvoice)
-            {
-                nsmgr.AddNamespace("ubl", "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2");
-            }
             else
             {
-                nsmgr.AddNamespace("ubl", "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2");
+                throw new UnsupportedException($"Unsupported UBL root element '{baseNode?.Name}', expected Invoice or CreditNote");
             }
 
+            XmlNamespaceManager nsmgr = new XmlNamespaceManager(doc.NameTable);
+            nsmgr.AddNamespace("ubl", isInvoice ? InvoiceNamespace : CreditNoteNamespace);
             nsmgr.AddNamespace("cac", "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2");
             nsmgr.AddNamespace("cbc", "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2");
 
-            string typeSelector = "//cbc:InvoiceTypeCode";
-            string tradeLineItemSelector = "//cac:InvoiceLine";
-            XmlNode baseNode = null;
-            if (isInvoice)
-            {
-                baseNode = doc.SelectSingleNode("/ubl:Invoice", nsmgr);
-                if (baseNode == null)
-                {
-                    baseNode = doc.SelectSingleNode("/Invoice", nsmgr);
-                }
-            }
-            else
-            {
-                typeSelector = "//cbc:CreditNoteTypeCode";
-                tradeLineItemSelector = "//cac:CreditNoteLine";
-                baseNode = doc.SelectSingleNode("/ubl:CreditNote", nsmgr);
-                if (baseNode == null)
-                {
-                    baseNode = doc.SelectSingleNode("/CreditNote", nsmgr);
-                }
-                if (baseNode == null)
-                {
-                    baseNode = doc.SelectSingleNode("/ns0:CreditNote", nsmgr);
-                }
-            }
+            string typeSelector = isInvoice ? "//cbc:InvoiceTypeCode" : "//cbc:CreditNoteTypeCode";
+            string tradeLineItemSelector = isInvoice ? "//cac:InvoiceLine" : "//cac:CreditNoteLine";
 
             InvoiceDescriptor retval = new InvoiceDescriptor
             {
@@ -541,6 +523,14 @@ namespace FacturX
             stream.Position = oldStreamPosition;
             return false;
         }
+
+        private static bool _IsUblRoot(XmlNode root, string localName, string namespaceUri)
+        {
+            return root != null
+                && root.LocalName == localName
+                && (root.NamespaceURI == namespaceUri || root.NamespaceURI.Length == 0);
+        } // !_IsUblRoot()
+
 
         private static List<TradeLineItem> _parseTradeLineItem(XmlNode tradeLineItem, XmlNamespaceManager nsmgr = null, string parentLineId = null)
         {
