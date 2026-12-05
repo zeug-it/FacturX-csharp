@@ -20,9 +20,12 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using FacturX;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
+using System.Xml.Linq;
+using System.Xml.Schema;
 
 namespace FacturX.Test
 {
@@ -31,8 +34,234 @@ namespace FacturX.Test
     {
         private InvoiceProvider _InvoiceProvider = new InvoiceProvider();
         private FacturXVersion _Version = FacturXVersion.Version23;
+        private static readonly XNamespace Cac = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
+        private static readonly XNamespace Cbc = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
 
         
+        [TestMethod]
+        public void TestUblWriterWritesOneClassificationPerCode()
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.TradeLineItems[0].AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.HS, null, "1234", "First");
+            desc.TradeLineItems[0].AddDesignatedProductClassification(DesignatedProductClassificationClassCodes.HS, "2023", "5678", "Second");
+
+            XDocument document = _SaveUblDocument(desc);
+            _AssertUblSchemaValid(document);
+            var classifications = document.Descendants(Cac + "CommodityClassification").ToArray();
+            Assert.HasCount(2, classifications);
+            var codes = classifications.Select(c => c.Elements(Cbc + "ItemClassificationCode").Single()).ToArray();
+            CollectionAssert.AreEqual(new[] { "1234", "5678" }, codes.Select(c => c.Value).ToArray());
+            Assert.AreEqual("HS", (string?)codes[0].Attribute("listID"));
+            Assert.AreEqual("2023", (string?)codes[1].Attribute("listVersionID"));
+        }
+
+
+        [TestMethod]
+        public void TestUblWriterUsesDocumentReferenceForCreditNoteProject()
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.Type = InvoiceType.CreditNote;
+            desc.SpecifiedProcuringProject = new SpecifiedProcuringProject { ID = "P1", Name = "Project" };
+
+            XDocument document = _SaveUblDocument(desc);
+            _AssertUblSchemaValid(document);
+            Assert.IsEmpty(document.Root!.Elements(Cac + "ProjectReference"));
+            var project = document.Root!.Elements(Cac + "AdditionalDocumentReference").Single();
+            Assert.AreEqual("50", (string?)project.Element(Cbc + "DocumentTypeCode"));
+            Assert.AreEqual("P1", (string?)project.Element(Cbc + "ID"));
+        }
+
+
+        [TestMethod]
+        [DataRow("no account")]
+        [DataRow("no payment code")]
+        [DataRow("creditor accounts")]
+        [DataRow("creditor accounts without payment code")]
+        [DataRow("debtor account")]
+        public void TestUblWriterWritesCreditNotePaymentDueDateOnce(string payment)
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.Type = InvoiceType.CreditNote;
+            desc.AddTradePaymentTerms("", new DateTime(2026, 1, 15));
+
+            bool hasCreditorAccounts = payment is "creditor accounts" or "creditor accounts without payment code";
+            bool hasNoPaymentCode = payment is "no payment code" or "creditor accounts without payment code";
+            if (hasCreditorAccounts)
+            {
+                desc.AddCreditorFinancialAccount("DE02120300000000202051", "BYLADEM1001");
+            }
+            else
+            {
+                desc.CreditorBankAccounts.Clear();
+            }
+            if (hasNoPaymentCode)
+            {
+                desc.PaymentMeans = null;
+            }
+            if (payment == "debtor account")
+            {
+                desc.SetPaymentMeansSepaDirectDebit("DE98ZZZ09999999999", "MANDATE");
+                desc.AddDebitorFinancialAccount("DE02120300000000202051", "BYLADEM1001");
+            }
+
+            XDocument document = _SaveUblDocument(desc);
+            var dueDates = document.Root!.Elements(Cac + "PaymentMeans")
+                .SelectMany(p => p.Elements(Cbc + "PaymentDueDate")).ToArray();
+            Assert.HasCount(1, dueDates);
+            Assert.AreEqual("2026-01-15", dueDates[0].Value);
+            if (hasNoPaymentCode)
+            {
+                Assert.IsTrue(document.Root!.Elements(Cac + "PaymentMeans")
+                    .All(p => (string?)p.Element(Cbc + "PaymentMeansCode") == "1"));
+            }
+            _AssertUblSchemaValid(document);
+        }
+
+
+        [TestMethod]
+        public void TestUblWriterWritesAllPrecedingInvoiceReferences()
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.AddInvoiceReferencedDocument("INV-1", new DateTime(2025, 12, 1));
+            desc.AddInvoiceReferencedDocument("INV-2", new DateTime(2025, 12, 2));
+
+            XDocument document = _SaveUblDocument(desc);
+            var references = document.Root!.Elements(Cac + "BillingReference")
+                .Select(r => r.Elements(Cac + "InvoiceDocumentReference").Single()).ToArray();
+            CollectionAssert.AreEqual(new[] { "INV-1", "INV-2" }, references.Select(r => (string?)r.Element(Cbc + "ID")).ToArray());
+            CollectionAssert.AreEqual(new[] { "2025-12-01", "2025-12-02" }, references.Select(r => (string?)r.Element(Cbc + "IssueDate")).ToArray());
+            _AssertUblSchemaValid(document);
+        }
+
+
+        [TestMethod]
+        public void TestUblWriterUsesDepartmentAsContactPoint()
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.SetSellerContact(name: " ", orgunit: "Accounts", emailAddress: "accounts@example.com", phoneno: "+491234567");
+
+            XDocument document = _SaveUblDocument(desc);
+            Assert.AreEqual("Accounts", (string?)document.Root!.Element(Cac + "AccountingSupplierParty")?
+                .Element(Cac + "Party")?.Element(Cac + "Contact")?.Element(Cbc + "Name"));
+            _AssertUblSchemaValid(document);
+        }
+
+
+        [TestMethod]
+        public void TestUblWriterUsesPartyNameAndVatIdForTaxRepresentative()
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.SellerTaxRepresentative = new Party { Name = "Tax Representative", Country = CountryCodes.DE };
+            desc.AddSellerTaxRepresentativeTaxRegistration("123456789", TaxRegistrationSchemeID.FC);
+            desc.AddSellerTaxRepresentativeTaxRegistration("DE999999999", TaxRegistrationSchemeID.VA);
+
+            XDocument document = _SaveUblDocument(desc);
+            var representative = document.Root!.Elements(Cac + "TaxRepresentativeParty").Single();
+            Assert.AreEqual("Tax Representative", (string?)representative.Element(Cac + "PartyName")?.Element(Cbc + "Name"));
+            Assert.IsNull(representative.Element(Cac + "PartyLegalEntity"));
+            var taxScheme = representative.Elements(Cac + "PartyTaxScheme").Single();
+            Assert.AreEqual("DE999999999", (string?)taxScheme.Element(Cbc + "CompanyID"));
+            Assert.AreEqual("VAT", (string?)taxScheme.Element(Cac + "TaxScheme")?.Element(Cbc + "ID"));
+            _AssertUblSchemaValid(document);
+        }
+
+
+        [TestMethod]
+        public void TestUblWriterOnlyWritesVatRegistrationForBuyer()
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.AddBuyerTaxRegistration("123456789", TaxRegistrationSchemeID.FC);
+            desc.AddBuyerTaxRegistration("DE999999999", TaxRegistrationSchemeID.VA);
+
+            XDocument document = _SaveUblDocument(desc);
+            var buyer = document.Root!.Element(Cac + "AccountingCustomerParty")!.Element(Cac + "Party")!;
+            CollectionAssert.AreEqual(new[] { "DE999999999" }, buyer.Elements(Cac + "PartyTaxScheme")
+                .Select(t => (string?)t.Element(Cbc + "CompanyID")).ToArray());
+            _AssertUblSchemaValid(document);
+        }
+
+
+        [TestMethod]
+        public void TestUblWriterOnlyWritesInvoicedObjectReferencesAtLineLevel()
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.TradeLineItems[0].AddAdditionalReferencedDocument("ignored", AdditionalReferencedDocumentTypeCode.ReferenceDocument, code: ReferenceTypeCodes.ON);
+            desc.TradeLineItems[0].AddAdditionalReferencedDocument("object", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, code: ReferenceTypeCodes.ON);
+
+            XDocument document = _SaveUblDocument(desc);
+            var references = document.Root!.Elements(Cac + "InvoiceLine").First().Elements(Cac + "DocumentReference").ToArray();
+            Assert.HasCount(1, references);
+            Assert.AreEqual("object", (string?)references[0].Element(Cbc + "ID"));
+            Assert.AreEqual("130", (string?)references[0].Element(Cbc + "DocumentTypeCode"));
+            _AssertUblSchemaValid(document);
+        }
+
+
+        [TestMethod]
+        public void TestUblWriterWritesOneMandateForFirstDebtorAccount()
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.CreditorBankAccounts.Clear();
+            desc.SetPaymentMeansSepaDirectDebit("DE98ZZZ09999999999", "MANDATE");
+            desc.AddDebitorFinancialAccount("DE02120300000000202051", "BYLADEM1001");
+            desc.AddDebitorFinancialAccount("DE89370400440532013000", "COBADEFFXXX");
+
+            XDocument document = _SaveUblDocument(desc);
+            var mandates = document.Root!.Elements(Cac + "PaymentMeans").Elements(Cac + "PaymentMandate").ToArray();
+            Assert.HasCount(1, mandates);
+            Assert.AreEqual("MANDATE", (string?)mandates[0].Element(Cbc + "ID"));
+            Assert.AreEqual("DE02120300000000202051", (string?)mandates[0].Element(Cac + "PayerFinancialAccount")?.Element(Cbc + "ID"));
+            _AssertUblSchemaValid(document);
+        }
+
+
+        private XDocument _SaveUblDocument(InvoiceDescriptor descriptor)
+        {
+            using MemoryStream stream = new MemoryStream();
+            descriptor.Save(stream, _Version, Profile.XRechnung, FacturXFormats.UBL);
+            return XDocument.Load(stream);
+        }
+
+
+        private static void _AssertUblSchemaValid(XDocument document)
+        {
+            string archivePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..",
+                "documentation", "xRechnung", "XRechnung 3.0.1", "validator-configuration-xrechnung_3.0.1_2023-09-22.zip"));
+            string documentName = document.Root!.Name.LocalName;
+            string schemaName = $"UBL-{documentName}-2.1.xsd";
+            const string commonPath = "resources/ubl/2.1/xsd/common/";
+            string mainSchemaPath = $"resources/ubl/2.1/xsd/maindoc/{schemaName}";
+            DirectoryInfo temp = Directory.CreateTempSubdirectory();
+            try
+            {
+                using ZipArchive archive = ZipFile.OpenRead(archivePath);
+                DirectoryInfo common = temp.CreateSubdirectory("common");
+                DirectoryInfo maindoc = temp.CreateSubdirectory("maindoc");
+                foreach (ZipArchiveEntry entry in archive.Entries.Where(e => e.FullName.StartsWith(commonPath, StringComparison.Ordinal) &&
+                    e.Name.EndsWith(".xsd", StringComparison.Ordinal)))
+                {
+                    entry.ExtractToFile(Path.Combine(common.FullName, entry.Name));
+                }
+
+                string schemaPath = Path.Combine(maindoc.FullName, schemaName);
+                archive.GetEntry(mainSchemaPath)!.ExtractToFile(schemaPath);
+                XmlSchemaSet schemas = new XmlSchemaSet { XmlResolver = new XmlUrlResolver() };
+                // The bundled XML Signature schema declares an internal DTD.
+                using XmlReader signatureSchema = XmlReader.Create(Path.Combine(common.FullName, "UBL-xmldsig-core-schema-2.1.xsd"),
+                    new XmlReaderSettings { DtdProcessing = DtdProcessing.Parse, XmlResolver = null });
+                schemas.Add(null, signatureSchema);
+                schemas.Add(null, schemaPath);
+                List<string> errors = new List<string>();
+                document.Validate(schemas, (_, args) => errors.Add(args.Message));
+                Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
+            }
+            finally
+            {
+                temp.Delete(recursive: true);
+            }
+        }
+
+
         [TestMethod]
         public void TestParentLineId()
         {

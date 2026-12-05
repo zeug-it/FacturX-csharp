@@ -198,6 +198,11 @@ namespace FacturX
             }
             
             retval.SellerTaxRepresentative = _nodeAsParty(doc.DocumentElement, "//cac:TaxRepresentativeParty", nsmgr);
+            if (retval.SellerTaxRepresentative != null)
+            {
+                retval.SellerTaxRepresentative.Name = XmlUtils.NodeAsString(baseNode, "./cac:TaxRepresentativeParty/cac:PartyName/cbc:Name",
+                    nsmgr, retval.SellerTaxRepresentative.Name);
+            }
 
             //Get all referenced and embedded documents (BG-24)
             // TODO //XmlNodeList referencedDocNodes = doc.SelectNodes(".//ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument", nsmgr);
