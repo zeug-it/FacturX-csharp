@@ -601,35 +601,7 @@ namespace FacturX
 
             item.AssociatedDocument.SetLineStatus(lineStatusCode, lineStatusReasonCode);
 
-            if (tradeLineItem.SelectNodes(".//ram:SpecifiedTradeProduct/ram:ApplicableProductCharacteristic", nsmgr) != null)
-            {
-                foreach (XmlNode applicableProductCharacteristic in tradeLineItem.SelectNodes(".//ram:SpecifiedTradeProduct/ram:ApplicableProductCharacteristic", nsmgr))
-                {
-                    item.ApplicableProductCharacteristics.Add(new ApplicableProductCharacteristic()
-                    {
-                        Description = XmlUtils.NodeAsString(applicableProductCharacteristic, ".//ram:Description", nsmgr),
-                        Value = XmlUtils.NodeAsString(applicableProductCharacteristic, ".//ram:Value", nsmgr),
-                    });
-                }
-            }
-
-            foreach (XmlNode includedItem in tradeLineItem.SelectNodes(".//ram:SpecifiedTradeProduct/ram:IncludedReferencedProduct", nsmgr))
-            {
-                var unitCode = XmlUtils.NodeAsString(includedItem, ".//ram:UnitQuantity/@unitCode", nsmgr, null);
-
-                item.IncludedReferencedProducts.Add(new IncludedReferencedProduct()
-                {
-                    GlobalID = new GlobalID(EnumExtensions.StringToNullableEnum<GlobalIDSchemeIdentifiers>(XmlUtils.NodeAsString(includedItem, ".//ram:GlobalID/@schemeID", nsmgr)),
-                                        XmlUtils.NodeAsString(includedItem, ".//ram:GlobalID", nsmgr)),
-                    SellerAssignedID = XmlUtils.NodeAsString(includedItem, ".//ram:SellerAssignedID", nsmgr),
-                    BuyerAssignedID = XmlUtils.NodeAsString(includedItem, ".//ram:BuyerAssignedID", nsmgr),
-                    IndustryAssignedID = XmlUtils.NodeAsString(includedItem, ".//ram:IndustryAssignedID", nsmgr),
-                    Name = XmlUtils.NodeAsString(includedItem, ".//ram:Name", nsmgr),
-                    Description = XmlUtils.NodeAsString(includedItem, ".//ram:Description", nsmgr),
-                    UnitQuantity = XmlUtils.NodeAsDecimal(includedItem, ".//ram:UnitQuantity", nsmgr, null),
-                    UnitCode = EnumExtensions.StringToNullableEnum<QuantityCodes>(unitCode)
-                });
-            }
+            _ReadProductCharacteristicsAndIncludedProducts(item, tradeLineItem, nsmgr);
 
             if (tradeLineItem.SelectSingleNode(".//ram:SpecifiedLineTradeAgreement/ram:BuyerOrderReferencedDocument", nsmgr) != null)
             {

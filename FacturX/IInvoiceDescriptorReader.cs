@@ -335,6 +335,39 @@ namespace FacturX
         } // !_TooLarge()
 
 
+        /// <summary>
+        /// Reads SpecifiedTradeProduct/ApplicableProductCharacteristic and IncludedReferencedProduct of a CII line
+        /// (same element names in ZUGFeRD 1.0 and CII D16B).
+        /// </summary>
+        protected static void _ReadProductCharacteristicsAndIncludedProducts(TradeLineItem item, XmlNode tradeLineItem, XmlNamespaceManager nsmgr)
+        {
+            foreach (XmlNode characteristicNode in tradeLineItem.SelectNodes(".//ram:SpecifiedTradeProduct/ram:ApplicableProductCharacteristic", nsmgr))
+            {
+                item.ApplicableProductCharacteristics.Add(new ApplicableProductCharacteristic()
+                {
+                    Description = XmlUtils.NodeAsString(characteristicNode, ".//ram:Description", nsmgr),
+                    Value = XmlUtils.NodeAsString(characteristicNode, ".//ram:Value", nsmgr),
+                });
+            }
+
+            foreach (XmlNode includedItem in tradeLineItem.SelectNodes(".//ram:SpecifiedTradeProduct/ram:IncludedReferencedProduct", nsmgr))
+            {
+                item.IncludedReferencedProducts.Add(new IncludedReferencedProduct()
+                {
+                    GlobalID = new GlobalID(EnumExtensions.StringToNullableEnum<GlobalIDSchemeIdentifiers>(XmlUtils.NodeAsString(includedItem, ".//ram:GlobalID/@schemeID", nsmgr)),
+                                            XmlUtils.NodeAsString(includedItem, ".//ram:GlobalID", nsmgr)),
+                    SellerAssignedID = XmlUtils.NodeAsString(includedItem, ".//ram:SellerAssignedID", nsmgr),
+                    BuyerAssignedID = XmlUtils.NodeAsString(includedItem, ".//ram:BuyerAssignedID", nsmgr),
+                    IndustryAssignedID = XmlUtils.NodeAsString(includedItem, ".//ram:IndustryAssignedID", nsmgr),
+                    Name = XmlUtils.NodeAsString(includedItem, ".//ram:Name", nsmgr),
+                    Description = XmlUtils.NodeAsString(includedItem, ".//ram:Description", nsmgr),
+                    UnitQuantity = XmlUtils.NodeAsDecimal(includedItem, ".//ram:UnitQuantity", nsmgr, null),
+                    UnitCode = EnumExtensions.StringToNullableEnum<QuantityCodes>(XmlUtils.NodeAsString(includedItem, ".//ram:UnitQuantity/@unitCode", nsmgr, null))
+                });
+            }
+        } // !_ReadProductCharacteristicsAndIncludedProducts()
+
+
         protected bool _IsReadableByThisReaderVersion(Stream stream, IList<string> validURIs)
         {
             _EnsureWithinSizeLimit(stream);

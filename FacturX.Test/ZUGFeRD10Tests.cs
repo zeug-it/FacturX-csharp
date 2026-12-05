@@ -166,5 +166,49 @@ namespace FacturX.Test
             Assert.IsNotNull(desc.GetTradePaymentTerms().First().Percentage);
             Assert.AreEqual(2m, desc.GetTradePaymentTerms().First().Percentage);
         } // !TestSpecifiedTradePaymentTermsCalculationPercent()
+
+
+        [TestMethod]
+        public void TestLineAllowancesAreNotAddedToHeader()
+        {
+            string path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\demodata\ZUGFeRD-invoice-1.0.xml");
+            XmlDocument xml = new XmlDocument();
+            xml.Load(path);
+            XmlNamespaceManager nsmgr = new XmlNamespaceManager(xml.NameTable);
+            nsmgr.AddNamespace("ram", "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:12");
+            foreach (XmlNode settlement in xml.SelectNodes("//ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedSupplyChainTradeSettlement", nsmgr)!)
+            {
+                XmlElement allowance = xml.CreateElement("ram", "SpecifiedTradeAllowanceCharge", nsmgr.LookupNamespace("ram"));
+                allowance.InnerXml = "<ram:ChargeIndicator xmlns:ram=\"" + nsmgr.LookupNamespace("ram") + "\"><udt:Indicator xmlns:udt=\"urn:un:unece:uncefact:data:standard:UnqualifiedDataType:15\">false</udt:Indicator></ram:ChargeIndicator>"
+                                   + "<ram:ActualAmount xmlns:ram=\"" + nsmgr.LookupNamespace("ram") + "\" currencyID=\"EUR\">1.00</ram:ActualAmount>"
+                                   + "<ram:Reason xmlns:ram=\"" + nsmgr.LookupNamespace("ram") + "\">LINE-LEVEL</ram:Reason>";
+                settlement.AppendChild(allowance);
+            }
+
+            using MemoryStream stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml.OuterXml));
+            InvoiceDescriptor desc = InvoiceDescriptor.Load(stream);
+
+            Assert.HasCount(4, desc.TradeAllowanceCharges);
+            Assert.IsTrue(desc.TradeLineItems.Count > 0);
+            foreach (TradeLineItem line in desc.TradeLineItems)
+            {
+                Assert.AreEqual("LINE-LEVEL", line.GetSpecifiedTradeAllowances().Single().Reason);
+            }
+        } // !TestLineAllowancesAreNotAddedToHeader()
+
+
+        [TestMethod]
+        public void TestExtendedReadsReferencesAndProductDetails()
+        {
+            string path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\demodata\FacturX10\ZUGFeRD_1p0_EXTENDED_Warenrechnung.xml");
+            InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
+
+            Assert.AreEqual("A456123", desc.AdditionalReferencedDocuments.Single().ID);
+            Assert.AreEqual("8211", desc.ShipToContact?.OrgUnit);
+            Assert.AreEqual(2m, desc.TradeAllowanceCharges.First().ChargePercentage);
+            Assert.AreEqual(4m, desc.TradeLineItems[1].PackageQuantity);
+            Assert.AreEqual(QuantityCodes.XCT, desc.TradeLineItems[1].PackageUnitCode);
+            Assert.AreEqual("Verpackungsart", desc.TradeLineItems[1].ApplicableProductCharacteristics.Single().Description);
+        } // !TestExtendedReadsReferencesAndProductDetails()
     }
 }
