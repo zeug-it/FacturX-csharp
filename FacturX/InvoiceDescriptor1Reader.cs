@@ -171,36 +171,9 @@ namespace FacturX
             retval.BillingPeriodStart = XmlUtils.NodeAsDateTime(doc.DocumentElement, "//ram:ApplicableSupplyChainTradeSettlement/ram:BillingSpecifiedPeriod/ram:StartDateTime", nsmgr);
             retval.BillingPeriodEnd = XmlUtils.NodeAsDateTime(doc.DocumentElement, "//ram:ApplicableSupplyChainTradeSettlement/ram:BillingSpecifiedPeriod/ram:EndDateTime", nsmgr);
 
-            XmlNodeList creditorFinancialAccountNodes = doc.SelectNodes("//ram:ApplicableSupplyChainTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:PayeePartyCreditorFinancialAccount", nsmgr);
-            XmlNodeList creditorFinancialInstitutions = doc.SelectNodes("//ram:ApplicableSupplyChainTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:PayeeSpecifiedCreditorFinancialInstitution", nsmgr);
-
-            if (creditorFinancialAccountNodes.Count == creditorFinancialInstitutions.Count)
-            {
-                for (int i = 0; i < creditorFinancialAccountNodes.Count; i++)
-                {
-                    retval.AddCreditorFinancialAccount(iban: XmlUtils.NodeAsString(creditorFinancialAccountNodes[i], ".//ram:IBANID", nsmgr),
-                                                       bic: XmlUtils.NodeAsString(creditorFinancialInstitutions[i], ".//ram:BICID", nsmgr),
-                                                       id: XmlUtils.NodeAsString(creditorFinancialAccountNodes[i], ".//ram:ProprietaryID", nsmgr),
-                                                       bankleitzahl: XmlUtils.NodeAsString(creditorFinancialInstitutions[i], ".//ram:GermanBankleitzahlID", nsmgr),
-                                                       bankName: XmlUtils.NodeAsString(creditorFinancialInstitutions[i], ".//ram:Name", nsmgr),
-                                                       name: XmlUtils.NodeAsString(creditorFinancialAccountNodes[i], ".//ram:AccountName", nsmgr));
-                } // !for(i)
-            }
-
-            XmlNodeList debitorFinancialAccountNodes = doc.SelectNodes("//ram:ApplicableSupplyChainTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:PayerPartyDebtorFinancialAccount", nsmgr);
-            XmlNodeList debitorFinancialInstitutions = doc.SelectNodes("//ram:ApplicableSupplyChainTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:PayerSpecifiedDebtorFinancialInstitution", nsmgr);
-
-            if (debitorFinancialAccountNodes.Count == debitorFinancialInstitutions.Count)
-            {
-                for (int i = 0; i < debitorFinancialAccountNodes.Count; i++)
-                {
-                    retval.AddDebitorFinancialAccount(iban: XmlUtils.NodeAsString(debitorFinancialAccountNodes[i], ".//ram:IBANID", nsmgr),
-                                                      bic: XmlUtils.NodeAsString(debitorFinancialInstitutions[i], ".//ram:BICID", nsmgr),
-                                                      id: XmlUtils.NodeAsString(debitorFinancialAccountNodes[i], ".//ram:ProprietaryID", nsmgr),
-                                                      bankleitzahl: XmlUtils.NodeAsString(debitorFinancialInstitutions[i], ".//ram:GermanBankleitzahlID", nsmgr),
-                                                      bankName: XmlUtils.NodeAsString(debitorFinancialInstitutions[i], ".//ram:Name", nsmgr));
-                } // !for(i)
-            }
+            XmlNodeList paymentMeansNodes = doc.SelectNodes("//ram:ApplicableSupplyChainTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans", nsmgr);
+            retval.CreditorBankAccounts.AddRange(_ReadBankAccounts(paymentMeansNodes, "ram:PayeePartyCreditorFinancialAccount", "ram:PayeeSpecifiedCreditorFinancialInstitution", nsmgr));
+            retval.DebitorBankAccounts.AddRange(_ReadBankAccounts(paymentMeansNodes, "ram:PayerPartyDebtorFinancialAccount", "ram:PayerSpecifiedDebtorFinancialInstitution", nsmgr));
 
             foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableSupplyChainTradeSettlement/ram:ApplicableTradeTax", nsmgr))
             {
