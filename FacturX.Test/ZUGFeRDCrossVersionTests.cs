@@ -768,6 +768,45 @@ namespace FacturX.Test
         } // !TestHeaderComment()
 
 
+        private sealed class NonSeekableStream : MemoryStream
+        {
+            public override bool CanSeek => false;
+            public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+            public override long Seek(long offset, SeekOrigin loc) => throw new NotSupportedException();
+        }
+
+
+        [TestMethod]
+        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
+        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
+        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
+        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]
+        public void SaveToNonSeekableStreamWritesCompleteXml(FacturXVersion version, FacturXFormats format, Profile profile)
+        {
+            InvoiceDescriptor desc = new InvoiceProvider().CreateInvoice();
+            NonSeekableStream stream = new NonSeekableStream();
+
+            desc.Save(stream, version, profile, format);
+
+            InvoiceDescriptor loaded = InvoiceDescriptor.Load(new MemoryStream(stream.ToArray()));
+            Assert.AreEqual(desc.InvoiceNo, loaded.InvoiceNo);
+        } // !SaveToNonSeekableStreamWritesCompleteXml()
+
+
+        [TestMethod]
+        public void InvalidCharacterInFieldOutsideProfileDoesNotAbortSave()
+        {
+            InvoiceDescriptor desc = new InvoiceProvider().CreateInvoice();
+            desc.Name = "bad\u0001char"; // written in Extended only
+            MemoryStream ms = new MemoryStream();
+
+            desc.Save(ms, FacturXVersion.Version23, Profile.Comfort);
+
+            Assert.DoesNotContain("bad", Encoding.UTF8.GetString(ms.ToArray()));
+            Assert.ThrowsExactly<IllegalCharacterException>(() => desc.Save(new MemoryStream(), FacturXVersion.Version23, Profile.Extended));
+        } // !InvalidCharacterInFieldOutsideProfileDoesNotAbortSave()
+
+
         [TestMethod]
         [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
         [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
