@@ -718,12 +718,6 @@ namespace FacturX
             // read SpecifiedLineTradeSettlement
             if (tradeLineItem.SelectSingleNode(".//ram:SpecifiedLineTradeSettlement", nsmgr) != null)
             {
-                XmlNode applicableTradeTaxNode = tradeLineItem.SelectSingleNode(".//ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax", nsmgr);
-                // TODO: process
-
-                XmlNode billingSpecifiedPeriodNode = tradeLineItem.SelectSingleNode(".//ram:SpecifiedLineTradeSettlement/ram:BillingSpecifiedPeriod", nsmgr);
-                // TODO: process
-
                 foreach (XmlNode specifiedTradeAllowanceChargeNode in tradeLineItem.SelectNodes(".//ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeAllowanceCharge", nsmgr))
                 {
                     bool chargeIndicator = XmlUtils.NodeAsBool(specifiedTradeAllowanceChargeNode, "./ram:ChargeIndicator/udt:Indicator", nsmgr);
@@ -760,18 +754,15 @@ namespace FacturX
                     // Der Reader erhält vorhandene Daten unabhängig von der späteren Profilvalidierung.
                     item.TotalAllowanceChargeAmount = XmlUtils.NodeAsDecimal(specifiedTradeSettlementLineMonetarySummationNode, "./ram:TotalAllowanceChargeAmount", nsmgr);
                 }
-
-                foreach (XmlNode invoiceReferencedDocumentNode in tradeLineItem.SelectNodes(".//ram:SpecifiedLineTradeSettlement/ram:InvoiceReferencedDocument", nsmgr))
-                {
-                    // TODO: process
-                }
             }
 
-            foreach (XmlNode additionalReferencedDocumentNode in tradeLineItem.SelectNodes(".//ram:SpecifiedLineTradeSettlement/ram:AdditionalReferencedDocument", nsmgr))
+            // BG-X-3 (Extended, line trade agreement) and BT-128 (line trade settlement); the writer splits them again by type code
+            foreach (XmlNode additionalReferencedDocumentNode in tradeLineItem.SelectNodes(".//ram:SpecifiedLineTradeAgreement/ram:AdditionalReferencedDocument | .//ram:SpecifiedLineTradeSettlement/ram:AdditionalReferencedDocument", nsmgr))
             {
                 item.AdditionalReferencedDocuments.Add(_readAdditionalReferencedDocument(additionalReferencedDocumentNode, nsmgr));
             }
 
+            // 0..1 in EN 16931, 0..n in Extended; the writer limits non-Extended output to one account
             foreach (XmlNode receivableSpecifiedTradeAccountingAccountNode in tradeLineItem.SelectNodes(".//ram:SpecifiedLineTradeSettlement/ram:ReceivableSpecifiedTradeAccountingAccount", nsmgr))
             {
                 item.ReceivableSpecifiedTradeAccountingAccounts.Add(new ReceivableSpecifiedTradeAccountingAccount()
@@ -779,7 +770,6 @@ namespace FacturX
                     TradeAccountID = XmlUtils.NodeAsString(receivableSpecifiedTradeAccountingAccountNode, "./ram:ID", nsmgr),
                     TradeAccountTypeCode = EnumExtensions.StringToNullableEnum<AccountingAccountTypeCodes>(XmlUtils.NodeAsString(receivableSpecifiedTradeAccountingAccountNode, ".//ram:TypeCode", nsmgr))
                 });
-                break;
             }
 
             if (tradeLineItem.SelectSingleNode(".//ram:AssociatedDocumentLineDocument", nsmgr) != null)
@@ -804,6 +794,7 @@ namespace FacturX
                 decimal actualAmount = XmlUtils.NodeAsDecimal(appliedTradeAllowanceChargeNode, "./ram:ActualAmount", nsmgr, 0).Value;
                 string reason = XmlUtils.NodeAsString(appliedTradeAllowanceChargeNode, "./ram:Reason", nsmgr);
                 decimal? chargePercentage = XmlUtils.NodeAsDecimal(appliedTradeAllowanceChargeNode, "./ram:CalculationPercent", nsmgr, null);
+                string reasonCode = XmlUtils.NodeAsString(appliedTradeAllowanceChargeNode, "./ram:ReasonCode", nsmgr);
 
                 if (chargeIndicator) // charge
                 {
@@ -811,7 +802,8 @@ namespace FacturX
                                         basisAmount,
                                         actualAmount,
                                         chargePercentage,
-                                        reason);
+                                        reason,
+                                        EnumExtensions.StringToNullableEnum<ChargeReasonCodes>(reasonCode));
                 }
                 else // allowance
                 {
@@ -819,7 +811,8 @@ namespace FacturX
                                            basisAmount,
                                            actualAmount,
                                            chargePercentage,
-                                           reason);
+                                           reason,
+                                           EnumExtensions.StringToNullableEnum<AllowanceReasonCodes>(reasonCode));
                 }
             }
 
