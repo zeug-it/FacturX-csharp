@@ -1412,25 +1412,10 @@ namespace FacturX
                 return;
             }
 
-            foreach (AdvancePayment advancePayment in this._Descriptor.AdvancePayments)
+            string error = InvoiceValidator.GetAdvancePaymentErrors(this._Descriptor.AdvancePayments).FirstOrDefault();
+            if (error != null)
             {
-                if (advancePayment == null || !advancePayment.PaidAmount.HasValue)
-                {
-                    throw new MissingDataException("Advance payment paid amount is required (BG-X-45).");
-                }
-                if (advancePayment.IncludedTradeTaxes == null || advancePayment.IncludedTradeTaxes.Count == 0)
-                {
-                    throw new MissingDataException("At least one included trade tax is required for an advance payment (BG-X-45).");
-                }
-                if (advancePayment.IncludedTradeTaxes.Any(tax => tax == null || !tax.TypeCode.HasValue || !tax.CategoryCode.HasValue))
-                {
-                    throw new MissingDataException("Advance payment tax type and category are required (BG-X-45).");
-                }
-                if (advancePayment.InvoiceSpecifiedReferencedDocument != null &&
-                    String.IsNullOrWhiteSpace(advancePayment.InvoiceSpecifiedReferencedDocument.ID))
-                {
-                    throw new MissingDataException("Advance payment invoice reference ID is required when a reference is specified (BG-X-45).");
-                }
+                throw new MissingDataException(error);
             }
         } // !_validateAdvancePayments()
 

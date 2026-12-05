@@ -17,6 +17,7 @@
  * under the License.
  */
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
@@ -332,6 +333,21 @@ namespace FacturX
                 }
             }
 
+            foreach (string error in GetAdvancePaymentErrors(descriptor.AdvancePayments))
+            {
+                retval.Messages.Add(error);
+                retval.IsValid = false;
+            }
+
+            // Readers keep a reference whose Base64 content could not be decoded, without the content.
+            IEnumerable<AdditionalReferencedDocument> documents = descriptor.GetAdditionalReferencedDocuments()
+                .Concat(descriptor.GetTradeLineItems().SelectMany(item => item.GetAdditionalReferencedDocuments()));
+            foreach (AdditionalReferencedDocument document in documents.Where(d => d != null && !String.IsNullOrWhiteSpace(d.Filename) && d.AttachmentBinaryObject == null))
+            {
+                retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "BT-125: Attachment [{0}] of document reference [{1}] has no valid binary content", document.Filename, document.ID));
+                retval.IsValid = false;
+            }
+
             // version-specific validation
             ValidationResult versionSpecificResults;
             switch (version)
@@ -353,6 +369,39 @@ namespace FacturX
 
             return retval;
         } // !Validate()
+
+        /// <summary>
+        /// Checks the mandatory parts of BG-X-45. Shared by the validator and the CII writer.
+        /// </summary>
+        internal static IEnumerable<string> GetAdvancePaymentErrors(IEnumerable<AdvancePayment> advancePayments)
+        {
+            if (advancePayments == null)
+            {
+                yield break;
+            }
+
+            foreach (AdvancePayment advancePayment in advancePayments)
+            {
+                if (advancePayment == null || !advancePayment.PaidAmount.HasValue)
+                {
+                    yield return "Advance payment paid amount is required (BG-X-45).";
+                }
+                if (advancePayment?.IncludedTradeTaxes == null || advancePayment.IncludedTradeTaxes.Count == 0)
+                {
+                    yield return "At least one included trade tax is required for an advance payment (BG-X-45).";
+                }
+                else if (advancePayment.IncludedTradeTaxes.Any(tax => tax == null || !tax.TypeCode.HasValue || !tax.CategoryCode.HasValue))
+                {
+                    yield return "Advance payment tax type and category are required (BG-X-45).";
+                }
+                if (advancePayment?.InvoiceSpecifiedReferencedDocument != null &&
+                    String.IsNullOrWhiteSpace(advancePayment.InvoiceSpecifiedReferencedDocument.ID))
+                {
+                    yield return "Advance payment invoice reference ID is required when a reference is specified (BG-X-45).";
+                }
+            }
+        } // !GetAdvancePaymentErrors()
+
 
         private static ValidationResult _ValidateAccordingToVersion1(InvoiceDescriptor descriptor)
         {

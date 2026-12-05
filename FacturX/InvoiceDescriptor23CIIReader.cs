@@ -425,39 +425,30 @@ namespace FacturX
             }
 
             // BG-X-45 ist eine eigenständige Aufschlüsselung und nicht mit BT-113 gleichzusetzen.
+            // Missing mandatory parts are reported by InvoiceValidator, not by the reader.
             foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedAdvancePayment", nsmgr))
             {
-                decimal? paidAmount = XmlUtils.NodeAsDecimal(node, "./ram:PaidAmount", nsmgr);
-                if (!paidAmount.HasValue)
+                AdvancePayment advancePayment = new AdvancePayment
                 {
-                    throw new MissingDataException("Advance payment paid amount is required (BG-X-45).");
-                }
+                    PaidAmount = XmlUtils.NodeAsDecimal(node, "./ram:PaidAmount", nsmgr),
+                    FormattedReceivedDateTime = DataTypeReader.ReadFormattedIssueDateTime(node, "./ram:FormattedReceivedDateTime", nsmgr)
+                };
+                retval.AdvancePayments.Add(advancePayment);
 
-                AdvancePayment advancePayment = retval.AddAdvancePayment(
-                    paidAmount.Value,
-                    DataTypeReader.ReadFormattedIssueDateTime(node, "./ram:FormattedReceivedDateTime", nsmgr));
-
-                XmlNodeList includedTradeTaxNodes = node.SelectNodes("./ram:IncludedTradeTax", nsmgr);
-                if (includedTradeTaxNodes.Count == 0)
+                foreach (XmlNode includedTradeTaxNode in node.SelectNodes("./ram:IncludedTradeTax", nsmgr))
                 {
-                    throw new MissingDataException("At least one included trade tax is required for an advance payment (BG-X-45).");
-                }
-
-                foreach (XmlNode includedTradeTaxNode in includedTradeTaxNodes)
-                {
-                    TaxTypes? typeCode = EnumExtensions.StringToNullableEnum<TaxTypes>(XmlUtils.NodeAsString(includedTradeTaxNode, "./ram:TypeCode", nsmgr));
-                    TaxCategoryCodes? categoryCode = EnumExtensions.StringToNullableEnum<TaxCategoryCodes>(XmlUtils.NodeAsString(includedTradeTaxNode, "./ram:CategoryCode", nsmgr));
                     decimal? taxAmount = XmlUtils.NodeAsDecimal(includedTradeTaxNode, "./ram:CalculatedAmount", nsmgr);
-                    if (!taxAmount.HasValue || !typeCode.HasValue || !categoryCode.HasValue)
+                    if (!taxAmount.HasValue)
                     {
-                        throw new MissingDataException("Advance payment tax amount, type and category are required (BG-X-45).");
+                        // shortcut: Tax.TaxAmount is not nullable, so a tax without amount is skipped instead of inventing 0
+                        continue;
                     }
 
                     Tax includedTradeTax = new Tax
                     {
                         TaxAmount = taxAmount.Value,
-                        TypeCode = typeCode,
-                        CategoryCode = categoryCode
+                        TypeCode = EnumExtensions.StringToNullableEnum<TaxTypes>(XmlUtils.NodeAsString(includedTradeTaxNode, "./ram:TypeCode", nsmgr)),
+                        CategoryCode = EnumExtensions.StringToNullableEnum<TaxCategoryCodes>(XmlUtils.NodeAsString(includedTradeTaxNode, "./ram:CategoryCode", nsmgr))
                     };
                     decimal? percent = XmlUtils.NodeAsDecimal(includedTradeTaxNode, "./ram:RateApplicablePercent", nsmgr);
                     if (percent.HasValue)
@@ -470,13 +461,8 @@ namespace FacturX
                 XmlNode referencedDocumentNode = node.SelectSingleNode("./ram:InvoiceSpecifiedReferencedDocument", nsmgr);
                 if (referencedDocumentNode != null)
                 {
-                    string referencedDocumentId = XmlUtils.NodeAsString(referencedDocumentNode, "./ram:IssuerAssignedID", nsmgr);
-                    if (String.IsNullOrWhiteSpace(referencedDocumentId))
-                    {
-                        throw new MissingDataException("Advance payment invoice reference ID is required when a reference is specified (BG-X-45).");
-                    }
                     advancePayment.SetInvoiceReferencedDocument(
-                        referencedDocumentId,
+                        XmlUtils.NodeAsString(referencedDocumentNode, "./ram:IssuerAssignedID", nsmgr),
                         DataTypeReader.ReadFormattedIssueDateTime(referencedDocumentNode, "./ram:FormattedIssueDateTime", nsmgr),
                         EnumExtensions.StringToNullableEnum<InvoiceType>(XmlUtils.NodeAsString(referencedDocumentNode, "./ram:TypeCode", nsmgr)));
                 }
@@ -854,7 +840,7 @@ namespace FacturX
                 TypeCode = EnumExtensions.StringToEnum<AdditionalReferencedDocumentTypeCode>(XmlUtils.NodeAsString(node, "ram:TypeCode", nsmgr)),
                 Name = XmlUtils.NodeAsString(node, "ram:Name", nsmgr),
                 IssueDateTime = DataTypeReader.ReadFormattedIssueDateTime(node, "ram:FormattedIssueDateTime", nsmgr),
-                AttachmentBinaryObject = !string.IsNullOrWhiteSpace(strBase64BinaryData) ? Convert.FromBase64String(strBase64BinaryData) : null,
+                AttachmentBinaryObject = DataTypeReader.ReadBinaryObject(strBase64BinaryData),
                 Filename = XmlUtils.NodeAsString(node, "ram:AttachmentBinaryObject/@filename", nsmgr),
                 ReferenceTypeCode = EnumExtensions.StringToNullableEnum<ReferenceTypeCodes>(XmlUtils.NodeAsString(node, "ram:ReferenceTypeCode", nsmgr)),
                 URIID = XmlUtils.NodeAsString(node, "ram:URIID", nsmgr, null),

@@ -681,8 +681,11 @@ namespace FacturX.Test
         } // !TestAdvancePaymentRequiresIncludedTradeTax()
 
 
+        /// <summary>
+        /// An incomplete BG-X-45 is read as far as present and reported by the validator instead of aborting Load (issue 36).
+        /// </summary>
         [TestMethod]
-        public void TestAdvancePaymentReaderRejectsMissingMandatoryData()
+        public void TestAdvancePaymentReaderKeepsIncompleteData()
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             AdvancePayment advancePayment = desc.AddAdvancePayment(2975m, new DateTime(2025, 6, 7));
@@ -704,28 +707,27 @@ namespace FacturX.Test
             XmlNamespaceManager namespaceManager = new XmlNamespaceManager(document.NameTable);
             namespaceManager.AddNamespace("ram", "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100");
 
-            XmlDocument missingTaxAmountDocument = (XmlDocument)document.CloneNode(true);
-            XmlNode? taxAmountNode = missingTaxAmountDocument.SelectSingleNode("//ram:SpecifiedAdvancePayment/ram:IncludedTradeTax/ram:CalculatedAmount", namespaceManager);
-            Assert.IsNotNull(taxAmountNode?.ParentNode);
-            taxAmountNode!.ParentNode!.RemoveChild(taxAmountNode);
-            MissingDataException taxException = Assert.ThrowsExactly<MissingDataException>(() => LoadInvoice(missingTaxAmountDocument));
-            StringAssert.Contains(taxException.Message, "tax amount");
-
-            XmlDocument missingReferenceIdDocument = (XmlDocument)document.CloneNode(true);
-            XmlNode? referenceIdNode = missingReferenceIdDocument.SelectSingleNode("//ram:SpecifiedAdvancePayment/ram:InvoiceSpecifiedReferencedDocument/ram:IssuerAssignedID", namespaceManager);
-            Assert.IsNotNull(referenceIdNode?.ParentNode);
+            // Only PaidAmount and an empty invoice reference remain.
+            XmlNode? includedTradeTaxNode = document.SelectSingleNode("//ram:SpecifiedAdvancePayment/ram:IncludedTradeTax", namespaceManager);
+            includedTradeTaxNode!.ParentNode!.RemoveChild(includedTradeTaxNode);
+            XmlNode? referenceIdNode = document.SelectSingleNode("//ram:SpecifiedAdvancePayment/ram:InvoiceSpecifiedReferencedDocument/ram:IssuerAssignedID", namespaceManager);
             referenceIdNode!.ParentNode!.RemoveChild(referenceIdNode);
-            MissingDataException referenceException = Assert.ThrowsExactly<MissingDataException>(() => LoadInvoice(missingReferenceIdDocument));
-            StringAssert.Contains(referenceException.Message, "reference ID");
 
-            static void LoadInvoice(XmlDocument invoiceDocument)
-            {
-                using MemoryStream invalidStream = new MemoryStream();
-                invoiceDocument.Save(invalidStream);
-                invalidStream.Seek(0, SeekOrigin.Begin);
-                InvoiceDescriptor.Load(invalidStream);
-            }
-        } // !TestAdvancePaymentReaderRejectsMissingMandatoryData()
+            using MemoryStream invalidStream = new MemoryStream();
+            document.Save(invalidStream);
+            invalidStream.Seek(0, SeekOrigin.Begin);
+            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(invalidStream);
+
+            Assert.HasCount(1, loadedInvoice.AdvancePayments);
+            Assert.AreEqual(2975m, loadedInvoice.AdvancePayments[0].PaidAmount);
+            Assert.IsEmpty(loadedInvoice.AdvancePayments[0].IncludedTradeTaxes);
+            Assert.IsNotNull(loadedInvoice.AdvancePayments[0].InvoiceSpecifiedReferencedDocument);
+
+            ValidationResult result = InvoiceValidator.Validate(loadedInvoice, FacturXVersion.Version23);
+            Assert.IsFalse(result.IsValid);
+            Assert.IsTrue(result.Messages.Any(m => m.Contains("included trade tax")), String.Join(Environment.NewLine, result.Messages));
+            Assert.IsTrue(result.Messages.Any(m => m.Contains("reference ID")), String.Join(Environment.NewLine, result.Messages));
+        } // !TestAdvancePaymentReaderKeepsIncompleteData()
 
 
         [TestMethod]
