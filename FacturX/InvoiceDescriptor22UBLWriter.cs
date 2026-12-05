@@ -1021,7 +1021,7 @@ namespace FacturX
                 if (!String.IsNullOrWhiteSpace(ElectronicAddress?.Address))
                 {
                     writer.WriteStartElement("cbc", "EndpointID");
-                    writer.WriteAttributeString("schemeID", ElectronicAddress.ElectronicAddressSchemeID.EnumToString());
+                    writer.WriteAttributeString("schemeID", ElectronicAddress.GetSchemeID());
                     writer.WriteValue(ElectronicAddress.Address);
                     writer.WriteEndElement();
                 }
@@ -1044,9 +1044,9 @@ namespace FacturX
                         writer.WriteStartElement("cac", "PartyIdentification");
                         writer.WriteStartElement("cbc", "ID"); // BT-29
                         // 'SchemeID' is optional
-                        if (party.ID.SchemeID.HasValue)
+                        if (!String.IsNullOrWhiteSpace(party.ID.GetSchemeID()))
                         {
-                            writer.WriteAttributeString("schemeID", party.ID.SchemeID.Value.EnumToString());
+                            writer.WriteAttributeString("schemeID", party.ID.GetSchemeID());
                         }
                         writer.WriteValue(party.ID.ID);
                         writer.WriteEndElement();//!ID
@@ -1060,9 +1060,9 @@ namespace FacturX
                         writer.WriteStartElement("cac", "PartyIdentification");
                         writer.WriteStartElement("cbc", "ID");
 
-                        if (party.GlobalID.SchemeID.HasValue)
+                        if (!String.IsNullOrWhiteSpace(party.GlobalID.GetSchemeID()))
                         {
-                            writer.WriteAttributeString("schemeID", party.GlobalID.SchemeID.Value.EnumToString());
+                            writer.WriteAttributeString("schemeID", party.GlobalID.GetSchemeID());
                         }
                         writer.WriteValue(party.GlobalID.ID);
                         writer.WriteEndElement();//!ID
@@ -1073,9 +1073,9 @@ namespace FacturX
                         writer.WriteStartElement("cac", "PartyIdentification");
                         writer.WriteStartElement("cbc", "ID");
 
-                        if (party.ID.SchemeID.HasValue)
+                        if (!String.IsNullOrWhiteSpace(party.ID.GetSchemeID()))
                         {
-                            writer.WriteAttributeString("schemeID", party.ID.SchemeID.Value.EnumToString());
+                            writer.WriteAttributeString("schemeID", party.ID.GetSchemeID());
                         }
 
                         writer.WriteValue(party.ID.ID);
@@ -1151,9 +1151,9 @@ namespace FacturX
                             //Party legal registration identifier (BT-30)
                             _Writer.WriteStartElement("cbc", "CompanyID");
 
-                            if (party.SpecifiedLegalOrganization.ID.SchemeID.HasValue)
+                            if (!String.IsNullOrWhiteSpace(party.SpecifiedLegalOrganization.ID.GetSchemeID()))
                             {
-                                _Writer.WriteAttributeString("schemeID", party.SpecifiedLegalOrganization.ID.SchemeID.Value.EnumToString());
+                                _Writer.WriteAttributeString("schemeID", party.SpecifiedLegalOrganization.ID.GetSchemeID());
                             }
                             _Writer.WriteValue(party.SpecifiedLegalOrganization.ID.ID);
                             _Writer.WriteEndElement(); // !CompanyID

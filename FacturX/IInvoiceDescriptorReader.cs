@@ -62,19 +62,63 @@ namespace FacturX
 
 
         /// <summary>
-        /// Reads URIUniversalCommunication/URIID of a CII party (BT-34, BT-49); null if absent or the scheme is unknown.
+        /// Reads URIUniversalCommunication/URIID of a CII party (BT-34, BT-49); null if absent or without scheme.
         /// </summary>
         protected static ElectronicAddress _ReadElectronicAddress(XmlNode baseNode, string partyXPath, XmlNamespaceManager nsmgr)
         {
             XmlNode uriNode = baseNode.SelectSingleNode(partyXPath + "/ram:URIUniversalCommunication/ram:URIID", nsmgr);
-            ElectronicAddressSchemeIdentifiers? scheme = EnumExtensions.StringToNullableEnum<ElectronicAddressSchemeIdentifiers>(XmlUtils.NodeAsString(uriNode, "@schemeID", nsmgr));
-            if (!scheme.HasValue)
+            if (uriNode == null)
             {
                 return null;
             }
 
-            return new ElectronicAddress() { Address = uriNode.InnerText, ElectronicAddressSchemeID = scheme.Value };
+            return _CreateElectronicAddress(uriNode.InnerText, XmlUtils.NodeAsString(uriNode, "@schemeID", nsmgr));
         } // !_ReadElectronicAddress()
+
+
+        /// <summary>
+        /// Creates an electronic address (BT-34, BT-49); a scheme unknown to the enum is kept in SchemeIDRaw.
+        /// Returns null if the scheme is missing, since BT-34-1/BT-49-1 is mandatory and no scheme may be invented.
+        /// </summary>
+        protected static ElectronicAddress _CreateElectronicAddress(string address, string scheme)
+        {
+            if (String.IsNullOrWhiteSpace(scheme))
+            {
+                return null;
+            }
+
+            ElectronicAddressSchemeIdentifiers? knownScheme = _ParseKnownCode<ElectronicAddressSchemeIdentifiers>(scheme);
+            return new ElectronicAddress()
+            {
+                Address = address,
+                ElectronicAddressSchemeID = knownScheme.GetValueOrDefault(),
+                SchemeIDRaw = knownScheme.HasValue ? null : scheme
+            };
+        } // !_CreateElectronicAddress()
+
+
+        /// <summary>
+        /// Reads an identifier with optional @schemeID; a scheme unknown to the enum is kept in SchemeIDRaw.
+        /// </summary>
+        protected static GlobalID _ReadGlobalID(XmlNode node, string xpath, XmlNamespaceManager nsmgr)
+        {
+            string scheme = XmlUtils.NodeAsString(node, xpath + "/@schemeID", nsmgr);
+            GlobalIDSchemeIdentifiers? knownScheme = _ParseKnownCode<GlobalIDSchemeIdentifiers>(scheme);
+            return new GlobalID(knownScheme, XmlUtils.NodeAsString(node, xpath, nsmgr))
+            {
+                SchemeIDRaw = knownScheme.HasValue || String.IsNullOrWhiteSpace(scheme) ? null : scheme
+            };
+        } // !_ReadGlobalID()
+
+
+        /// <summary>
+        /// Maps a code to a defined enum member; unknown codes (also numeric ones) yield null.
+        /// </summary>
+        private static T? _ParseKnownCode<T>(string code) where T : struct, Enum
+        {
+            T? value = EnumExtensions.StringToNullableEnum<T>(code);
+            return value.HasValue && Enum.IsDefined(typeof(T), value.Value) ? value : null;
+        } // !_ParseKnownCode()
 
 
         /// <summary>
@@ -354,8 +398,7 @@ namespace FacturX
             {
                 item.IncludedReferencedProducts.Add(new IncludedReferencedProduct()
                 {
-                    GlobalID = new GlobalID(EnumExtensions.StringToNullableEnum<GlobalIDSchemeIdentifiers>(XmlUtils.NodeAsString(includedItem, ".//ram:GlobalID/@schemeID", nsmgr)),
-                                            XmlUtils.NodeAsString(includedItem, ".//ram:GlobalID", nsmgr)),
+                    GlobalID = _ReadGlobalID(includedItem, ".//ram:GlobalID", nsmgr),
                     SellerAssignedID = XmlUtils.NodeAsString(includedItem, ".//ram:SellerAssignedID", nsmgr),
                     BuyerAssignedID = XmlUtils.NodeAsString(includedItem, ".//ram:BuyerAssignedID", nsmgr),
                     IndustryAssignedID = XmlUtils.NodeAsString(includedItem, ".//ram:IndustryAssignedID", nsmgr),

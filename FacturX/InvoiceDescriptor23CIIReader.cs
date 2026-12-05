@@ -560,8 +560,7 @@ namespace FacturX
 
             TradeLineItem item = new TradeLineItem(lineId)
             {
-                GlobalID = new GlobalID(EnumExtensions.StringToNullableEnum<GlobalIDSchemeIdentifiers>(XmlUtils.NodeAsString(tradeLineItem, ".//ram:SpecifiedTradeProduct/ram:GlobalID/@schemeID", nsmgr)),
-                                        XmlUtils.NodeAsString(tradeLineItem, ".//ram:SpecifiedTradeProduct/ram:GlobalID", nsmgr)),
+                GlobalID = _ReadGlobalID(tradeLineItem, ".//ram:SpecifiedTradeProduct/ram:GlobalID", nsmgr),
                 SellerAssignedID = XmlUtils.NodeAsString(tradeLineItem, ".//ram:SpecifiedTradeProduct/ram:SellerAssignedID", nsmgr),
                 BuyerAssignedID = XmlUtils.NodeAsString(tradeLineItem, ".//ram:SpecifiedTradeProduct/ram:BuyerAssignedID", nsmgr),
                 IndustryAssignedID = XmlUtils.NodeAsString(tradeLineItem, ".//ram:SpecifiedTradeProduct/ram:IndustryAssignedID", nsmgr),
@@ -787,8 +786,7 @@ namespace FacturX
                 return null;
             var retval = new LegalOrganization()
             {
-                ID = new GlobalID(EnumExtensions.StringToNullableEnum<GlobalIDSchemeIdentifiers>(XmlUtils.NodeAsString(node, "ram:ID/@schemeID", nsmgr)),
-                                        XmlUtils.NodeAsString(node, "ram:ID", nsmgr)),
+                ID = _ReadGlobalID(node, "ram:ID", nsmgr),
                 TradingBusinessName = XmlUtils.NodeAsString(node, "ram:TradingBusinessName", nsmgr),
             };
             return retval;
@@ -809,10 +807,8 @@ namespace FacturX
 
             Party retval = new Party()
             {
-                ID = new GlobalID(EnumExtensions.StringToNullableEnum<GlobalIDSchemeIdentifiers>(XmlUtils.NodeAsString(node, "./ram:ID/@schemeID", nsmgr)),
-                                        XmlUtils.NodeAsString(node, "./ram:ID", nsmgr)),
-                GlobalID = new GlobalID(EnumExtensions.StringToNullableEnum<GlobalIDSchemeIdentifiers>(XmlUtils.NodeAsString(node, "./ram:GlobalID/@schemeID", nsmgr)),
-                                        XmlUtils.NodeAsString(node, "./ram:GlobalID", nsmgr)),
+                ID = _ReadGlobalID(node, "./ram:ID", nsmgr),
+                GlobalID = _ReadGlobalID(node, "./ram:GlobalID", nsmgr),
                 Name = XmlUtils.NodeAsString(node, "./ram:Name", nsmgr),
                 Description = XmlUtils.NodeAsString(node, "./ram:Description", nsmgr), // BT-33 Seller only
                 Postcode = XmlUtils.NodeAsString(node, "./ram:PostalTradeAddress/ram:PostcodeCode", nsmgr),

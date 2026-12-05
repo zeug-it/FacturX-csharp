@@ -374,13 +374,14 @@ namespace FacturX
         {
             // The writer omits a GlobalID without scheme, so only a written scheme can be invalid.
             GlobalIDSchemeIdentifiers? scheme = party?.GlobalID?.SchemeID;
-            if (!scheme.HasValue || scheme.In(GlobalIDSchemeIdentifiers.Swift, GlobalIDSchemeIdentifiers.DUNS, GlobalIDSchemeIdentifiers.GLN, GlobalIDSchemeIdentifiers.EAN, GlobalIDSchemeIdentifiers.Odette))
+            string writtenScheme = party?.GlobalID?.GetSchemeID();
+            if (writtenScheme == null || scheme.In(GlobalIDSchemeIdentifiers.Swift, GlobalIDSchemeIdentifiers.DUNS, GlobalIDSchemeIdentifiers.GLN, GlobalIDSchemeIdentifiers.EAN, GlobalIDSchemeIdentifiers.Odette))
             {
                 return;
             }
 
             result.IsValid = false;
-            result.Messages.Add($"Global identifier scheme {scheme} is not supported for {role} in ZUGFeRD 1.0");
+            result.Messages.Add($"Global identifier scheme {(scheme.HasValue ? scheme.ToString() : writtenScheme)} is not supported for {role} in ZUGFeRD 1.0");
         } // !_ValidateVersion1GlobalID()
     }
 }

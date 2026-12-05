@@ -119,13 +119,7 @@ namespace FacturX
             {
                 string id = XmlUtils.NodeAsString(doc.DocumentElement, "//cac:AccountingSupplierParty/cac:Party/cbc:EndpointID", nsmgr);
                 string schemeID = XmlUtils.NodeAsString(doc.DocumentElement, "//cac:AccountingSupplierParty/cac:Party/cbc:EndpointID/@schemeID", nsmgr);
-
-                var eas = EnumExtensions.StringToNullableEnum<ElectronicAddressSchemeIdentifiers>(schemeID);
-
-                if (eas.HasValue)
-                {
-                    retval.SetSellerElectronicAddress(id, eas.Value);
-                }
+                retval.SellerElectronicAddress = _CreateElectronicAddress(id, schemeID);
             }
 
             _readTaxRegistrations(doc, "//cac:AccountingSupplierParty/cac:Party/cac:PartyTaxScheme", nsmgr, retval.AddSellerTaxRegistration);
@@ -148,13 +142,7 @@ namespace FacturX
             {
                 string id = XmlUtils.NodeAsString(doc.DocumentElement, "//cac:AccountingCustomerParty/cac:Party/cbc:EndpointID", nsmgr);
                 string schemeID = XmlUtils.NodeAsString(doc.DocumentElement, "//cac:AccountingCustomerParty/cac:Party/cbc:EndpointID/@schemeID", nsmgr);
-
-                var eas = EnumExtensions.StringToNullableEnum<ElectronicAddressSchemeIdentifiers>(schemeID);
-
-                if (eas.HasValue)
-                {
-                    retval.SetBuyerElectronicAddress(id, eas.Value);
-                }
+                retval.BuyerElectronicAddress = _CreateElectronicAddress(id, schemeID);
             }
 
             _readTaxRegistrations(doc, "//cac:AccountingCustomerParty/cac:Party/cac:PartyTaxScheme", nsmgr, retval.AddBuyerTaxRegistration);
@@ -226,7 +214,7 @@ namespace FacturX
                 {
                     retval.ShipTo = _nodeAsAddressParty(deliveryLocationNode, "./cac:Address", nsmgr) ?? new Party();
                     retval.ShipTo.GlobalID = new GlobalID();
-                    retval.ShipTo.ID = new GlobalID(EnumExtensions.StringToNullableEnum<GlobalIDSchemeIdentifiers>(XmlUtils.NodeAsString(deliveryLocationNode, "./cbc:ID/@schemeID", nsmgr)), XmlUtils.NodeAsString(deliveryLocationNode, "./cbc:ID", nsmgr));
+                    retval.ShipTo.ID = _ReadGlobalID(deliveryLocationNode, "./cbc:ID", nsmgr);
                     retval.ShipTo.Name = XmlUtils.NodeAsString(deliveryNode, "./cac:DeliveryParty/cac:PartyName/cbc:Name", nsmgr);
                 }
                 retval.ActualDeliveryDate = XmlUtils.NodeAsDateTime(deliveryNode, "./cbc:ActualDeliveryDate", nsmgr);
@@ -562,8 +550,7 @@ namespace FacturX
 
             TradeLineItem item = new TradeLineItem(lineId)
             {
-                GlobalID = new GlobalID(EnumExtensions.StringToNullableEnum<GlobalIDSchemeIdentifiers>(XmlUtils.NodeAsString(tradeLineItem, "./cac:Item/cac:StandardItemIdentification/cbc:ID/@schemeID", nsmgr)),
-                                        XmlUtils.NodeAsString(tradeLineItem, "./cac:Item/cac:StandardItemIdentification/cbc:ID", nsmgr)),
+                GlobalID = _ReadGlobalID(tradeLineItem, "./cac:Item/cac:StandardItemIdentification/cbc:ID", nsmgr),
                 SellerAssignedID = XmlUtils.NodeAsString(tradeLineItem, "./cac:Item/cac:SellersItemIdentification/cbc:ID", nsmgr),
                 BuyerAssignedID = XmlUtils.NodeAsString(tradeLineItem, "./cac:Item/cac:BuyersItemIdentification/cbc:ID", nsmgr),
                 Name = XmlUtils.NodeAsString(tradeLineItem, "./cac:Item/cbc:Name", nsmgr),
@@ -830,8 +817,7 @@ namespace FacturX
 
             var retval = new LegalOrganization()
             {
-                ID = new GlobalID(EnumExtensions.StringToNullableEnum<GlobalIDSchemeIdentifiers>(XmlUtils.NodeAsString(node, "cbc:CompanyID/@schemeID", nsmgr)),
-                                        XmlUtils.NodeAsString(node, "cbc:CompanyID", nsmgr)),
+                ID = _ReadGlobalID(node, "cbc:CompanyID", nsmgr),
                 TradingBusinessName = XmlUtils.NodeAsString(partyNode, "cac:PartyName/cbc:Name", nsmgr),
             };
             return retval;
@@ -853,7 +839,7 @@ namespace FacturX
             }
 
             Party retval = _nodeAsAddressParty(node, $"{xpath}/cac:PostalAddress", nsmgr) ?? new Party();
-            var id = new GlobalID(EnumExtensions.StringToNullableEnum<GlobalIDSchemeIdentifiers>(XmlUtils.NodeAsString(node, "cac:PartyIdentification/cbc:ID/@schemeID", nsmgr)), XmlUtils.NodeAsString(node, "cac:PartyIdentification/cbc:ID", nsmgr));
+            var id = _ReadGlobalID(node, "cac:PartyIdentification/cbc:ID", nsmgr);
             if (id.SchemeID == GlobalIDSchemeIdentifiers.GLN)
             {
                 retval.ID = new GlobalID();
