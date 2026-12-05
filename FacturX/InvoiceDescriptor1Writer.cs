@@ -434,7 +434,7 @@ namespace FacturX
                         DateTime? dueDate = null;
                         foreach (PaymentTerms paymentTerms in this._Descriptor.GetTradePaymentTerms())
                         {
-                            sbPaymentNotes.AppendLine(paymentTerms.Description);
+                            sbPaymentNotes.Append(paymentTerms.Description).Append('\n');
                             dueDate = dueDate ?? paymentTerms.DueDate;
                         }
                         _Writer.WriteOptionalElementString("ram", "Description", sbPaymentNotes.ToString().TrimEnd());

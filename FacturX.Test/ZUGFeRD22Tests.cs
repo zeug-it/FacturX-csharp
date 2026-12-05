@@ -3915,7 +3915,7 @@ namespace FacturX.Test
             desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.CII);
             // desc.Save("e:\\output.xml", FacturXVersion.Version23, Profile.XRechnung);
 
-            var lines = new StreamReader(ms).ReadToEnd().Split(new[] { System.Environment.NewLine }, StringSplitOptions.None).ToList();
+            var lines = new StreamReader(ms).ReadToEnd().Split(new[] { "\n" }, StringSplitOptions.None).ToList();
 
             bool insidePaymentTerms = false;
             bool insideDescription = false;

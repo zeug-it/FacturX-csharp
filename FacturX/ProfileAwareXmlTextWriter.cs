@@ -143,11 +143,7 @@ namespace FacturX
 
         public ProfileAwareXmlTextWriter(string filename, System.Text.Encoding encoding, Profile profile, bool automaticallyCleanInvalicXmlCharacters = false)
         {
-            this.TextWriter = XmlWriter.Create(filename, new XmlWriterSettings()
-            {
-                Encoding = encoding,
-                Indent = true
-            });
+            this.TextWriter = XmlWriter.Create(filename, _CreateSettings(encoding));
 
             this.CurrentProfile = profile;
             this._AutomaticallyCleanInvalidXmlCharacters = automaticallyCleanInvalicXmlCharacters;
@@ -155,14 +151,21 @@ namespace FacturX
 
         public ProfileAwareXmlTextWriter(System.IO.Stream w, Profile profile, bool automaticallyCleanInvalicXmlCharacters = false)
         {
-            this.TextWriter = XmlWriter.Create(w, new XmlWriterSettings()
-            {
-                Encoding = new UTF8Encoding(false, true),
-                Indent = true
-            });
+            this.TextWriter = XmlWriter.Create(w, _CreateSettings(new UTF8Encoding(false, true)));
             this.CurrentProfile = profile;
             this._AutomaticallyCleanInvalidXmlCharacters = automaticallyCleanInvalicXmlCharacters;
         } // !ProfileAwareXmlTextWriter()
+
+        private static XmlWriterSettings _CreateSettings(Encoding encoding)
+        {
+            return new XmlWriterSettings()
+            {
+                Encoding = encoding,
+                Indent = true,
+                // The default (Environment.NewLine) would write CRLF on Windows; NewLineHandling.Replace also maps line breaks inside text to this value.
+                NewLineChars = "\n"
+            };
+        } // !_CreateSettings()
 
         public void Close()
         {

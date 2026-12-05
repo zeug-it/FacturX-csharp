@@ -470,12 +470,12 @@ namespace FacturX
 
                     foreach (PaymentTerms paymentTerms in this._Descriptor.GetTradePaymentTerms().Where(x => !string.IsNullOrEmpty(x.Description)))
                     {
-                        _Writer.WriteRawString(Environment.NewLine);
+                        _Writer.WriteRawString("\n");
                         _Writer.WriteRawIndention();
                         _Writer.WriteValue(paymentTerms.Description);
                     }
 
-                    _Writer.WriteRawString(Environment.NewLine);
+                    _Writer.WriteRawString("\n");
                     _Writer.WriteEndElement(); // !Note()
                 }
 
@@ -675,7 +675,7 @@ namespace FacturX
             {
                 // BT-127
                 _Writer.WriteStartElement("cbc", "Note");
-                _Writer.WriteValue(String.Join(Environment.NewLine, tradeLineItem.AssociatedDocument.Notes.Select(n => n.Content)));
+                _Writer.WriteValue(String.Join("\n", tradeLineItem.AssociatedDocument.Notes.Select(n => n.Content)));
                 _Writer.WriteEndElement(); // cbc:Note
             }
 

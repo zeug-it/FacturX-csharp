@@ -791,6 +791,27 @@ namespace FacturX.Test
         [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
         [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
         [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
+        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]
+        public void TestWritesLfLineEndingsOnly(FacturXVersion version, FacturXFormats format, Profile profile)
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.AddNote("First line\r\nSecond line");
+            desc.AddTradePaymentTerms("Payment term one");
+            desc.AddTradePaymentTerms("Payment term two");
+
+            using MemoryStream ms = new MemoryStream();
+            desc.Save(ms, version, profile, format);
+            string content = Encoding.UTF8.GetString(ms.ToArray());
+
+            Assert.DoesNotContain("\r", content);
+            Assert.Contains("First line\nSecond line", content);
+        } // !TestWritesLfLineEndingsOnly()
+
+
+        [TestMethod]
+        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
+        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
+        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
         public void TestZUGFeRDElementComments(FacturXVersion version, FacturXFormats format, Profile profile)
         {
             InvoiceProvider provider = new InvoiceProvider();
@@ -800,7 +821,7 @@ namespace FacturX.Test
             MemoryStream ms = new MemoryStream();
             desc.Save(ms, version, profile, format, InvoiceOptionsBuilder.Create().EnableXmlComments(true).Build());
 
-            List<string> lines = Encoding.UTF8.GetString(ms.ToArray()).Split(new[] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries).ToList();
+            List<string> lines = Encoding.UTF8.GetString(ms.ToArray()).Split(new[] { "\n" }, StringSplitOptions.RemoveEmptyEntries).ToList();
 
             bool onItemLevel = false;
             for (int i = 1; i < lines.Count; i++)
@@ -927,7 +948,7 @@ namespace FacturX.Test
             MemoryStream ms = new MemoryStream();
             desc.Save(ms, version, profile, format, InvoiceOptionsBuilder.Create().EnableXmlComments(true).Build());
 
-            List<string> lines = Encoding.UTF8.GetString(ms.ToArray()).Split(new[] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries).ToList();
+            List<string> lines = Encoding.UTF8.GetString(ms.ToArray()).Split(new[] { "\n" }, StringSplitOptions.RemoveEmptyEntries).ToList();
 
             for (int i = 1; i < lines.Count; i++)
             {
@@ -1234,7 +1255,8 @@ namespace FacturX.Test
                                                          </ram:EmailURIUniversalCommunication>
                                                        </ram:DefinedTradeContact>
                                                """;
-            StringAssert.Contains(invoiceString, expectedInvoicePart);
+            // Raw string literals take the line endings of the checked-out source file; the writer always emits LF.
+            StringAssert.Contains(invoiceString, expectedInvoicePart.ReplaceLineEndings("\n"));
 
             var loadedInvoice = InvoiceDescriptor.Load(invoiceStream);
 

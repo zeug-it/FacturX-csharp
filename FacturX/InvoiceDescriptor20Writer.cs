@@ -887,11 +887,11 @@ namespace FacturX
                                 sbPaymentNotes.Append($"#TAGE={paymentTerms.DueDays}");
                                 sbPaymentNotes.Append($"#PROZENT={_formatDecimal(paymentTerms.Percentage)}");
                                 sbPaymentNotes.Append(paymentTerms.BaseAmount.HasValue ? $"#BASISBETRAG={_formatDecimal(paymentTerms.BaseAmount)}" : String.Empty);
-                                sbPaymentNotes.AppendLine("#");
+                                sbPaymentNotes.Append("#\n");
                             }
                             else
                             {
-                                sbPaymentNotes.AppendLine(paymentTerms.Description);
+                                sbPaymentNotes.Append(paymentTerms.Description).Append('\n');
                             }
                             dueDate = dueDate ?? paymentTerms.DueDate;
                         }
@@ -973,7 +973,7 @@ namespace FacturX
                             }
                             else
                             {
-                                sbPaymentNotes.AppendLine(paymentTerms.Description);
+                                sbPaymentNotes.Append(paymentTerms.Description).Append('\n');
                             }
                             dueDate = dueDate ?? paymentTerms.DueDate;
                         }
