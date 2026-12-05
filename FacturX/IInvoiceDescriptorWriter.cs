@@ -53,7 +53,7 @@ namespace FacturX
                 return;
             }
 
-            if (!options.IncludeXmlComments || options.XmlHeaderComments?.Count == 0)
+            if (!options.IncludeXmlComments || options.XmlHeaderComments == null)
             {
                 return;
             }

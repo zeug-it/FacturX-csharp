@@ -273,9 +273,13 @@ namespace FacturX
                         _Writer.WriteOptionalElementString("ram", "Name", includedItem.Name); // BT-X-18
                         _Writer.WriteOptionalElementString("ram", "Description", includedItem.Description);
 
-                        if (includedItem.UnitQuantity.HasValue)
+                        if (includedItem.UnitQuantity.HasValue && includedItem.UnitCode.HasValue)
                         {
                             _writeElementWithAttributeWithPrefix(_Writer, "ram", "UnitQuantity", "unitCode", includedItem.UnitCode.Value.EnumToString(), _formatDecimal(includedItem.UnitQuantity, 4));
+                        }
+                        else if (includedItem.UnitQuantity.HasValue)
+                        {
+                            _Writer.WriteElementString("ram", "UnitQuantity", _formatDecimal(includedItem.UnitQuantity, 4));
                         }
                         _Writer.WriteEndElement(); // !ram:IncludedReferencedProduct
                     }

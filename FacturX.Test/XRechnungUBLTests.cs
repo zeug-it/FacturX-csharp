@@ -1810,5 +1810,33 @@ namespace FacturX.Test
             Assert.AreEqual(loadedInvoice.Seller.SpecifiedLegalOrganization.ID.SchemeID, GlobalIDSchemeIdentifiers.AbnScheme);
             Assert.AreEqual(loadedInvoice.Seller.SpecifiedLegalOrganization.ID.ID, "987654321");
         } // !TestBuyerSellerSchemeId()
+
+
+        [TestMethod]
+        public void DebitorAccountWithoutPaymentMeansIsWritten()
+        {
+            InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
+            desc.PaymentMeans = null;
+            desc.AddDebitorFinancialAccount("DE02120300000000202051", null);
+            MemoryStream ms = new MemoryStream();
+
+            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+
+            Assert.Contains("DE02120300000000202051", Encoding.UTF8.GetString(ms.ToArray()));
+        } // !DebitorAccountWithoutPaymentMeansIsWritten()
+
+
+        [TestMethod]
+        public void DocumentAllowanceWithoutTaxIsWritten()
+        {
+            InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
+            desc.AddTradeAllowance(null, CurrencyCodes.EUR, 5m, "No tax", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
+            desc.GetTradeAllowances().Last().Tax = null;
+            MemoryStream ms = new MemoryStream();
+
+            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+
+            Assert.Contains("No tax", Encoding.UTF8.GetString(ms.ToArray()));
+        } // !DocumentAllowanceWithoutTaxIsWritten()
     }
 }

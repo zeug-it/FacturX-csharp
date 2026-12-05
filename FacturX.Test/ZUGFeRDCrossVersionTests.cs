@@ -770,6 +770,40 @@ namespace FacturX.Test
 
         [TestMethod]
         [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
+        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]
+        public void NullHeaderCommentListIsIgnored(FacturXVersion version, FacturXFormats format, Profile profile)
+        {
+            InvoiceDescriptor desc = new InvoiceProvider().CreateInvoice();
+            InvoiceFormatOptions options = InvoiceOptionsBuilder.Create().EnableXmlComments().Build();
+            options.XmlHeaderComments = null;
+            MemoryStream ms = new MemoryStream();
+
+            desc.Save(ms, version, profile, format, options);
+
+            Assert.IsGreaterThan(0L, ms.Length);
+        } // !NullHeaderCommentListIsIgnored()
+
+
+        [TestMethod]
+        [DataRow(FacturXVersion.Version20)]
+        [DataRow(FacturXVersion.Version23)]
+        public void IncludedReferencedProductWithoutUnitCodeIsWritten(FacturXVersion version)
+        {
+            InvoiceDescriptor desc = new InvoiceProvider().CreateInvoice();
+            desc.TradeLineItems[0].AddIncludedReferencedProduct("Part", unitQuantity: 2m);
+            MemoryStream ms = new MemoryStream();
+
+            desc.Save(ms, version, Profile.Extended);
+
+            ms.Seek(0, SeekOrigin.Begin);
+            IncludedReferencedProduct loaded = InvoiceDescriptor.Load(ms).TradeLineItems[0].IncludedReferencedProducts.Single();
+            Assert.AreEqual(2m, loaded.UnitQuantity);
+            Assert.IsNull(loaded.UnitCode);
+        } // !IncludedReferencedProductWithoutUnitCodeIsWritten()
+
+
+        [TestMethod]
+        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
         [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
         [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
         [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]

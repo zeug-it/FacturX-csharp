@@ -641,16 +641,17 @@ namespace FacturX
                 _Writer.WriteEndElement();
             }
 
-            _Writer.WriteStartElement("cac", "TaxCategory");
-            _Writer.WriteElementString("cbc", "ID", tradeAllowanceCharge.Tax.CategoryCode.EnumToString());
-            if (tradeAllowanceCharge.Tax?.Percent != null)
+            // Same as the CII writers: an allowance/charge without tax has no TaxCategory.
+            if (tradeAllowanceCharge.Tax != null)
             {
+                _Writer.WriteStartElement("cac", "TaxCategory");
+                _Writer.WriteElementString("cbc", "ID", tradeAllowanceCharge.Tax.CategoryCode.EnumToString());
                 _Writer.WriteElementString("cbc", "Percent", _formatDecimal(tradeAllowanceCharge.Tax.Percent));
+                _Writer.WriteStartElement("cac", "TaxScheme");
+                _Writer.WriteElementString("cbc", "ID", tradeAllowanceCharge.Tax.TypeCode.EnumToString());
+                _Writer.WriteEndElement(); // cac:TaxScheme
+                _Writer.WriteEndElement(); // cac:TaxCategory
             }
-            _Writer.WriteStartElement("cac", "TaxScheme");
-            _Writer.WriteElementString("cbc", "ID", tradeAllowanceCharge.Tax.TypeCode.EnumToString());
-            _Writer.WriteEndElement(); // cac:TaxScheme
-            _Writer.WriteEndElement(); // cac:TaxCategory
 
             _Writer.WriteEndElement(); // !AllowanceCharge()            
         } // !_WriteDocumentLevelAllowanceCharges()
