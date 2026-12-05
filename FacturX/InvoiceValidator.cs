@@ -367,31 +367,26 @@ namespace FacturX
                 IsValid = true
             };
 
-            if (!EnumExtensions.In<GlobalIDSchemeIdentifiers>(descriptor.Buyer?.GlobalID?.SchemeID, GlobalIDSchemeIdentifiers.Swift, GlobalIDSchemeIdentifiers.DUNS, GlobalIDSchemeIdentifiers.GLN, GlobalIDSchemeIdentifiers.EAN, GlobalIDSchemeIdentifiers.Odette))
-            {
-                retval.IsValid = false;
-                retval.Messages.Add($"Global identifier scheme {descriptor.Buyer?.GlobalID?.SchemeID} is not supported for buyers in ZUGFeRD 1.0");
-            }
-
-            if (!EnumExtensions.In<GlobalIDSchemeIdentifiers>(descriptor.Seller?.GlobalID?.SchemeID, GlobalIDSchemeIdentifiers.Swift, GlobalIDSchemeIdentifiers.DUNS, GlobalIDSchemeIdentifiers.GLN, GlobalIDSchemeIdentifiers.EAN, GlobalIDSchemeIdentifiers.Odette))
-            {
-                retval.IsValid = false;
-                retval.Messages.Add($"Global identifier scheme {descriptor.Buyer?.GlobalID?.SchemeID} is not supported for sellers in ZUGFeRD 1.0");
-            }
-
-            if (!EnumExtensions.In<GlobalIDSchemeIdentifiers>(descriptor.ShipFrom?.GlobalID?.SchemeID, GlobalIDSchemeIdentifiers.Swift, GlobalIDSchemeIdentifiers.DUNS, GlobalIDSchemeIdentifiers.GLN, GlobalIDSchemeIdentifiers.EAN, GlobalIDSchemeIdentifiers.Odette))
-            {
-                retval.IsValid = false;
-                retval.Messages.Add($"Global identifier scheme {descriptor.Buyer?.GlobalID?.SchemeID} is not supported for senders (ShipFrom) in ZUGFeRD 1.0");
-            }
-
-            if (!EnumExtensions.In<GlobalIDSchemeIdentifiers>(descriptor.ShipTo?.GlobalID?.SchemeID, GlobalIDSchemeIdentifiers.Swift, GlobalIDSchemeIdentifiers.DUNS, GlobalIDSchemeIdentifiers.GLN, GlobalIDSchemeIdentifiers.EAN, GlobalIDSchemeIdentifiers.Odette))
-            {
-                retval.IsValid = false;
-                retval.Messages.Add($"Global identifier scheme {descriptor.Buyer?.GlobalID?.SchemeID} is not supported for recipients (ShipTo) in ZUGFeRD 1.0");
-            }
+            _ValidateVersion1GlobalID(retval, descriptor.Buyer, "buyers");
+            _ValidateVersion1GlobalID(retval, descriptor.Seller, "sellers");
+            _ValidateVersion1GlobalID(retval, descriptor.ShipFrom, "senders (ShipFrom)");
+            _ValidateVersion1GlobalID(retval, descriptor.ShipTo, "recipients (ShipTo)");
 
             return retval;
         } // !_ValidateAccordingToVersion1()
+
+
+        private static void _ValidateVersion1GlobalID(ValidationResult result, Party party, string role)
+        {
+            // The writer omits a GlobalID without scheme, so only a written scheme can be invalid.
+            GlobalIDSchemeIdentifiers? scheme = party?.GlobalID?.SchemeID;
+            if (!scheme.HasValue || scheme.In(GlobalIDSchemeIdentifiers.Swift, GlobalIDSchemeIdentifiers.DUNS, GlobalIDSchemeIdentifiers.GLN, GlobalIDSchemeIdentifiers.EAN, GlobalIDSchemeIdentifiers.Odette))
+            {
+                return;
+            }
+
+            result.IsValid = false;
+            result.Messages.Add($"Global identifier scheme {scheme} is not supported for {role} in ZUGFeRD 1.0");
+        } // !_ValidateVersion1GlobalID()
     }
 }
