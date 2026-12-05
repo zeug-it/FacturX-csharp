@@ -51,6 +51,12 @@ namespace FacturX
         /// </summary>
         public GlobalIDSchemeIdentifiers? SchemeID { get; set; }
 
+        /// <summary>
+        /// Original scheme identifier when it is not part of GlobalIDSchemeIdentifiers (e.g. XR01).
+        /// Written only when SchemeID is null.
+        /// </summary>
+        public string SchemeIDRaw { get; set; }
+
 
         public GlobalID()
         {
@@ -64,5 +70,19 @@ namespace FacturX
             this.ID = ID;
             this.SchemeID = schemeID;
         } // !GlobalID()
+
+
+        /// <summary>
+        /// Scheme identifier as written to the XML; null if there is none.
+        /// </summary>
+        internal string GetSchemeID()
+        {
+            if (SchemeID.HasValue)
+            {
+                return SchemeID.Value.EnumToString();
+            }
+
+            return String.IsNullOrWhiteSpace(SchemeIDRaw) ? null : SchemeIDRaw;
+        } // !GetSchemeID()
     }
 }

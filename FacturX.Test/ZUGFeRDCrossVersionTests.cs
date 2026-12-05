@@ -83,6 +83,37 @@ namespace FacturX.Test
             StringAssert.Contains(_saveToString(desc, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL), expectedGuidelineId);
         } // !TestXRechnungGuidelineIdIsIdenticalInCiiAndUbl()
 
+        /// <summary>
+        /// Scheme codes unknown to the enums keep the electronic address and identifier and round-trip the original @schemeID (issue 45).
+        /// </summary>
+        [TestMethod]
+        [DataRow(Profile.Extended, FacturXFormats.CII)]
+        [DataRow(Profile.XRechnung, FacturXFormats.UBL)]
+        public void TestUnknownSchemeCodesAreKept(Profile profile, FacturXFormats format)
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.SellerElectronicAddress = new ElectronicAddress { Address = "x@y", SchemeIDRaw = "XR01" };
+            desc.BuyerElectronicAddress = new ElectronicAddress { Address = "buyer-endpoint", SchemeIDRaw = "9999" };
+            desc.Buyer.GlobalID = new GlobalID(null, "4000001123452") { SchemeIDRaw = "XR01" };
+
+            string xml = _saveToString(desc, FacturXVersion.Version23, profile, format);
+            StringAssert.Contains(xml, "schemeID=\"XR01\">x@y<");
+            StringAssert.Contains(xml, "schemeID=\"9999\">buyer-endpoint<");
+            StringAssert.Contains(xml, "schemeID=\"XR01\">4000001123452<");
+
+            using MemoryStream stream = new(Encoding.UTF8.GetBytes(xml));
+            InvoiceDescriptor loaded = InvoiceDescriptor.Load(stream);
+            Assert.AreEqual("x@y", loaded.SellerElectronicAddress?.Address);
+            Assert.AreEqual("XR01", loaded.SellerElectronicAddress?.SchemeIDRaw);
+            // A numeric unknown code must not become an undefined enum value.
+            Assert.AreEqual("9999", loaded.BuyerElectronicAddress?.SchemeIDRaw);
+
+            string reloadedXml = _saveToString(loaded, FacturXVersion.Version23, profile, format);
+            StringAssert.Contains(reloadedXml, "schemeID=\"XR01\">x@y<");
+            StringAssert.Contains(reloadedXml, "schemeID=\"9999\">buyer-endpoint<");
+            StringAssert.Contains(reloadedXml, "schemeID=\"XR01\">4000001123452<");
+        } // !TestUnknownSchemeCodesAreKept()
+
 
         [TestMethod]
         public void TestOriginTradeCountryWritesCodeValue()

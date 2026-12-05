@@ -37,5 +37,21 @@ namespace FacturX
         /// Scheme identifier attribute
         /// </summary>
         public ElectronicAddressSchemeIdentifiers ElectronicAddressSchemeID { get; set; }
+
+        /// <summary>
+        /// Original scheme identifier when it is not part of ElectronicAddressSchemeIdentifiers
+        /// (e.g. a new EAS code or a test code such as XR01).
+        /// When set, it is written instead of ElectronicAddressSchemeID.
+        /// </summary>
+        public string SchemeIDRaw { get; set; }
+
+
+        /// <summary>
+        /// Scheme identifier as written to the XML.
+        /// </summary>
+        internal string GetSchemeID()
+        {
+            return !String.IsNullOrWhiteSpace(SchemeIDRaw) ? SchemeIDRaw : ElectronicAddressSchemeID.EnumToString();
+        } // !GetSchemeID()
     }
 }

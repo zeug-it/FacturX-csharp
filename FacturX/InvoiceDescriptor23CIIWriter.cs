@@ -191,9 +191,9 @@ namespace FacturX
                 #region SpecifiedTradeProduct
                 //Eine Gruppe von betriebswirtschaftlichen Begriffen, die Informationen über die in Rechnung gestellten Waren und Dienstleistungen enthält
                 _Writer.WriteStartElement("ram", "SpecifiedTradeProduct", Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
-                if ((tradeLineItem.GlobalID != null) && (tradeLineItem.GlobalID.SchemeID.HasValue) && !String.IsNullOrWhiteSpace(tradeLineItem.GlobalID.ID))
+                if ((tradeLineItem.GlobalID != null) && !String.IsNullOrWhiteSpace(tradeLineItem.GlobalID.GetSchemeID()) && !String.IsNullOrWhiteSpace(tradeLineItem.GlobalID.ID))
                 {
-                    _writeElementWithAttributeWithPrefix(_Writer, "ram", "GlobalID", "schemeID", tradeLineItem.GlobalID.SchemeID.Value.EnumToString(), tradeLineItem.GlobalID.ID, Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
+                    _writeElementWithAttributeWithPrefix(_Writer, "ram", "GlobalID", "schemeID", tradeLineItem.GlobalID.GetSchemeID(), tradeLineItem.GlobalID.ID, Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
                 }
 
                 _Writer.WriteOptionalElementString("ram", "SellerAssignedID", tradeLineItem.SellerAssignedID, PROFILE_COMFORT_EXTENDED_XRECHNUNG);
@@ -263,9 +263,9 @@ namespace FacturX
                     foreach (var includedItem in tradeLineItem.IncludedReferencedProducts)
                     {
                         _Writer.WriteStartElement("ram", "IncludedReferencedProduct");
-                        if ((includedItem.GlobalID != null) && (includedItem.GlobalID.SchemeID.HasValue) && !String.IsNullOrWhiteSpace(includedItem.GlobalID.ID))
+                        if ((includedItem.GlobalID != null) && !String.IsNullOrWhiteSpace(includedItem.GlobalID.GetSchemeID()) && !String.IsNullOrWhiteSpace(includedItem.GlobalID.ID))
                         {
-                            _writeElementWithAttributeWithPrefix(_Writer, "ram", "GlobalID", "schemeID", includedItem.GlobalID.SchemeID.Value.EnumToString(), includedItem.GlobalID.ID);
+                            _writeElementWithAttributeWithPrefix(_Writer, "ram", "GlobalID", "schemeID", includedItem.GlobalID.GetSchemeID(), includedItem.GlobalID.ID);
                         }
 
                         _Writer.WriteOptionalElementString("ram", "SellerAssignedID", includedItem.SellerAssignedID);
@@ -1899,10 +1899,10 @@ namespace FacturX
             writer.WriteStartElement(prefix, legalOrganizationTag, this._Descriptor.Profile);
             if (!String.IsNullOrWhiteSpace(legalOrganization.ID?.ID))
             {
-                if (legalOrganization.ID.SchemeID.HasValue && !String.IsNullOrWhiteSpace(legalOrganization.ID.SchemeID.Value.EnumToString()))
+                if (!String.IsNullOrWhiteSpace(legalOrganization.ID.GetSchemeID()))
                 {
                     writer.WriteStartElement("ram", "ID");
-                    writer.WriteAttributeString("schemeID", legalOrganization.ID.SchemeID.Value.EnumToString());
+                    writer.WriteAttributeString("schemeID", legalOrganization.ID.GetSchemeID());
                     writer.WriteValue(legalOrganization.ID.ID);
                     writer.WriteEndElement();
                 }
@@ -1983,10 +1983,10 @@ namespace FacturX
                 writer.WriteOptionalElementString("ram", "ID", party.ID.ID, ALL_PROFILES ^ Profile.Minimum);
             }
 
-            if (!String.IsNullOrWhiteSpace(party.GlobalID?.ID) && party.GlobalID.SchemeID.HasValue)
+            if (!String.IsNullOrWhiteSpace(party.GlobalID?.ID) && !String.IsNullOrWhiteSpace(party.GlobalID.GetSchemeID()))
             {
                 writer.WriteStartElement("ram", "GlobalID", ALL_PROFILES ^ Profile.Minimum);
-                writer.WriteAttributeString("schemeID", party.GlobalID.SchemeID.Value.EnumToString());
+                writer.WriteAttributeString("schemeID", party.GlobalID.GetSchemeID());
                 writer.WriteValue(party.GlobalID.ID);
                 writer.WriteEndElement();
             }
@@ -2021,7 +2021,7 @@ namespace FacturX
             {
                 writer.WriteStartElement("ram", "URIUniversalCommunication", ALL_PROFILES ^ Profile.Minimum);
                 writer.WriteStartElement("ram", "URIID");
-                writer.WriteAttributeString("schemeID", electronicAddress.ElectronicAddressSchemeID.EnumToString());
+                writer.WriteAttributeString("schemeID", electronicAddress.GetSchemeID());
                 writer.WriteValue(electronicAddress.Address);
                 writer.WriteEndElement();
                 writer.WriteEndElement();

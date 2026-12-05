@@ -695,9 +695,9 @@ namespace FacturX
                 _Writer.WriteEndElement(); // !ram:SpecifiedSupplyChainTradeSettlement
 
                 _Writer.WriteStartElement("ram", "SpecifiedTradeProduct");
-                if ((tradeLineItem.GlobalID != null) && (tradeLineItem.GlobalID.SchemeID.HasValue) && !String.IsNullOrWhiteSpace(tradeLineItem.GlobalID.ID))
+                if ((tradeLineItem.GlobalID != null) && !String.IsNullOrWhiteSpace(tradeLineItem.GlobalID.GetSchemeID()) && !String.IsNullOrWhiteSpace(tradeLineItem.GlobalID.ID))
                 {
-                    _writeElementWithAttribute(_Writer, "ram", "GlobalID", "schemeID", tradeLineItem.GlobalID.SchemeID.Value.EnumToString(), tradeLineItem.GlobalID.ID);
+                    _writeElementWithAttribute(_Writer, "ram", "GlobalID", "schemeID", tradeLineItem.GlobalID.GetSchemeID(), tradeLineItem.GlobalID.ID);
                 }
 
                 _Writer.WriteOptionalElementString("ram", "SellerAssignedID", tradeLineItem.SellerAssignedID);
@@ -932,10 +932,10 @@ namespace FacturX
 
             if ((Party.ID != null) && !String.IsNullOrWhiteSpace(Party.ID.ID))
             {
-                if ((Party.ID.SchemeID.HasValue) && Party.ID.SchemeID.HasValue)
+                if (!String.IsNullOrWhiteSpace(Party.ID.GetSchemeID()))
                 {
                     writer.WriteStartElement("ram", "ID");
-                    writer.WriteAttributeString("schemeID", Party.ID.SchemeID.Value.EnumToString());
+                    writer.WriteAttributeString("schemeID", Party.ID.GetSchemeID());
                     writer.WriteValue(Party.ID.ID);
                     writer.WriteEndElement();
                 }
@@ -945,10 +945,10 @@ namespace FacturX
                 }
             }
 
-            if ((Party.GlobalID != null) && !String.IsNullOrWhiteSpace(Party.GlobalID.ID) && (Party.GlobalID.SchemeID.HasValue) )
+            if ((Party.GlobalID != null) && !String.IsNullOrWhiteSpace(Party.GlobalID.ID) && !String.IsNullOrWhiteSpace(Party.GlobalID.GetSchemeID()) )
             {
                 writer.WriteStartElement("ram", "GlobalID");
-                writer.WriteAttributeString("schemeID", Party.GlobalID.SchemeID.Value.EnumToString());
+                writer.WriteAttributeString("schemeID", Party.GlobalID.GetSchemeID());
                 writer.WriteValue(Party.GlobalID.ID);
                 writer.WriteEndElement();
             }

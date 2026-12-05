@@ -167,9 +167,9 @@ namespace FacturX
                 }
 
                 _Writer.WriteStartElement("ram", "SpecifiedTradeProduct");
-                if ((tradeLineItem.GlobalID != null) && (tradeLineItem.GlobalID.SchemeID.HasValue) && !String.IsNullOrWhiteSpace(tradeLineItem.GlobalID.ID))
+                if ((tradeLineItem.GlobalID != null) && !String.IsNullOrWhiteSpace(tradeLineItem.GlobalID.GetSchemeID()) && !String.IsNullOrWhiteSpace(tradeLineItem.GlobalID.ID))
                 {
-                    _writeElementWithAttribute(_Writer, "ram", "GlobalID", "schemeID", tradeLineItem.GlobalID.SchemeID.Value.EnumToString(), tradeLineItem.GlobalID.ID);
+                    _writeElementWithAttribute(_Writer, "ram", "GlobalID", "schemeID", tradeLineItem.GlobalID.GetSchemeID(), tradeLineItem.GlobalID.ID);
                 }
 
                 _Writer.WriteOptionalElementString("ram", "SellerAssignedID", tradeLineItem.SellerAssignedID);
@@ -193,9 +193,9 @@ namespace FacturX
                     foreach (var includedItem in tradeLineItem.IncludedReferencedProducts)
                     {
                         _Writer.WriteStartElement("ram", "IncludedReferencedProduct");
-                        if ((includedItem.GlobalID != null) && (includedItem.GlobalID.SchemeID.HasValue) && !String.IsNullOrWhiteSpace(includedItem.GlobalID.ID))
+                        if ((includedItem.GlobalID != null) && !String.IsNullOrWhiteSpace(includedItem.GlobalID.GetSchemeID()) && !String.IsNullOrWhiteSpace(includedItem.GlobalID.ID))
                         {
-                            _writeElementWithAttribute(_Writer, "ram", "GlobalID", "schemeID", includedItem.GlobalID.SchemeID.Value.EnumToString(), includedItem.GlobalID.ID);
+                            _writeElementWithAttribute(_Writer, "ram", "GlobalID", "schemeID", includedItem.GlobalID.GetSchemeID(), includedItem.GlobalID.ID);
                         }
 
                         _Writer.WriteOptionalElementString("ram", "SellerAssignedID", includedItem.SellerAssignedID);
@@ -1270,10 +1270,10 @@ namespace FacturX
 
                 if ((party.ID != null) && !String.IsNullOrWhiteSpace(party.ID.ID))
                 {
-                    if (party.ID.SchemeID.HasValue && party.ID.SchemeID.HasValue)
+                    if (!String.IsNullOrWhiteSpace(party.ID.GetSchemeID()))
                     {
                         writer.WriteStartElement("ram", "ID");
-                        writer.WriteAttributeString("schemeID", party.ID.SchemeID.Value.EnumToString());
+                        writer.WriteAttributeString("schemeID", party.ID.GetSchemeID());
                         writer.WriteValue(party.ID.ID);
                         writer.WriteEndElement();
                     }
@@ -1283,10 +1283,10 @@ namespace FacturX
                     }
                 }
 
-                if ((party.GlobalID != null) && !String.IsNullOrWhiteSpace(party.GlobalID.ID) && party.GlobalID.SchemeID.HasValue)
+                if ((party.GlobalID != null) && !String.IsNullOrWhiteSpace(party.GlobalID.ID) && !String.IsNullOrWhiteSpace(party.GlobalID.GetSchemeID()))
                 {
                     writer.WriteStartElement("ram", "GlobalID");
-                    writer.WriteAttributeString("schemeID", party.GlobalID.SchemeID.Value.EnumToString());
+                    writer.WriteAttributeString("schemeID", party.GlobalID.GetSchemeID());
                     writer.WriteValue(party.GlobalID.ID);
                     writer.WriteEndElement();
                 }
