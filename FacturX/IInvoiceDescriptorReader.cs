@@ -124,6 +124,53 @@ namespace FacturX
         }
 
 
+        /// <summary>
+        /// Reads one CII SpecifiedTradePaymentTerms node. Discount and penalty terms become separate entries, so neither
+        /// overwrites the other; description and due date go to the first entry.
+        /// </summary>
+        protected static void _ReadPaymentTerms(InvoiceDescriptor descriptor, XmlNode paymentTermsNode, XmlNamespaceManager nsmgr)
+        {
+            string description = XmlUtils.NodeAsString(paymentTermsNode, "ram:Description", nsmgr).TrimEnd(' '); // remove trailing spaces before </ram:Description>
+            DateTime? dueDate = XmlUtils.NodeAsDateTime(paymentTermsNode, "ram:DueDateDateTime/udt:DateTimeString", nsmgr);
+            XmlNode discountNode = paymentTermsNode.SelectSingleNode("ram:ApplicableTradePaymentDiscountTerms", nsmgr);
+            XmlNode penaltyNode = paymentTermsNode.SelectSingleNode("ram:ApplicableTradePaymentPenaltyTerms", nsmgr);
+
+            if (discountNode == null && penaltyNode == null)
+            {
+                descriptor.AddTradePaymentTerms(description, dueDate);
+                return;
+            }
+
+            if (discountNode != null)
+            {
+                _AddPaymentTerms(descriptor, discountNode, PaymentTermsType.Skonto, "ram:ActualDiscountAmount", description, dueDate, nsmgr);
+                description = null;
+                dueDate = null;
+            }
+
+            if (penaltyNode != null)
+            {
+                _AddPaymentTerms(descriptor, penaltyNode, PaymentTermsType.Verzug, "ram:ActualPenaltyAmount", description, dueDate, nsmgr);
+            }
+        } // !_ReadPaymentTerms()
+
+
+        private static void _AddPaymentTerms(InvoiceDescriptor descriptor, XmlNode termsNode, PaymentTermsType type, string actualAmountElement, string description, DateTime? dueDate, XmlNamespaceManager nsmgr)
+        {
+            int? dueDays = null;
+            if (EnumExtensions.StringToNullableEnum<QuantityCodes>(XmlUtils.NodeAsString(termsNode, "ram:BasisPeriodMeasure/@unitCode", nsmgr)) == QuantityCodes.DAY)
+            {
+                dueDays = XmlUtils.NodeAsInt(termsNode, "ram:BasisPeriodMeasure", nsmgr);
+            }
+
+            descriptor.AddTradePaymentTerms(description, dueDate, type, dueDays,
+                                            XmlUtils.NodeAsDecimal(termsNode, "ram:CalculationPercent", nsmgr),
+                                            XmlUtils.NodeAsDecimal(termsNode, "ram:BasisAmount", nsmgr),
+                                            XmlUtils.NodeAsDecimal(termsNode, actualAmountElement, nsmgr),
+                                            XmlUtils.NodeAsDateTime(termsNode, "ram:BasisDateTime/udt:DateTimeString", nsmgr));
+        } // !_AddPaymentTerms()
+
+
 
         private void _AddNamespaceIfExists(XmlNamespaceManager mgr, Dictionary<string, string> declared, string prefix, string expectedUri)
         {
