@@ -29,6 +29,49 @@ namespace FacturX.Test
         private InvoiceProvider _InvoiceProvider = new InvoiceProvider();
 
         [TestMethod]
+        [DataRow(false, true)]
+        [DataRow(true, true)]
+        [DataRow(true, false)]
+        public void TestMinimumOutputValidatesAgainstSchema(bool addOptionalFields, bool hasDeliveryDate)
+        {
+            InvoiceDescriptor descriptor = _InvoiceProvider.CreateInvoice();
+            if (addOptionalFields)
+            {
+                descriptor.Seller.ID = new GlobalID(null, "SELLER-23");
+                descriptor.Seller.Street2 = "Building A";
+                descriptor.Seller.AddressLine3 = "Third address line";
+                descriptor.Seller.CountrySubdivisionName = "Bavaria";
+                descriptor.SellerTaxRepresentative = new Party { Name = "Tax representative" };
+                descriptor.SetContractReferencedDocument("CONTRACT-23", descriptor.InvoiceDate);
+                descriptor.TotalPrepaidAmount = 10m;
+                descriptor.DuePayableAmount -= 10m;
+            }
+
+            if (!hasDeliveryDate)
+            {
+                descriptor.ActualDeliveryDate = null;
+                descriptor.Buyer.Country = null;
+            }
+
+            using MemoryStream stream = new MemoryStream();
+            descriptor.Save(stream, FacturXVersion.Version23, Profile.Minimum);
+            stream.Position = 0;
+
+            XmlDocument document = new XmlDocument();
+            document.Load(stream);
+            string schemaPath = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\FacturX23de\Schema\0. Factur-X_1.07.2_MINIMUM\Factur-X_1.07.2_MINIMUM.xsd");
+            List<string> validationErrors = _validateAgainstSchema(document, schemaPath);
+            Assert.IsEmpty(validationErrors, String.Join(Environment.NewLine, validationErrors));
+
+            stream.Position = 0;
+            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(stream);
+            Assert.AreEqual(CountryCodes.DE, loadedInvoice.Seller.Country);
+            CountryCodes? expectedBuyerCountry = hasDeliveryDate ? CountryCodes.DE : null;
+            Assert.AreEqual(expectedBuyerCountry, loadedInvoice.Buyer.Country);
+            Assert.AreEqual(descriptor.DuePayableAmount, loadedInvoice.DuePayableAmount);
+        }
+
+        [TestMethod]
         [DataRow(Profile.Minimum, false)]
         [DataRow(Profile.BasicWL, false)]
         [DataRow(Profile.Basic, false)]
@@ -603,14 +646,7 @@ namespace FacturX.Test
             Assert.AreEqual("20250601", advancePaymentNode.SelectSingleNode("./ram:InvoiceSpecifiedReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString", namespaceManager)?.InnerText);
 
             string schemaPath = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\FacturX23de\Schema\4. Factur-X_1.07.2_EXTENDED\Factur-X_1.07.2_EXTENDED.xsd");
-            XmlSchemaSet schemas = new XmlSchemaSet
-            {
-                XmlResolver = new XmlUrlResolver()
-            };
-            schemas.Add(null, schemaPath);
-            document.Schemas.Add(schemas);
-            List<string> validationErrors = new List<string>();
-            document.Validate((sender, args) => validationErrors.Add(args.Message));
+            List<string> validationErrors = _validateAgainstSchema(document, schemaPath);
             Assert.IsEmpty(validationErrors, String.Join(Environment.NewLine, validationErrors));
 
             stream.Seek(0, SeekOrigin.Begin);
@@ -4507,5 +4543,17 @@ namespace FacturX.Test
             InvoiceDescriptor invoice = InvoiceDescriptor.Load(path);
             Assert.AreEqual(Profile.Extended, invoice.Profile);
         } // !TestLocalNamespace()        
+        private static List<string> _validateAgainstSchema(XmlDocument document, string schemaPath)
+        {
+            XmlSchemaSet schemas = new XmlSchemaSet
+            {
+                XmlResolver = new XmlUrlResolver()
+            };
+            schemas.Add(null, schemaPath);
+            document.Schemas.Add(schemas);
+            List<string> validationErrors = new List<string>();
+            document.Validate((sender, args) => validationErrors.Add(args.Message));
+            return validationErrors;
+        }
     }
 }
