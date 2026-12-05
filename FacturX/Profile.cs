@@ -91,6 +91,9 @@ namespace FacturX
         {
             var profileMap = new Dictionary<string, Profile>(StringComparer.OrdinalIgnoreCase)
             {
+                // Peppol BIS Billing 3.0 (UBL), EN 16931 compliant
+                { "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0", Profile.Comfort },
+
                 // v1
                 { "urn:ferd:invoice:1.0:basic", Profile.Basic },
                 { "urn:ferd:invoice:rc:basic", Profile.Basic },

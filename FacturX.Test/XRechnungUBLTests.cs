@@ -262,6 +262,112 @@ namespace FacturX.Test
         }
 
 
+        private static InvoiceDescriptor _LoadUbl(string content, string root = "Invoice")
+        {
+            string xml = $"<ubl:{root} xmlns:ubl=\"urn:oasis:names:specification:ubl:schema:xsd:{root}-2\" " +
+                $"xmlns:cac=\"{Cac.NamespaceName}\" xmlns:cbc=\"{Cbc.NamespaceName}\">{content}</ubl:{root}>";
+            using MemoryStream ms = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+            return InvoiceDescriptor.Load(ms);
+        } // !_LoadUbl()
+
+
+        /// <summary>
+        /// Line data stays on its line; sub-lines do not leak into their parent (issue #38).
+        /// </summary>
+        [TestMethod]
+        public void TestUblReaderKeepsLineDataOnItsLine()
+        {
+            InvoiceDescriptor desc = _LoadUbl(
+                "<cbc:ID>INV-1</cbc:ID><cbc:IssueDate>2024-01-01</cbc:IssueDate><cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>" +
+                "<cac:InvoiceLine><cbc:ID>1</cbc:ID><cbc:Note>line-1 note</cbc:Note><cbc:InvoicedQuantity unitCode=\"H87\">1</cbc:InvoicedQuantity>" +
+                "<cbc:AccountingCost>LINE-COST-1</cbc:AccountingCost>" +
+                "<cac:DocumentReference><cbc:ID>LINE1-OBJ</cbc:ID></cac:DocumentReference>" +
+                "<cac:Delivery><cbc:ActualDeliveryDate>2024-01-10</cbc:ActualDeliveryDate><cac:DeliveryLocation><cbc:ID>LINE1-LOC</cbc:ID></cac:DeliveryLocation></cac:Delivery>" +
+                "<cac:Item><cbc:Name>A</cbc:Name></cac:Item>" +
+                "<cac:SubInvoiceLine><cbc:ID>1.1</cbc:ID><cbc:Note>sub-line note</cbc:Note><cbc:InvoicedQuantity unitCode=\"H87\">1</cbc:InvoicedQuantity>" +
+                "<cac:Item><cbc:Description>SUB-DESC</cbc:Description><cbc:Name>S</cbc:Name>" +
+                "<cac:CommodityClassification><cbc:ItemClassificationCode listID=\"HS\">SUB-CLS</cbc:ItemClassificationCode></cac:CommodityClassification>" +
+                "<cac:AdditionalItemProperty><cbc:Name>p</cbc:Name><cbc:Value>sub-prop</cbc:Value></cac:AdditionalItemProperty></cac:Item>" +
+                "</cac:SubInvoiceLine></cac:InvoiceLine>" +
+                "<cac:InvoiceLine><cbc:ID>2</cbc:ID><cbc:InvoicedQuantity unitCode=\"H87\">1</cbc:InvoicedQuantity>" +
+                "<cac:OrderLineReference><cbc:LineID>7</cbc:LineID></cac:OrderLineReference><cac:Item><cbc:Name>B</cbc:Name></cac:Item></cac:InvoiceLine>");
+
+            TradeLineItem line1 = desc.TradeLineItems.Single(l => l.AssociatedDocument.LineID == "1");
+            TradeLineItem line2 = desc.TradeLineItems.Single(l => l.AssociatedDocument.LineID == "2");
+
+            Assert.AreEqual("LINE1-OBJ", line1.AdditionalReferencedDocuments.Single().ID);
+            Assert.IsEmpty(line2.AdditionalReferencedDocuments);
+            Assert.IsNull(desc.ShipTo);
+            Assert.IsNull(desc.ActualDeliveryDate);
+            Assert.AreEqual(new DateTime(2024, 1, 10), line1.ActualDeliveryDate);
+            Assert.IsEmpty(desc.GetReceivableSpecifiedTradeAccountingAccounts());
+            Assert.AreEqual("LINE-COST-1", line1.ReceivableSpecifiedTradeAccountingAccounts.Single().TradeAccountID);
+            CollectionAssert.AreEqual(new[] { "line-1 note" }, line1.AssociatedDocument.Notes.Select(n => n.Content).ToArray());
+            Assert.AreEqual(String.Empty, line1.Description);
+            Assert.IsEmpty(line1.GetDesignatedProductClassifications());
+            Assert.IsEmpty(line1.ApplicableProductCharacteristics);
+            Assert.AreEqual("7", line2.BuyerOrderReferencedDocument.LineID);
+        } // !TestUblReaderKeepsLineDataOnItsLine()
+
+
+        /// <summary>
+        /// No invented payment terms or project, profile from CustomizationID, '#' kept in notes (issue #39).
+        /// </summary>
+        [TestMethod]
+        public void TestUblReaderDoesNotFabricateOrTruncate()
+        {
+            InvoiceDescriptor desc = _LoadUbl(
+                "<cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID>" +
+                "<cbc:ID>INV-1</cbc:ID><cbc:IssueDate>2024-01-01</cbc:IssueDate><cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>" +
+                "<cbc:Note>#ADU#Pay within #3 days</cbc:Note><cbc:Note>Tel#12345</cbc:Note>");
+
+            Assert.AreEqual(Profile.Comfort, desc.Profile);
+            Assert.IsEmpty(desc.GetTradePaymentTerms());
+            Assert.IsNull(desc.SpecifiedProcuringProject);
+            Assert.AreEqual("Pay within #3 days", desc.Notes[0].Content);
+            Assert.AreEqual(SubjectCodes.ADU, desc.Notes[0].SubjectCode);
+            Assert.AreEqual("Tel#12345", desc.Notes[1].Content);
+            Assert.IsNull(desc.Notes[1].SubjectCode);
+        } // !TestUblReaderDoesNotFabricateOrTruncate()
+
+
+        /// <summary>
+        /// BT-3 references, BT-7, BT-9 (credit note), BT-17, BT-59, BT-62/63 and BT-124 are read (issue #40).
+        /// </summary>
+        [TestMethod]
+        public void TestUblReaderReadsSkippedBusinessTerms()
+        {
+            InvoiceDescriptor desc = _LoadUbl(
+                "<cbc:ID>INV-1</cbc:ID><cbc:IssueDate>2024-01-01</cbc:IssueDate><cbc:TaxPointDate>2024-01-05</cbc:TaxPointDate>" +
+                "<cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>" +
+                "<cac:BillingReference><cac:InvoiceDocumentReference><cbc:ID>P1</cbc:ID></cac:InvoiceDocumentReference></cac:BillingReference>" +
+                "<cac:BillingReference><cac:InvoiceDocumentReference><cbc:ID>P2</cbc:ID></cac:InvoiceDocumentReference></cac:BillingReference>" +
+                "<cac:OriginatorDocumentReference><cbc:ID>LOT-1</cbc:ID></cac:OriginatorDocumentReference>" +
+                "<cac:AdditionalDocumentReference><cbc:ID>DOC-1</cbc:ID><cac:Attachment><cac:ExternalReference><cbc:URI>https://example.com/doc</cbc:URI></cac:ExternalReference></cac:Attachment></cac:AdditionalDocumentReference>" +
+                "<cac:PayeeParty><cac:PartyName><cbc:Name>Payee GmbH</cbc:Name></cac:PartyName></cac:PayeeParty>" +
+                "<cac:TaxRepresentativeParty><cac:PartyName><cbc:Name>Rep GmbH</cbc:Name></cac:PartyName>" +
+                "<cac:PartyTaxScheme><cbc:CompanyID>DE123456789</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme></cac:TaxRepresentativeParty>" +
+                "<cac:TaxTotal><cbc:TaxAmount currencyID=\"EUR\">19</cbc:TaxAmount><cac:TaxSubtotal><cbc:TaxableAmount currencyID=\"EUR\">100</cbc:TaxableAmount>" +
+                "<cbc:TaxAmount currencyID=\"EUR\">19</cbc:TaxAmount><cac:TaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>19</cbc:Percent><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal></cac:TaxTotal>");
+
+            CollectionAssert.AreEqual(new[] { "P1", "P2" }, desc.GetInvoiceReferencedDocuments().Select(r => r.ID).ToArray());
+            Assert.AreEqual(new DateTime(2024, 1, 5), desc.Taxes.Single().TaxPointDate);
+            Assert.AreEqual(AdditionalReferencedDocumentTypeCode.PriceSalesCatalogueResponse,
+                desc.AdditionalReferencedDocuments.Single(d => d.ID == "LOT-1").TypeCode);
+            Assert.AreEqual("https://example.com/doc", desc.AdditionalReferencedDocuments.Single(d => d.ID == "DOC-1").URIID);
+            Assert.AreEqual("Payee GmbH", desc.Payee.Name);
+            Assert.AreEqual("Rep GmbH", desc.SellerTaxRepresentative.Name);
+            Assert.AreEqual("DE123456789", desc.SellerTaxRepresentativeTaxRegistration.Single().No);
+
+            InvoiceDescriptor creditNote = _LoadUbl(
+                "<cbc:ID>CN-1</cbc:ID><cbc:IssueDate>2024-01-01</cbc:IssueDate><cbc:CreditNoteTypeCode>381</cbc:CreditNoteTypeCode>" +
+                "<cac:PaymentMeans><cbc:PaymentMeansCode>58</cbc:PaymentMeansCode><cbc:PaymentDueDate>2024-02-15</cbc:PaymentDueDate></cac:PaymentMeans>",
+                "CreditNote");
+
+            Assert.AreEqual(new DateTime(2024, 2, 15), creditNote.GetTradePaymentTerms().Single().DueDate);
+        } // !TestUblReaderReadsSkippedBusinessTerms()
+
+
         [TestMethod]
         public void TestParentLineId()
         {
@@ -1533,7 +1639,7 @@ namespace FacturX.Test
 
             InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
 
-            Assert.AreEqual(desc.Profile, Profile.XRechnung);
+            Assert.AreEqual(Profile.XRechnung1, desc.Profile); // CustomizationID of the sample is xrechnung_1.2
             Assert.AreEqual(desc.Type, InvoiceType.Invoice);
 
             Assert.AreEqual(desc.InvoiceNo, "0815-99-1-a");
