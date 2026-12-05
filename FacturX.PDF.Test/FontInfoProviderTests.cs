@@ -16,54 +16,76 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using System.Runtime.InteropServices;
+using System.Diagnostics;
 
 namespace FacturX.PDF.Test;
 
 [TestClass]
 public class FontInfoProviderTests
 {
-    public TestContext TestContext { get; set; }
+    // These synthetic fixtures contain only OpenType headers and naming tables.
+    private static readonly string _fixtures = Path.GetFullPath(
+        Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "FontFixtures"));
 
     [TestMethod]
-    public void CheckGetInstalledFonts()
+    public async Task ConcurrentReadersShareTheCachedSnapshot()
     {
-        List<string> fontDirectories = FontInfoProvider.GetDefaultFontDirectories()
-            .Where(Directory.Exists)
-            .ToList();
+        var snapshots = await Task.WhenAll(Enumerable.Range(0, 8)
+            .Select(_ => Task.Run(() => FontInfoProvider.GetInstalledFonts())));
 
-        // valid font directories exist
-        Assert.IsTrue(fontDirectories.Count > 0);
-
-        List<string> fontFiles = fontDirectories.SelectMany(directory =>
-                Directory.EnumerateFiles(directory, "*.*", SearchOption.AllDirectories)
-                    .Where(file =>
-                        file.EndsWith(".ttf", StringComparison.OrdinalIgnoreCase) ||
-                        file.EndsWith(".otf", StringComparison.OrdinalIgnoreCase)))
-            .ToList();
-
-        // ttf/otf are installed
-        Assert.IsTrue(fontFiles.Count > 0);
-
-        List<InstalledFont> installedFonts = FontInfoProvider.GetInstalledFonts();
-
-        // same for the method that reads the fonts
-        Assert.IsTrue(installedFonts.Count > 0);
-
-        // no exceptional behavior when reading the files that leads to skipped fonts
-        Assert.AreEqual(installedFonts.Count, fontFiles.Count);
-
-        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+        foreach (var snapshot in snapshots)
         {
-            // Arial, Verdana and Trebuchet MS are installed per default on win and osx
-            Assert.IsTrue(installedFonts.Any(font => font.FamilyName == "Arial"));
-            Assert.IsTrue(installedFonts.Any(font => font.FamilyName == "Verdana"));
-            Assert.IsTrue(installedFonts.Any(font => font.FamilyName == "Trebuchet MS"));
+            Assert.AreSame(snapshots[0], snapshot);
         }
-        else
+    }
+
+    [TestMethod]
+    public void ScanOrdersFilesByOrdinalPath()
+    {
+        var fonts = FontInfoProvider.Scan(new[] { _fixtures, _fixtures });
+        string[] paths = fonts.Select(font => Path.GetFileName(font.FilePath)).ToArray();
+        CollectionAssert.AreEqual(new[]
         {
-            // DejaVu Sans is the most common font on linux os
-            Assert.IsTrue(installedFonts.Any(font => font.FamilyName == "DejaVu Sans"));
+            "01-preferred.ttf", "02-unicode.otf", "03-symbol.ttf",
+            "04-collection.ttc", "04-collection.ttc"
+        }, paths);
+        Assert.AreEqual("Opentypé", fonts[1].FamilyName);
+    }
+
+    [TestMethod]
+    [DataRow("01-preferred.ttf", "Preferred")]
+    [DataRow("03-symbol.ttf", "Symbøl")]
+    public void ScanPrefersEnglishWindowsNamesAndDecodesSymbolNames(string fileName, string fullName)
+    {
+        var fonts = FontInfoProvider.Scan(new[] { _fixtures });
+        Assert.AreEqual(fullName, fonts.Single(font => Path.GetFileName(font.FilePath) == fileName).FamilyName);
+    }
+
+    [TestMethod]
+    [DataRow(".ttc")]
+    [DataRow(".otc")]
+    [DataRow(".ttf")]
+    public void ScanFindsBothValidFacesAndReportsTheCorruptFace(string extension)
+    {
+        DirectoryInfo directory = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));
+        using StringWriter diagnostics = new StringWriter();
+        using TextWriterTraceListener listener = new TextWriterTraceListener(diagnostics);
+        Trace.Listeners.Add(listener);
+        try
+        {
+            string path = Path.Combine(directory.FullName, "collection" + extension);
+            File.Copy(Path.Combine(_fixtures, "04-collection.ttc"), path);
+
+            var fonts = FontInfoProvider.Scan(new[] { directory.FullName });
+            CollectionAssert.AreEqual(new[] { "Collection Regular", "Collection Bold" },
+                fonts.Select(font => font.FamilyName).ToArray());
+            Assert.IsTrue(fonts.All(font => font.IsCollection));
+            StringAssert.Contains(diagnostics.ToString(), $"Could not read face 1 of font collection '{path}'");
+        }
+        finally
+        {
+            Trace.Listeners.Remove(listener);
+            directory.Delete(recursive: true);
         }
     }
 }
