@@ -20,7 +20,15 @@ namespace FacturX.PDF
 {
     internal class InstalledFont
     {
-        internal string FamilyName { get; set; }
-        internal string FilePath { get; set; }
+        internal InstalledFont(string familyName, string filePath, bool isCollection)
+        {
+            FamilyName = familyName;
+            FilePath = filePath;
+            IsCollection = isCollection;
+        }
+
+        internal string FamilyName { get; }
+        internal string FilePath { get; }
+        internal bool IsCollection { get; }
     }
 }

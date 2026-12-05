@@ -17,72 +17,92 @@
  * under the License.
  */
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
-using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Threading.Tasks;
+using System.Threading;
 
 namespace FacturX.PDF
 {
-    public static class FontInfoProvider
+    internal static class FontInfoProvider
     {
-        private const int MacOsPlatformId = 1;
-        private const int MacRomanEncodingId = 0;
-        private const int Ucs4EncodingId = 10;
-        private const int UnicodePlatformId = 0;
-        private const int Utf16BigEndianEncodingId = 1;
-        private const int WindowsPlatformId = 3;
+        private const ushort UnicodePlatformId = 0;
+        private const ushort MacOsPlatformId = 1;
+        private const ushort WindowsPlatformId = 3;
+        private const ushort FullFontNameId = 4;
+        private const ushort WindowsUsEnglish = 0x0409;
+        private const uint CollectionTag = 0x74746366; // ttcf
+        private const uint NameTag = 0x6E616D65; // name
+        private const uint TrueTypeVersion = 0x00010000;
+        private const uint CffVersion = 0x4F54544F; // OTTO
+        private const uint AppleTrueTypeVersion = 0x74727565; // true
+        private const int TableDirectoryHeaderSize = 12;
+        private const int TableRecordSize = 16;
+        private const int NameTableHeaderSize = 6;
+        private const int NameRecordSize = 12;
 
-        private static readonly Encoding _iso88591;
-        private static readonly Encoding _macRoman;
-        private static readonly Encoding _utf16Be = Encoding.BigEndianUnicode;
+        private static readonly Encoding _iso88591 = Encoding.GetEncoding(28591);
+        private static readonly Encoding _macRoman = CodePagesEncodingProvider.Instance.GetEncoding(10000);
+        private static readonly Lazy<IReadOnlyList<InstalledFont>> _fonts =
+            new Lazy<IReadOnlyList<InstalledFont>>(() => Scan(GetDefaultFontDirectories()), LazyThreadSafetyMode.ExecutionAndPublication);
 
-        static FontInfoProvider()
+        internal static IReadOnlyList<InstalledFont> GetInstalledFonts()
         {
-            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-            _iso88591 = Encoding.GetEncoding("ISO-8859-1");
-            _macRoman = Encoding.GetEncoding("macintosh");
+            return _fonts.Value;
         }
 
-        internal static List<InstalledFont> GetInstalledFonts()
+        internal static IReadOnlyList<InstalledFont> Scan(IEnumerable<string> directories)
         {
-            IEnumerable<string> fontDirectories = GetDefaultFontDirectories()
-                .Where(Directory.Exists);
-
-            List<string> fontPaths = fontDirectories
-                .AsParallel()
-                .SelectMany(directory =>
-                    Directory.EnumerateFiles(directory, "*.*", SearchOption.AllDirectories)
-                        .Where(file =>
-                            file.EndsWith(".ttf", StringComparison.OrdinalIgnoreCase) ||
-                            file.EndsWith(".otf", StringComparison.OrdinalIgnoreCase)))
-                .Distinct()
-                .ToList();
-
-            ConcurrentBag<InstalledFont> installedFonts =
-                new ConcurrentBag<InstalledFont>();
-
-            Parallel.ForEach(fontPaths, fontPath =>
+            var paths = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (string directory in directories)
             {
-                string fontName = TryGetFullFontName(fontPath);
-
-                if (!string.IsNullOrEmpty(fontName))
+                try
                 {
-                    installedFonts.Add(new InstalledFont
+                    foreach (string path in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
                     {
-                        FamilyName = fontName,
-                        FilePath = fontPath
-                    });
+                        switch (Path.GetExtension(path).ToLowerInvariant())
+                        {
+                            case ".ttf":
+                            case ".otf":
+                            case ".ttc":
+                            case ".otc":
+                                paths.Add(path);
+                                break;
+                        }
+                    }
                 }
-            });
+                catch (DirectoryNotFoundException)
+                {
+                    // Optional system and user font directories may not exist.
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    Trace.TraceWarning($"Could not enumerate fonts in '{directory}': {ex.Message}");
+                }
+            }
 
-            return installedFonts.ToList();
+            var fonts = new List<InstalledFont>();
+            foreach (string path in paths)
+            {
+                try
+                {
+                    using (var reader = new BinaryReader(File.OpenRead(path)))
+                    {
+                        ReadFonts(reader, path, fonts);
+                    }
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException)
+                {
+                    Trace.TraceWarning($"Could not read font file '{path}': {ex.Message}");
+                }
+            }
+
+            return fonts.AsReadOnly();
         }
 
-        internal static IEnumerable<string> GetDefaultFontDirectories()
+        private static IEnumerable<string> GetDefaultFontDirectories()
         {
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             {
@@ -91,6 +111,12 @@ namespace FacturX.PDF
                 if (!string.IsNullOrEmpty(fontDirectory))
                 {
                     yield return fontDirectory;
+                }
+
+                string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                if (!string.IsNullOrEmpty(localAppData))
+                {
+                    yield return Path.Combine(localAppData, "Microsoft", "Windows", "Fonts");
                 }
             }
             else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
@@ -117,175 +143,161 @@ namespace FacturX.PDF
             }
         }
 
-        private static Encoding GetEncoding(ushort platformId, ushort encodingId)
+        private static void ReadFonts(BinaryReader reader, string path, List<InstalledFont> fonts)
         {
-            switch (platformId)
+            Stream stream = reader.BaseStream;
+            if (ReadUInt32BigEndian(reader) != CollectionTag)
+            {
+                fonts.Add(new InstalledFont(ReadFullName(reader, 0), path, isCollection: false));
+                return;
+            }
+
+            uint version = ReadUInt32BigEndian(reader);
+            uint faceCount = ReadUInt32BigEndian(reader);
+            long offsetsStart = stream.Position;
+            if ((version != 0x00010000 && version != 0x00020000) ||
+                faceCount == 0 || faceCount > (stream.Length - offsetsStart) / sizeof(uint))
+            {
+                throw new InvalidDataException("Invalid font collection header.");
+            }
+
+            for (uint face = 0; face < faceCount; face++)
+            {
+                stream.Position = offsetsStart + (long)face * sizeof(uint);
+                uint faceOffset = ReadUInt32BigEndian(reader);
+                try
+                {
+                    fonts.Add(new InstalledFont(ReadFullName(reader, faceOffset), path, isCollection: true));
+                }
+                catch (InvalidDataException ex)
+                {
+                    Trace.TraceWarning($"Could not read face {face} of font collection '{path}': {ex.Message}");
+                }
+            }
+        }
+
+        private static string ReadFullName(BinaryReader reader, long faceOffset)
+        {
+            Stream stream = reader.BaseStream;
+            if (faceOffset > stream.Length - TableDirectoryHeaderSize)
+            {
+                throw new InvalidDataException("The font table directory is outside the file.");
+            }
+
+            stream.Position = faceOffset;
+            uint version = ReadUInt32BigEndian(reader);
+            if (version != TrueTypeVersion && version != CffVersion && version != AppleTrueTypeVersion)
+            {
+                throw new InvalidDataException("Invalid font table directory signature.");
+            }
+
+            ushort tableCount = ReadUInt16BigEndian(reader);
+            stream.Position = faceOffset + TableDirectoryHeaderSize;
+            if (tableCount > (stream.Length - stream.Position) / TableRecordSize)
+            {
+                throw new InvalidDataException("The font table directory is truncated.");
+            }
+
+            for (int i = 0; i < tableCount; i++)
+            {
+                uint tag = ReadUInt32BigEndian(reader);
+                reader.ReadUInt32(); // checksum
+                long offset = ReadUInt32BigEndian(reader);
+                long length = ReadUInt32BigEndian(reader);
+                if (tag == NameTag)
+                {
+                    return ReadNameTable(reader, offset, length);
+                }
+            }
+
+            throw new InvalidDataException("The font has no naming table.");
+        }
+
+        private static string ReadNameTable(BinaryReader reader, long offset, long length)
+        {
+            Stream stream = reader.BaseStream;
+            if (length < NameTableHeaderSize || offset + length > stream.Length)
+            {
+                throw new InvalidDataException("Invalid naming table bounds.");
+            }
+
+            stream.Position = offset + sizeof(ushort); // Skip the naming table version.
+            ushort count = ReadUInt16BigEndian(reader);
+            ushort storageOffset = ReadUInt16BigEndian(reader);
+            if (storageOffset < NameTableHeaderSize + count * NameRecordSize || storageOffset > length)
+            {
+                throw new InvalidDataException("Invalid naming table string storage offset.");
+            }
+
+            string bestName = null;
+            int bestRank = int.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                stream.Position = offset + NameTableHeaderSize + i * NameRecordSize;
+                ushort platform = ReadUInt16BigEndian(reader);
+                ushort encoding = ReadUInt16BigEndian(reader);
+                ushort language = ReadUInt16BigEndian(reader);
+                ushort nameId = ReadUInt16BigEndian(reader);
+                ushort byteCount = ReadUInt16BigEndian(reader);
+                ushort stringOffset = ReadUInt16BigEndian(reader);
+
+                if (nameId != FullFontNameId || storageOffset + stringOffset + byteCount > length)
+                {
+                    continue;
+                }
+
+                int rank = GetNameRank(platform, language);
+                if (rank >= bestRank)
+                {
+                    continue;
+                }
+
+                stream.Position = offset + storageOffset + stringOffset;
+                string name = GetEncoding(platform, encoding).GetString(reader.ReadBytes(byteCount));
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    bestName = name;
+                    bestRank = rank;
+                }
+            }
+
+            return bestName ?? throw new InvalidDataException("The font has no readable full name.");
+        }
+
+        private static int GetNameRank(ushort platform, ushort language)
+        {
+            if (platform == WindowsPlatformId)
+            {
+                return language == WindowsUsEnglish ? 0 : 1;
+            }
+
+            return platform == UnicodePlatformId ? 2 : 3;
+        }
+
+        private static Encoding GetEncoding(ushort platform, ushort encoding)
+        {
+            switch (platform)
             {
                 case UnicodePlatformId:
-                case WindowsPlatformId when encodingId == Utf16BigEndianEncodingId || encodingId == Ucs4EncodingId:
-                    return _utf16Be;
+                case WindowsPlatformId:
+                    return Encoding.BigEndianUnicode;
 
-                case MacOsPlatformId when encodingId == MacRomanEncodingId:
+                case MacOsPlatformId when encoding == 0:
                     return _macRoman;
 
                 default:
-
                     return _iso88591;
             }
         }
 
         private static ushort ReadUInt16BigEndian(BinaryReader reader)
         {
-            byte[] b = reader.ReadBytes(2);
-
-            return (ushort) ((b[0] << 8) | b[1]);
+            return (ushort)((reader.ReadByte() << 8) | reader.ReadByte());
         }
 
         private static uint ReadUInt32BigEndian(BinaryReader reader)
         {
-            byte[] b = reader.ReadBytes(4);
-
-            return (uint) ((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]);
-        }
-
-        private static string TryGetFullFontName(string path)
-        {
-            if (!File.Exists(path))
-            {
-                return string.Empty;
-            }
-
-            try
-            {
-                using (FileStream fileStream = new FileStream(path, FileMode.Open, FileAccess.Read))
-                using (BinaryReader binaryReader = new BinaryReader(fileStream))
-                {
-                    //	Header
-                    //	------
-                    //	Bytes: 
-                    //  0-3: sfntVersion
-                    //  4-5: numberOfTables
-                    //  6-7: searchRange
-                    //  8-9: entrySelector
-                    //  10-11: rangeShift
-                    //
-                    //	TableRecords
-                    //	------------
-                    //	Bytes:
-                    //	12-n: tableRecord n (16 Bytes)
-                    //
-
-                    const int numberOfTablesOffset = 4;
-                    const int tableRecordsOffset = 12;
-                    const int tableRecordEntryLength = 4;
-                    const string nameTag = "name";
-
-                    if (fileStream.Length < 12)
-                    {
-                        return string.Empty;
-                    }
-
-                    fileStream.Seek(numberOfTablesOffset, SeekOrigin.Begin);
-
-                    ushort numberOfTables = ReadUInt16BigEndian(binaryReader);
-
-                    fileStream.Seek(tableRecordsOffset, SeekOrigin.Begin);
-                    int nameTableRecordOffset = -1;
-                    int nameTableRecordLength = 0;
-
-                    for (int i = 0; i < numberOfTables; i++)
-                    {
-                        //	TableRecord
-                        //	-----------
-                        //	Bytes:
-                        //  0-3: tag
-                        //	4-7: checksum
-                        //	8-11: offset
-                        //	12-15: length
-
-                        string tag = Encoding.ASCII.GetString(binaryReader.ReadBytes(tableRecordEntryLength));
-                        binaryReader.ReadUInt32(); // checksum
-                        uint offset = ReadUInt32BigEndian(binaryReader);
-                        uint length = ReadUInt32BigEndian(binaryReader);
-
-                        if (tag != nameTag)
-                        {
-                            continue;
-                        }
-
-                        nameTableRecordOffset = (int) offset;
-                        nameTableRecordLength = (int) length;
-
-                        break;
-                    }
-
-                    if (nameTableRecordOffset < 0 || nameTableRecordLength <= 0)
-                    {
-                        return string.Empty;
-                    }
-
-                    //	NameTableRecord
-                    //	---------------
-                    //	Bytes:
-                    //	0-1: format
-                    //	2-3: count
-                    //	4-5: stringOffset
-                    //	6-n: count * NameRecord
-                    //
-                    //	NameRecord
-                    //	----------
-                    //	0-1: platformId
-                    //	2-3: encodingId
-                    //	4-5: languageId
-                    //	6-7: nameId
-                    //	8-9: length
-                    //	10-11: offset
-
-                    const int nameTableRecordCountOffset = 2;
-
-                    fileStream.Seek(nameTableRecordOffset + nameTableRecordCountOffset, SeekOrigin.Begin);
-
-                    ushort count = ReadUInt16BigEndian(binaryReader);
-                    ushort stringOffset = ReadUInt16BigEndian(binaryReader);
-
-                    for (int i = 0; i < count; i++)
-                    {
-                        const int fullFontNameId = 4;
-
-                        ushort platformId = ReadUInt16BigEndian(binaryReader);
-                        ushort encodingId = ReadUInt16BigEndian(binaryReader);
-                        binaryReader.BaseStream.Seek(2, SeekOrigin.Current); // languageId
-                        ushort nameId = ReadUInt16BigEndian(binaryReader);
-                        ushort length = ReadUInt16BigEndian(binaryReader);
-                        ushort offset = ReadUInt16BigEndian(binaryReader);
-
-                        if (nameId != fullFontNameId)
-                        {
-                            continue;
-                        }
-
-                        long absolutePos = nameTableRecordOffset + stringOffset + offset;
-
-                        if (absolutePos + length > fileStream.Length)
-                        {
-                            continue;
-                        }
-
-                        fileStream.Seek(absolutePos, SeekOrigin.Begin);
-                        byte[] bytes = binaryReader.ReadBytes(length);
-
-                        Encoding encoding = GetEncoding(platformId, encodingId);
-
-                        return encoding.GetString(bytes);
-                    }
-                }
-            }
-            catch (Exception)
-            {
-                return string.Empty;
-            }
-
-            return string.Empty;
+            return ((uint)ReadUInt16BigEndian(reader) << 16) | ReadUInt16BigEndian(reader);
         }
     }
 }

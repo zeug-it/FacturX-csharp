@@ -16,23 +16,18 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using PdfSharp.Diagnostics;
-using PdfSharp.Pdf.IO;
-using PdfSharp.Pdf;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Resources;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
-using PdfSharp.Drawing;
-using PdfSharp.Fonts;
-using System.Linq;
-using System.Diagnostics;
-
-
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
 
 namespace FacturX.PDF
 {
@@ -344,7 +339,7 @@ namespace FacturX.PDF
 
         private static void _EmbedFonts(PdfDocument pdfDocument)
         {
-            List<InstalledFont> installedFonts = FontInfoProvider.GetInstalledFonts();
+            IEnumerable<InstalledFont> installedFonts = null;
 
             var postScriptToTrueTypeMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
@@ -402,17 +397,23 @@ namespace FacturX.PDF
                     }
 
                     baseFont = baseFont.Split('+').Last();
-                    _ExtractFontValues(baseFont, fonts, out string fontFamily, out _);
+                    string fontFamily = baseFont.Split(new[] { ',', '-' }, StringSplitOptions.RemoveEmptyEntries)
+                        .FirstOrDefault()?.TrimStart('/');
+                    if (String.IsNullOrWhiteSpace(fontFamily))
+                    {
+                        continue;
+                    }
+
+                    if (installedFonts == null)
+                    {
+                        // The existing embedder requires a standalone font file.
+                        installedFonts = FontInfoProvider.GetInstalledFonts().Where(candidate => !candidate.IsCollection);
+                    }
 
                     if (!installedFonts.Any(f => f.FamilyName.Equals(fontFamily, StringComparison.OrdinalIgnoreCase)) &&
                         postScriptToTrueTypeMap.TryGetValue(fontFamily, out string mapped))
                     {
                         fontFamily = mapped;
-                    }
-
-                    if (String.IsNullOrWhiteSpace(fontFamily))
-                    {
-                        continue;
                     }
 
                     InstalledFont match = _FindInstalledFont(installedFonts, baseFont, fontFamily);
@@ -448,7 +449,7 @@ namespace FacturX.PDF
         /// Finds the best matching installed font by trying the full font name first,
         /// then falling back to the base family name.
         /// </summary>
-        private static InstalledFont _FindInstalledFont(List<InstalledFont> installedFonts, string baseFont, string fontFamily)
+        private static InstalledFont _FindInstalledFont(IEnumerable<InstalledFont> installedFonts, string baseFont, string fontFamily)
         {
             // try full name (e.g. "Arial Bold" from "Arial,Bold")
             string fullFontName = baseFont.TrimStart('/').Replace(',', ' ').Replace('-', ' ');
@@ -463,124 +464,6 @@ namespace FacturX.PDF
 
             return match;
         }
-
-        private static List<XFont> _LoadFonts(PdfDocument pdfDocument)
-        {
-            IEnumerable<InstalledFont> availableFontFamilies = FontInfoProvider.GetInstalledFonts();
-
-            List<XFont> retval = new List<XFont>();
-
-         //   var fontManager = SKFontManager.Default;
-          //  var availableFamilies = fontManager.FontFamilies;
-
-            // Postscript to TrueType mapping as the PDF file contains the Postscript names of the font
-            var postScriptToTrueTypeMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                { "Arial-BoldMT", "Arial Bold" },
-                { "ArialMT", "Arial" },
-                { "Times-Roman", "Times New Roman" },
-                { "Courier-Bold", "Courier New" }
-                // add more mappings here if needed
-            };
-
-            for (int pageIndex = 0; pageIndex < pdfDocument.PageCount; pageIndex++)
-            {
-                PdfPage page = pdfDocument.Pages[pageIndex];
-
-                // Get the page's resources
-                PdfDictionary resources = page.Resources;
-                if (resources == null || !resources.Elements.ContainsKey("/Font"))
-                {
-                    continue;
-                }
-
-                PdfDictionary fonts = resources.Elements.GetDictionary("/Font");
-
-                foreach (var fontNameInPdfFile in fonts.Elements.Keys)
-                {
-                    PdfDictionary font = fonts.Elements.GetDictionary(fontNameInPdfFile);
-                    if (font == null)
-                    {
-                        continue;
-                    }
-
-                    string baseFont = font.Elements.GetString("/BaseFont").Split('+').Last();
-
-                    _ExtractFontValues(baseFont, fonts, out string fontFamily, out XFontStyleEx fontStyle);
-
-                    // bool existsInSystem = availableFamilies.Any(f => f.Equals(fontFamily, StringComparison.OrdinalIgnoreCase));
-                    bool existsInSystem = availableFontFamilies.Any(f => f.FamilyName.Equals(fontFamily, StringComparison.OrdinalIgnoreCase));                                          
-
-
-                    if (!existsInSystem && (postScriptToTrueTypeMap.TryGetValue(fontFamily, out string tempFontName)))
-                    {
-                        fontFamily = tempFontName;
-                    }
-
-                    if (String.IsNullOrWhiteSpace(fontFamily))
-                    {
-                        continue;
-                    }
-
-                    try
-                    {
-                        var embeddedFont = new XFont(fontFamily, 10, fontStyle);
-                        retval.Add(embeddedFont);
-                    }
-                    catch (Exception ex)
-                    {
-                        Debug.WriteLine($"Could not load font '{fontFamily}' with style '{fontStyle}'. Exception: {ex}");
-                    }
-                }
-            }
-
-            return retval;
-        } // !_LoadFonts()
-
-
-        private static void _ExtractFontValues(string baseFont, PdfDictionary fontDict, out string fontFamily, out XFontStyleEx fontStyle)
-        {
-            fontStyle = XFontStyleEx.Regular;
-
-            // Split by comma or hyphen to detect styles
-            string[] fontParts = baseFont.Split(new[] { ',', '-' }, StringSplitOptions.RemoveEmptyEntries);
-            if (fontParts.Length > 0)
-            {
-                fontFamily = fontParts[0].TrimStart('/'); // Base font name (e.g., "Arial")
-            }
-            else
-            {
-                fontFamily = String.Empty;
-            }
-
-            if (fontParts.Length > 1)
-            {
-                string stylePart = fontParts[1].ToLower();
-                if (stylePart.IndexOf("bold", StringComparison.OrdinalIgnoreCase) > -1)
-                {
-                    fontStyle |= XFontStyleEx.Bold;
-                }
-
-                if ((stylePart.IndexOf("italic", StringComparison.OrdinalIgnoreCase) > -1) ||
-                    (stylePart.IndexOf("oblique", StringComparison.OrdinalIgnoreCase) > -1))
-                {
-                    fontStyle |= XFontStyleEx.Italic;
-                }
-            }
-
-            // Check FontDescriptor flags (if available)
-            if (fontDict.Elements.ContainsKey("/FontDescriptor"))
-            {
-                var fontDescriptor = fontDict.Elements.GetDictionary("/FontDescriptor");
-                if (fontDescriptor.Elements.ContainsKey("/Flags"))
-                {
-                    int flags = fontDescriptor.Elements.GetInteger("/Flags");
-                    if ((flags & 0x40000) != 0) fontStyle |= XFontStyleEx.Bold;   // Bold flag
-                    if ((flags & 0x10) != 0) fontStyle |= XFontStyleEx.Italic; // Italic flag
-                }
-            }
-        } // !_ExtractFontValues()
-
 
         private static string _DetermineFilenameBasedOnVersionAndProfile(FacturXVersion version, Profile profile)
         {
