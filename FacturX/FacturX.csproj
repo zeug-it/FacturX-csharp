@@ -10,9 +10,9 @@ ZUGFeRD and Factur-X are European e-invoicing standards that embed structured XM
 XRechnung is the German public-sector e-invoicing standard, also supported by this library.
 
 Find the project here:
-https://github.com/hervecadroy/FacturX-csharp</Description>
+https://github.com/zeug-it/FacturX-csharp</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/hervecadroy/FacturX-csharp/</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/zeug-it/FacturX-csharp/</PackageProjectUrl>
     <PackageTags>facturx zugferd xrechnung pdf invoice electronic-invoicing</PackageTags>
     <Copyright>Apache-2.0 - Fork of ZUGFeRD-csharp by Stephan Stapel</Copyright>
     <AssemblyVersion>1.0.0</AssemblyVersion>
@@ -29,7 +29,7 @@ https://github.com/hervecadroy/FacturX-csharp</Description>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>FacturX-csharp</PackageId>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <RepositoryUrl>https://github.com/hervecadroy/FacturX-csharp/</RepositoryUrl>
+    <RepositoryUrl>https://github.com/zeug-it/FacturX-csharp/</RepositoryUrl>
     <UserSecretsId>ceeaa3c6-7c48-4061-b8f6-da26a9de5879</UserSecretsId>
     <RepositoryType>git</RepositoryType>
     <IncludeSymbols>True</IncludeSymbols>
