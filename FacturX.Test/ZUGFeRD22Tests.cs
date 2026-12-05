@@ -2747,7 +2747,7 @@ namespace FacturX.Test
             lineItem.SetDeliveryNoteReferencedDocument("12345", timestamp, "1");
             lineItem.SetContractReferencedDocument("12345", timestamp, "1");
 
-            lineItem.AddAdditionalReferencedDocument("xyz", AdditionalReferencedDocumentTypeCode.ReferenceDocument, ReferenceTypeCodes.AAB, timestamp); // To align with PEPPOL-EN16931-R101, this shall be ignored
+            lineItem.AddAdditionalReferencedDocument("xyz", AdditionalReferencedDocumentTypeCode.ReferenceDocument, ReferenceTypeCodes.AAB, timestamp); // PEPPOL-EN16931-R101: not in the line settlement; Extended writes it to the line agreement (BG-X-3)
             lineItem.AddAdditionalReferencedDocument("abc", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, ReferenceTypeCodes.PP, timestamp);
 
             lineItem.NetQuantity = 3m;
@@ -2973,8 +2973,9 @@ namespace FacturX.Test
             Assert.AreEqual("12345", loadedLineItem.ContractReferencedDocument.ID);
             Assert.AreEqual(timestamp, loadedLineItem.ContractReferencedDocument.IssueDateTime);
 
-            Assert.HasCount(1, loadedLineItem.GetAdditionalReferencedDocuments());
-            var lineItemReferencedDoc = loadedLineItem.GetAdditionalReferencedDocuments().FirstOrDefault();
+            Assert.HasCount(2, loadedLineItem.GetAdditionalReferencedDocuments());
+            Assert.AreEqual("xyz", loadedLineItem.GetAdditionalReferencedDocuments()[0].ID);
+            var lineItemReferencedDoc = loadedLineItem.GetAdditionalReferencedDocuments().FirstOrDefault(d => d.TypeCode == AdditionalReferencedDocumentTypeCode.InvoiceDataSheet);
             Assert.IsNotNull(lineItemReferencedDoc);
             Assert.AreEqual("abc", lineItemReferencedDoc.ID);
             Assert.AreEqual(AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, lineItemReferencedDoc.TypeCode);
@@ -4542,7 +4543,59 @@ namespace FacturX.Test
 
             InvoiceDescriptor invoice = InvoiceDescriptor.Load(path);
             Assert.AreEqual(Profile.Extended, invoice.Profile);
-        } // !TestLocalNamespace()        
+        } // !TestLocalNamespace()
+
+
+        [TestMethod]
+        public void TestExtendedLineAccountsAndReferencesRoundTrip()
+        {
+            InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
+            TradeLineItem line = desc.TradeLineItems[0];
+            line.AddReceivableSpecifiedTradeAccountingAccount("A1");
+            line.AddReceivableSpecifiedTradeAccountingAccount("A2");
+            line.AddAdditionalReferencedDocument("REF-1", AdditionalReferencedDocumentTypeCode.ReferenceDocument, lineID: "7");
+
+            using MemoryStream stream = new();
+            desc.Save(stream, FacturXVersion.Version23, Profile.Extended);
+            stream.Position = 0;
+            TradeLineItem loaded = InvoiceDescriptor.Load(stream).TradeLineItems[0];
+
+            CollectionAssert.AreEqual(new[] { "A1", "A2" }, loaded.ReceivableSpecifiedTradeAccountingAccounts.Select(a => a.TradeAccountID).ToArray());
+            Assert.HasCount(1, loaded.AdditionalReferencedDocuments);
+            Assert.AreEqual("REF-1", loaded.AdditionalReferencedDocuments[0].ID);
+            Assert.AreEqual("7", loaded.AdditionalReferencedDocuments[0].LineID);
+        } // !TestExtendedLineAccountsAndReferencesRoundTrip()
+
+
+        [TestMethod]
+        [DataRow(FacturXVersion.Version1)]
+        [DataRow(FacturXVersion.Version20)]
+        [DataRow(FacturXVersion.Version23)]
+        public void TestGrossPriceAllowanceReasonCodeIsRead(FacturXVersion version)
+        {
+            InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
+            TradeLineItem line = desc.TradeLineItems[0];
+            line.GetTradeAllowanceCharges().Clear();
+            line.AddTradeAllowance(CurrencyCodes.EUR, line.GrossUnitPrice, 1m, "Rabatt", AllowanceReasonCodes.Discount);
+
+            using MemoryStream output = new();
+            desc.Save(output, version, Profile.Extended);
+            XmlDocument xml = new();
+            xml.LoadXml(Encoding.UTF8.GetString(output.ToArray()));
+            // the v1 and 2.0 writers omit the (schema-valid) ReasonCode, so add it for those versions
+            XmlNode actualAmount = xml.SelectSingleNode("//*[local-name()='AppliedTradeAllowanceCharge']/*[local-name()='ActualAmount']")!;
+            if (actualAmount.ParentNode!.SelectSingleNode("*[local-name()='ReasonCode']") == null)
+            {
+                XmlElement reasonCode = xml.CreateElement(actualAmount.Prefix, "ReasonCode", actualAmount.NamespaceURI);
+                reasonCode.InnerText = "95";
+                actualAmount.ParentNode.InsertAfter(reasonCode, actualAmount);
+            }
+
+            using MemoryStream input = new(Encoding.UTF8.GetBytes(xml.OuterXml));
+            TradeAllowance allowance = InvoiceDescriptor.Load(input).TradeLineItems[0].GetTradeAllowances().Single();
+
+            Assert.AreEqual(AllowanceReasonCodes.Discount, allowance.ReasonCode);
+        } // !TestGrossPriceAllowanceReasonCodeIsRead()
         private static List<string> _validateAgainstSchema(XmlDocument document, string schemaPath)
         {
             XmlSchemaSet schemas = new XmlSchemaSet

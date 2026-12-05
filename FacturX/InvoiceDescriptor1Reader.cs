@@ -369,6 +369,7 @@ namespace FacturX
                 string basisAmountCurrency = XmlUtils.NodeAsString(appliedTradeAllowanceChargeNode, "./ram:BasisAmount/@currencyID", nsmgr);
                 decimal actualAmount = XmlUtils.NodeAsDecimal(appliedTradeAllowanceChargeNode, "./ram:ActualAmount", nsmgr, 0).Value;
                 string reason = XmlUtils.NodeAsString(appliedTradeAllowanceChargeNode, "./ram:Reason", nsmgr);
+                string reasonCode = XmlUtils.NodeAsString(appliedTradeAllowanceChargeNode, "./ram:ReasonCode", nsmgr);
 
                 if (chargeIndicator) // charge
                 {
@@ -376,7 +377,8 @@ namespace FacturX
                                         basisAmount,
                                         actualAmount,
                                         calculationPercent,
-                                        reason);
+                                        reason,
+                                        EnumExtensions.StringToNullableEnum<ChargeReasonCodes>(reasonCode));
                 }
                 else // allowance
                 {
@@ -384,7 +386,8 @@ namespace FacturX
                                            basisAmount,
                                            actualAmount,
                                            calculationPercent,
-                                           reason);
+                                           reason,
+                                           EnumExtensions.StringToNullableEnum<AllowanceReasonCodes>(reasonCode));
                 }
             }
 
