@@ -1944,5 +1944,42 @@ namespace FacturX.Test
 
             Assert.Contains("No tax", Encoding.UTF8.GetString(ms.ToArray()));
         } // !DocumentAllowanceWithoutTaxIsWritten()
+
+        /// <summary>
+        /// Invoice and credit note are told apart by the parsed root element, not by text in the first kilobyte (issue #48).
+        /// </summary>
+        [TestMethod]
+        [DataRow(InvoiceType.CreditNote, "cn", 2048)] // root after a 2 KB comment
+        [DataRow(InvoiceType.Invoice, "inv", 0)] // comment mentions <CreditNote> before the root
+        public void TestUblRootDetectedByElementNotText(InvoiceType type, string prefix, int padding)
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.Type = type;
+            XDocument document = _SaveUblDocument(desc);
+            XElement root = document.Root!;
+            string rootNamespace = root.Name.NamespaceName;
+            root.Attributes().Where(a => a.IsNamespaceDeclaration && a.Value == rootNamespace).Remove();
+            root.Add(new XAttribute(XNamespace.Xmlns + prefix, rootNamespace));
+            document.AddFirst(new XComment(new string('x', padding) + " generated from <CreditNote> template "));
+
+            using MemoryStream ms = new MemoryStream();
+            document.Save(ms);
+            ms.Position = 0;
+            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
+
+            Assert.AreEqual(type, loadedInvoice.Type);
+            Assert.AreEqual(desc.InvoiceNo, loadedInvoice.InvoiceNo);
+            Assert.HasCount(desc.TradeLineItems.Count, loadedInvoice.TradeLineItems);
+        } // !TestUblRootDetectedByElementNotText()
+
+
+        [TestMethod]
+        public void TestUblUnrelatedRootThrowsUnsupportedException()
+        {
+            string xml = $"<Order xmlns:cbc=\"{Cbc.NamespaceName}\"><cbc:ID>1</cbc:ID></Order>";
+            using MemoryStream ms = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+
+            Assert.ThrowsExactly<UnsupportedException>(() => InvoiceDescriptor.Load(ms));
+        } // !TestUblUnrelatedRootThrowsUnsupportedException()
     }
 }
