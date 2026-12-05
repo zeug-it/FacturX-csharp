@@ -31,7 +31,6 @@ namespace FacturX.Test
                 netUnitPrice: 100m,
                 unitCode: QuantityCodes.H87,
                 billedQuantity: 2m,
-                lineTotalAmount: 200m,
                 taxType: TaxTypes.VAT,
                 categoryCode: TaxCategoryCodes.S,
                 taxPercent: 19m);
@@ -48,7 +47,6 @@ namespace FacturX.Test
             decimal lineTotal = 200m - lineAllowance + lineCharge;
             decimal taxTotal = lineTotal * 19m / 100m;
             decimal grandTotal = lineTotal + taxTotal;
-            lineItem.LineTotalAmount = lineTotal;
             descriptor.AddApplicableTradeTax(lineTotal, 19m, taxTotal, TaxTypes.VAT, TaxCategoryCodes.S);
             descriptor.SetTotals(
                 lineTotalAmount: lineTotal,
@@ -194,9 +192,63 @@ namespace FacturX.Test
 
 
         [TestMethod]
+        [DataRow(FacturXVersion.Version20, 994, true, true)]
+        [DataRow(FacturXVersion.Version23, 999, true, true)]
+        [DataRow(FacturXVersion.Version23, 985, false, true)]
+        [DataRow(FacturXVersion.Version23, 999, true, false)]
+        public void LineTotalMatchesSumOfRoundedLineAmounts(FacturXVersion version, int unitPriceInMillis, bool declareLineAmounts, bool matchingTotal)
+        {
+            InvoiceDescriptor descriptor = InvoiceDescriptor.CreateInvoice("RE-LINE-TOTAL", new DateTime(2026, 1, 15), CurrencyCodes.EUR);
+            decimal unitPrice = unitPriceInMillis / 1000m;
+            decimal? lineAmount = declareLineAmounts ? 1m : null;
+            for (int i = 0; i < 10; i++)
+            {
+                descriptor.AddTradeLineItem("Test item", unitPrice, QuantityCodes.H87, billedQuantity: 1m,
+                    lineTotalAmount: lineAmount, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
+            }
+
+            decimal lineTotal = declareLineAmounts ? 10m : 9.90m;
+            if (!matchingTotal)
+            {
+                lineTotal -= 0.01m;
+            }
+
+            descriptor.AddApplicableTradeTax(lineTotal, 19m, 1.90m, TaxTypes.VAT, TaxCategoryCodes.S);
+            descriptor.SetTotals(lineTotal, 0m, 0m, lineTotal, 1.90m, lineTotal + 1.90m, 0m, lineTotal + 1.90m);
+
+            ValidationResult result = InvoiceValidator.Validate(descriptor, version);
+
+            Assert.AreEqual(matchingTotal, result.IsValid, string.Join(Environment.NewLine, result.Messages));
+            if (!matchingTotal)
+            {
+                Assert.Contains(message => message.StartsWith("BR-CO-10:", StringComparison.Ordinal), result.Messages);
+            }
+        }
+
+
+        [TestMethod]
+        [DataRow(LineStatusReasonCodes.DETAIL)]
+        [DataRow(LineStatusReasonCodes.INFORMATION)]
+        public void DetailAndInformationSubLinesDoNotIncreaseTheInvoiceTotal(LineStatusReasonCodes reason)
+        {
+            InvoiceDescriptor descriptor = CreateBalancedInvoice();
+            TradeLineItem parent = descriptor.TradeLineItems[0].SetLineStatus(LineStatusCodes.New, LineStatusReasonCodes.DETAIL);
+            descriptor.AddTradeLineItem("Sub-line", 200m, QuantityCodes.H87, billedQuantity: 1m, lineTotalAmount: 200m,
+                    taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m)
+                .SetParentLineId(parent.AssociatedDocument.LineID)
+                .SetLineStatus(LineStatusCodes.New, reason);
+
+            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+
+            Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Messages));
+        }
+
+
+        [TestMethod]
         public void PriceBaseQuantityIsApplied()
         {
             InvoiceDescriptor descriptor = CreateInvoiceWithPriceBaseQuantity(10m);
+            descriptor.TradeLineItems[0].LineTotalAmount = null;
 
             ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
 

@@ -91,8 +91,14 @@ namespace FacturX
                 return String.Empty;
             }
 
-            return Math.Round(value.Value, numDecimals, MidpointRounding.AwayFromZero).ToString($"F{numDecimals}", CultureInfo.InvariantCulture);
+            return RoundAmount(value.Value, numDecimals).ToString($"F{numDecimals}", CultureInfo.InvariantCulture);
         } // !_formatDecimal()
+
+
+        internal static decimal RoundAmount(decimal value, int numDecimals = 2)
+        {
+            return Math.Round(value, numDecimals, MidpointRounding.AwayFromZero);
+        }
 
 
         /// <summary>
