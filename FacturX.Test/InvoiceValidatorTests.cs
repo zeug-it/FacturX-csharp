@@ -504,5 +504,38 @@ namespace FacturX.Test
             Assert.AreEqual("Global identifier scheme Sirene is not supported for recipients (ShipTo) in ZUGFeRD 1.0",
                 result.Messages.Single(message => message.StartsWith("Global identifier scheme", StringComparison.Ordinal)));
         }
+
+        [TestMethod]
+        public void DocumentAllowanceWithoutTaxDoesNotThrow()
+        {
+            InvoiceDescriptor descriptor = CreateBalancedInvoice();
+            descriptor.AddTradeAllowance(null, CurrencyCodes.EUR, 5m, "No tax", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
+            descriptor.GetTradeAllowances()[0].Tax = null;
+
+            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+
+            Assert.Contains("==> subtracted 5.00 from %", result.Messages);
+        }
+
+
+        [TestMethod]
+        public void MessagesAreCultureInvariantAndUseInvoiceCurrency()
+        {
+            InvoiceDescriptor descriptor = CreateBalancedInvoice();
+            descriptor.Currency = CurrencyCodes.USD;
+            System.Globalization.CultureInfo previous = System.Globalization.CultureInfo.CurrentCulture;
+            ValidationResult result;
+            try
+            {
+                System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
+                result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentCulture = previous;
+            }
+
+            Assert.Contains("Recalculated grand total = 238.0000 USD(tax basis total + tax total)", result.Messages);
+        }
     }
 }
