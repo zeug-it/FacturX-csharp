@@ -946,5 +946,39 @@ namespace FacturX.Test
             Assert.AreEqual(Profile.Extended, loadedInvoice.Profile);
             Assert.IsNull(loadedInvoice.ApplicableTradeDeliveryTermsCode);
         } // !TestSellerOrderReferencedDocument()
+
+
+        [TestMethod]
+        public void TestReaderReadsCiiD16BElementsOf20Extended()
+        {
+            InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
+            desc.SetDeliveryNoteReferenceDocument("DN-1", new DateTime(2024, 1, 15));
+            desc.Payer = new Party { Name = "Payer AG" };
+            desc.ShipTo = new Party { Name = "Ship-to GmbH", Country = CountryCodes.DE };
+            desc.ShipToContact = new Contact { OrgUnit = "Wareneingang" };
+            TradeLineItem line = desc.TradeLineItems[0];
+            line.AddSpecifiedTradeAllowance(CurrencyCodes.EUR, 10m, 1m, "Line allowance");
+            line.AddReceivableSpecifiedTradeAccountingAccount("L-ACC");
+            line.OriginTradeCountry = CountryCodes.FR;
+
+            // same CII D16B body, but identified as ZUGFeRD 2.0 Extended, so the 2.0 reader parses it
+            using MemoryStream output = new();
+            desc.Save(output, FacturXVersion.Version23, Profile.Extended);
+            string xml = Encoding.UTF8.GetString(output.ToArray())
+                .Replace("urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended", "urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended");
+
+            using MemoryStream input = new(Encoding.UTF8.GetBytes(xml));
+            InvoiceDescriptor loaded = InvoiceDescriptor.Load(input);
+            TradeLineItem loadedLine = loaded.TradeLineItems[0];
+
+            Assert.AreEqual("DN-1", loaded.DeliveryNoteReferencedDocument?.ID);
+            Assert.AreEqual(new DateTime(2024, 1, 15), loaded.DeliveryNoteReferencedDocument?.IssueDateTime);
+            Assert.AreEqual("DE123456789", loaded.SellerElectronicAddress?.Address);
+            Assert.AreEqual("Payer AG", loaded.Payer?.Name);
+            Assert.AreEqual("Wareneingang", loaded.ShipToContact?.OrgUnit);
+            Assert.HasCount(1, loadedLine.GetSpecifiedTradeAllowances());
+            Assert.AreEqual("L-ACC", loadedLine.ReceivableSpecifiedTradeAccountingAccounts.Single().TradeAccountID);
+            Assert.AreEqual(CountryCodes.FR, loadedLine.OriginTradeCountry);
+        } // !TestReaderReadsCiiD16BElementsOf20Extended()
     }
 }

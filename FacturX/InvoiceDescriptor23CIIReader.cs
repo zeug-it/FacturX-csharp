@@ -92,19 +92,7 @@ namespace FacturX
             retval.ReferenceOrderNo = XmlUtils.NodeAsString(doc, "//ram:ApplicableHeaderTradeAgreement/ram:BuyerReference", nsmgr);
 
             retval.Seller = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty", nsmgr);
-
-            if (doc.SelectSingleNode("//ram:SellerTradeParty/ram:URIUniversalCommunication", nsmgr) != null)
-            {
-                string id = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:SellerTradeParty/ram:URIUniversalCommunication/ram:URIID", nsmgr);
-                string schemeID = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:SellerTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID", nsmgr);
-
-                var eas = EnumExtensions.StringToNullableEnum<ElectronicAddressSchemeIdentifiers>(schemeID);
-
-                if (eas.HasValue)
-                {
-                    retval.SetSellerElectronicAddress(id, eas.Value);
-                }
-            }
+            retval.SellerElectronicAddress = _ReadElectronicAddress(doc, "//ram:SellerTradeParty", nsmgr);
 
             foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:SpecifiedTaxRegistration", nsmgr))
             {
@@ -127,19 +115,7 @@ namespace FacturX
             }
 
             retval.Buyer = _nodeAsParty(doc.DocumentElement, "//ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty", nsmgr);
-
-            if (doc.SelectSingleNode("//ram:BuyerTradeParty/ram:URIUniversalCommunication", nsmgr) != null)
-            {
-                string id = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:BuyerTradeParty/ram:URIUniversalCommunication/ram:URIID", nsmgr);
-                string schemeID = XmlUtils.NodeAsString(doc.DocumentElement, "//ram:BuyerTradeParty/ram:URIUniversalCommunication/ram:URIID/@schemeID", nsmgr);
-
-                var eas = EnumExtensions.StringToNullableEnum<ElectronicAddressSchemeIdentifiers>(schemeID);
-
-                if (eas.HasValue)
-                {
-                    retval.SetBuyerElectronicAddress(id, eas.Value);
-                }
-            }
+            retval.BuyerElectronicAddress = _ReadElectronicAddress(doc, "//ram:BuyerTradeParty", nsmgr);
 
             foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:SpecifiedTaxRegistration", nsmgr))
             {
@@ -688,35 +664,7 @@ namespace FacturX
             // read SpecifiedLineTradeSettlement
             if (tradeLineItem.SelectSingleNode(".//ram:SpecifiedLineTradeSettlement", nsmgr) != null)
             {
-                foreach (XmlNode specifiedTradeAllowanceChargeNode in tradeLineItem.SelectNodes(".//ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeAllowanceCharge", nsmgr))
-                {
-                    bool chargeIndicator = XmlUtils.NodeAsBool(specifiedTradeAllowanceChargeNode, "./ram:ChargeIndicator/udt:Indicator", nsmgr);
-                    decimal? basisAmount = XmlUtils.NodeAsDecimal(specifiedTradeAllowanceChargeNode, "./ram:BasisAmount", nsmgr, null);
-                    string basisAmountCurrency = XmlUtils.NodeAsString(specifiedTradeAllowanceChargeNode, "./ram:BasisAmount/@currencyID", nsmgr);
-                    decimal actualAmount = XmlUtils.NodeAsDecimal(specifiedTradeAllowanceChargeNode, "./ram:ActualAmount", nsmgr, 0).Value;
-                    string reason = XmlUtils.NodeAsString(specifiedTradeAllowanceChargeNode, "./ram:Reason", nsmgr);
-                    decimal? chargePercentage = XmlUtils.NodeAsDecimal(specifiedTradeAllowanceChargeNode, "./ram:CalculationPercent", nsmgr, null);
-                    string reasonCode = XmlUtils.NodeAsString(specifiedTradeAllowanceChargeNode, "./ram:ReasonCode", nsmgr);
-
-                    if (chargeIndicator) // charge
-                    {
-                        item.AddSpecifiedTradeCharge(EnumExtensions.StringToEnum<CurrencyCodes>(basisAmountCurrency),
-                                                     basisAmount,
-                                                     actualAmount,
-                                                     chargePercentage,
-                                                     reason,
-                                                     EnumExtensions.StringToEnum<ChargeReasonCodes>(reasonCode));
-                    }
-                    else // allowance
-                    {
-                        item.AddSpecifiedTradeAllowance(EnumExtensions.StringToEnum<CurrencyCodes>(basisAmountCurrency),
-                                                        basisAmount,
-                                                        actualAmount,
-                                                        chargePercentage,
-                                                        reason,
-                                                        EnumExtensions.StringToEnum<AllowanceReasonCodes>(reasonCode));
-                    }
-                }
+                _ReadSpecifiedLineAllowanceCharges(item, tradeLineItem, nsmgr);
 
                 XmlNode specifiedTradeSettlementLineMonetarySummationNode = tradeLineItem.SelectSingleNode(".//ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeSettlementLineMonetarySummation", nsmgr);
                 if (specifiedTradeSettlementLineMonetarySummationNode != null)
@@ -870,30 +818,6 @@ namespace FacturX
                 ID = new GlobalID(EnumExtensions.StringToNullableEnum<GlobalIDSchemeIdentifiers>(XmlUtils.NodeAsString(node, "ram:ID/@schemeID", nsmgr)),
                                         XmlUtils.NodeAsString(node, "ram:ID", nsmgr)),
                 TradingBusinessName = XmlUtils.NodeAsString(node, "ram:TradingBusinessName", nsmgr),
-            };
-            return retval;
-        }
-
-        private static Contact _nodeAsContact(XmlNode baseNode, string xpath, XmlNamespaceManager nsmgr = null)
-        {
-            if (baseNode == null)
-            {
-                return null;
-            }
-
-            XmlNode node = baseNode.SelectSingleNode(xpath, nsmgr);
-            if (node == null)
-            {
-                return null;
-            }
-
-            Contact retval = new Contact()
-            {
-                Name = XmlUtils.NodeAsString(node, "./ram:PersonName", nsmgr),
-                OrgUnit = XmlUtils.NodeAsString(node, "./ram:DepartmentName", nsmgr),
-                PhoneNo = XmlUtils.NodeAsString(node, "./ram:TelephoneUniversalCommunication/ram:CompleteNumber", nsmgr),
-                FaxNo = XmlUtils.NodeAsString(node, "./ram:FaxUniversalCommunication/ram:CompleteNumber", nsmgr),
-                EmailAddress = XmlUtils.NodeAsString(node, "./ram:EmailURIUniversalCommunication/ram:URIID", nsmgr)
             };
             return retval;
         }
