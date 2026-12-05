@@ -17,6 +17,7 @@
  * under the License.
  */
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -61,9 +62,11 @@ namespace FacturX
                 return retval;
             }
 
+            string currency = descriptor.Currency.EnumToString();
+
             // line item summation
             retval.Messages.Add("Validating invoice monetary summation");
-            retval.Messages.Add(String.Format("Starting recalculating line total from {0} items...", descriptor.GetTradeLineItems().Count));
+            retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "Starting recalculating line total from {0} items...", descriptor.GetTradeLineItems().Count));
             int lineCounter = 0;
 
             decimal lineTotal = 0m;
@@ -81,7 +84,7 @@ namespace FacturX
                 decimal priceBaseQuantity = item.NetQuantity.GetValueOrDefault(1m);
                 if (priceBaseQuantity <= 0m)
                 {
-                    retval.Messages.Add(String.Format("BT-149: Price base quantity for line item [{0}] must be greater than 0", item.Name));
+                    retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "BT-149: Price base quantity for line item [{0}] must be greater than 0", item.Name));
                     retval.IsValid = false;
                     priceBaseQuantity = 1m;
                 }
@@ -102,17 +105,7 @@ namespace FacturX
                 total = IInvoiceDescriptorWriter.RoundAmount(total);
                 lineTotal += total;
 
-                /*
-                retval.Add(String.Format("==> {0}:", ++lineCounter));
-                retval.Add(String.Format("Recalculating item: [{0}]", item.Name));
-                retval.Add(String.Format("Line total formula: {0:0.0000} EUR (net price) x {1:0.0000} (quantity)", item.NetUnitPrice, item.BilledQuantity));
-
-                retval.Add(String.Format("Recalculated item line total = {0:0.0000} EUR", total));
-                retval.Add(String.Format("Recalculated item tax = {0:0.00} %", item.TaxPercent));
-                retval.Add(String.Format("Current monetarySummation.lineTotal = {0:0.0000} EUR(the sum of all line totals)", lineTotal));
-                */
-
-                retval.Messages.Add(String.Format("{0};{1};{2}", ++lineCounter, item.Name, total));
+                retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "{0};{1};{2}", ++lineCounter, item.Name, total));
             }
 
             retval.Messages.Add("==> DONE!");
@@ -122,7 +115,7 @@ namespace FacturX
             decimal chargeTotal = 0.0m;
             foreach (TradeCharge charge in descriptor.GetTradeCharges())
             {
-                retval.Messages.Add(String.Format("==> added {0:0.00} to {1:0.00}%", charge.ActualAmount, charge.Tax.Percent));
+                retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "==> added {0:0.00} to {1:0.00}%", charge.ActualAmount, charge.Tax?.Percent));
 
                 chargeTotal += charge.ActualAmount;
             }
@@ -130,7 +123,7 @@ namespace FacturX
             decimal allowanceTotal = 0.0m;
             foreach (TradeAllowance allowance in descriptor.GetTradeAllowances())
             {
-                retval.Messages.Add(String.Format("==> subtracted {0:0.00} from {1:0.00}%", allowance.ActualAmount, allowance.Tax.Percent));
+                retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "==> subtracted {0:0.00} from {1:0.00}%", allowance.ActualAmount, allowance.Tax?.Percent));
 
                 allowanceTotal += allowance.ActualAmount;
             }
@@ -139,7 +132,7 @@ namespace FacturX
             // TODO
 
             // TODO ausgeben: Recalculating tax basis for tax percentages: [Key{percentage=7.00, code=[VAT] Value added tax, category=[S] Standard rate}, Key{percentage=19.00, code=[VAT] Value added tax, category=[S] Standard rate}]
-            retval.Messages.Add(String.Format("Recalculated tax basis = {0:0.0000}", lineTotal - allowanceTotal + chargeTotal));
+            retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "Recalculated tax basis = {0:0.0000}", lineTotal - allowanceTotal + chargeTotal));
             retval.Messages.Add("Calculating tax total...");
 
             decimal taxTotal = 0.0m;
@@ -160,12 +153,12 @@ namespace FacturX
                 decimal expectedTaxAmount = Math.Round(tax.BasisAmount * tax.Percent / 100m, 2, MidpointRounding.AwayFromZero);
                 // BR-CO-14 derives BT-110 from declared BT-117 values, including tolerated BR-CO-17 deviations.
                 taxTotal += tax.TaxAmount;
-                retval.Messages.Add(String.Format("===> {0:0.0000} x {1:0.00}% = {2:0.00}", tax.BasisAmount, tax.Percent, expectedTaxAmount));
+                retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "===> {0:0.0000} x {1:0.00}% = {2:0.00}", tax.BasisAmount, tax.Percent, expectedTaxAmount));
 
                 // BR-DEC-20 limits BT-117 to two decimal places.
                 if (tax.TaxAmount != Math.Round(tax.TaxAmount, 2, MidpointRounding.AwayFromZero))
                 {
-                    retval.Messages.Add(String.Format(
+                    retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, 
                         "BR-DEC-20: Declared tax amount [{0:0.0000}] has more than two decimal places",
                         tax.TaxAmount));
                     retval.IsValid = false;
@@ -177,14 +170,14 @@ namespace FacturX
                 decimal taxDeviation = tax.TaxAmount - expectedTaxAmount;
                 if (Math.Abs(taxDeviation) > 1m)
                 {
-                    retval.Messages.Add(String.Format(
+                    retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, 
                         "BR-CO-17: Berechneter Steuerbetrag ist[{0:0.0000}] aber vorhandener Steuerbetrag ist[{1:0.0000}] bei Bemessungsgrundlage[{2:0.0000}] und Steuersatz[{3:0.0000}]",
                         expectedTaxAmount, tax.TaxAmount, tax.BasisAmount, tax.Percent));
                     retval.IsValid = false;
                 }
                 else if (taxDeviation != 0m)
                 {
-                    retval.Messages.Add(String.Format(
+                    retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, 
                         "Note: Declared tax amount [{0:0.0000}] deviates by [{1:0.0000}] from [{2:0.0000}] but remains within the inclusive BR-CO-17 tolerance of one currency unit",
                         tax.TaxAmount, taxDeviation, expectedTaxAmount));
                 }
@@ -200,10 +193,10 @@ namespace FacturX
             // BR-CO-16: BT-115 equals BT-112 minus BT-113 plus BT-114.
             decimal duePayable = grandTotal - prepaid + rounding;
 
-            retval.Messages.Add(String.Format("Recalculated tax total = {0:0.00}", taxTotal));
-            retval.Messages.Add(String.Format("Recalculated grand total = {0:0.0000} EUR(tax basis total + tax total)", grandTotal));
+            retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "Recalculated tax total = {0:0.00}", taxTotal));
+            retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "Recalculated grand total = {0:0.0000} {1}(tax basis total + tax total)", grandTotal, currency));
             retval.Messages.Add("Recalculating invoice monetary summation DONE!");
-            retval.Messages.Add(String.Format("==> result: MonetarySummation[lineTotal = {0:0.0000} EUR, chargeTotal = {1:0.0000} EUR, allowanceTotal = {2:0.0000} EUR, taxBasisTotal = {3:0.0000} EUR, taxTotal = {4:0.0000} EUR, grandTotal = {5:0.0000} EUR, totalPrepaid = {6:0.0000} EUR, duePayable = {7:0.0000} EUR]",
+            retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "==> result: MonetarySummation[lineTotal = {0:0.0000} {8}, chargeTotal = {1:0.0000} {8}, allowanceTotal = {2:0.0000} {8}, taxBasisTotal = {3:0.0000} {8}, taxTotal = {4:0.0000} {8}, grandTotal = {5:0.0000} {8}, totalPrepaid = {6:0.0000} {8}, duePayable = {7:0.0000} {8}]",
                                      lineTotal,
                                      chargeTotal,
                                      allowanceTotal,
@@ -211,7 +204,8 @@ namespace FacturX
                                      taxTotal,
                                      grandTotal,
                                      prepaid,
-                                     duePayable
+                                     duePayable,
+                                     currency
                                      ));
 
 
@@ -223,16 +217,16 @@ namespace FacturX
 
             if (!descriptor.TaxTotalAmount.HasValue)
             {
-                retval.Messages.Add(String.Format("trade.settlement.monetarySummation.taxTotal Message: Kein TaxTotalAmount vorhanden"));
+                retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "trade.settlement.monetarySummation.taxTotal Message: Kein TaxTotalAmount vorhanden"));
                 retval.IsValid = false;
             }
             else if (Math.Abs(taxTotal - descriptor.TaxTotalAmount.Value) < 0.01m)
             {
-                retval.Messages.Add(String.Format("trade.settlement.monetarySummation.taxTotal Message: Berechneter Wert ist wie vorhanden:[{0:0.0000}]", taxTotal));
+                retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "trade.settlement.monetarySummation.taxTotal Message: Berechneter Wert ist wie vorhanden:[{0:0.0000}]", taxTotal));
             }
             else
             {
-                retval.Messages.Add(String.Format("trade.settlement.monetarySummation.taxTotal Message: Berechneter Wert ist[{0:0.0000}] aber tatsächliche vorhander Wert ist[{1:0.0000}] | Actual value: {1:0.0000})", taxTotal, descriptor.TaxTotalAmount));
+                retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "trade.settlement.monetarySummation.taxTotal Message: Berechneter Wert ist[{0:0.0000}] aber tatsächliche vorhander Wert ist[{1:0.0000}] | Actual value: {1:0.0000})", taxTotal, descriptor.TaxTotalAmount));
                 retval.IsValid = false;
             }
 
@@ -243,26 +237,26 @@ namespace FacturX
             }
             else if (lineTotal == IInvoiceDescriptorWriter.RoundAmount(descriptor.LineTotalAmount.Value))
             {
-                retval.Messages.Add(String.Format("trade.settlement.monetarySummation.lineTotal Message: Berechneter Wert ist wie vorhanden:[{0:0.0000}]", lineTotal));
+                retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "trade.settlement.monetarySummation.lineTotal Message: Berechneter Wert ist wie vorhanden:[{0:0.0000}]", lineTotal));
             }
             else
             {
-                retval.Messages.Add(String.Format("BR-CO-10: trade.settlement.monetarySummation.lineTotal expected [{0:0.00}] but declared [{1:0.0000}]", lineTotal, descriptor.LineTotalAmount));
+                retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "BR-CO-10: trade.settlement.monetarySummation.lineTotal expected [{0:0.00}] but declared [{1:0.0000}]", lineTotal, descriptor.LineTotalAmount));
                 retval.IsValid = false;
             }
 
             if (!descriptor.GrandTotalAmount.HasValue)
             {
-                retval.Messages.Add(String.Format("trade.settlement.monetarySummation.grandTotal Message: Kein GrandTotalAmount vorhanden"));
+                retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "trade.settlement.monetarySummation.grandTotal Message: Kein GrandTotalAmount vorhanden"));
                 retval.IsValid = false;
             }
             else if (Math.Abs(grandTotal - descriptor.GrandTotalAmount.Value) < 0.01m)
             {
-                retval.Messages.Add(String.Format("trade.settlement.monetarySummation.grandTotal Message: Berechneter Wert ist wie vorhanden:[{0:0.0000}]", grandTotal));
+                retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "trade.settlement.monetarySummation.grandTotal Message: Berechneter Wert ist wie vorhanden:[{0:0.0000}]", grandTotal));
             }
             else
             {
-                retval.Messages.Add(String.Format("trade.settlement.monetarySummation.grandTotal Message: Berechneter Wert ist[{0:0.0000}] aber tatsächliche vorhander Wert ist[{1:0.0000}] | Actual value: {1:0.0000})", grandTotal, descriptor.GrandTotalAmount));
+                retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "trade.settlement.monetarySummation.grandTotal Message: Berechneter Wert ist[{0:0.0000}] aber tatsächliche vorhander Wert ist[{1:0.0000}] | Actual value: {1:0.0000})", grandTotal, descriptor.GrandTotalAmount));
                 retval.IsValid = false;
             }
 
@@ -276,11 +270,11 @@ namespace FacturX
                 decimal expectedDuePayable = descriptor.GrandTotalAmount.Value - prepaid + rounding;
                 if (Math.Abs(expectedDuePayable - descriptor.DuePayableAmount.Value) < 0.01m)
                 {
-                    retval.Messages.Add(String.Format("trade.settlement.monetarySummation.duePayable Message: Berechneter Wert ist wie vorhanden:[{0:0.0000}]", expectedDuePayable));
+                    retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "trade.settlement.monetarySummation.duePayable Message: Berechneter Wert ist wie vorhanden:[{0:0.0000}]", expectedDuePayable));
                 }
                 else
                 {
-                    retval.Messages.Add(String.Format("trade.settlement.monetarySummation.duePayable Message: Berechneter Wert ist[{0:0.0000}] aber tatsächlicher vorhandener Wert ist[{1:0.0000}] | Actual value: {1:0.0000})", expectedDuePayable, descriptor.DuePayableAmount.Value));
+                    retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "trade.settlement.monetarySummation.duePayable Message: Berechneter Wert ist[{0:0.0000}] aber tatsächlicher vorhandener Wert ist[{1:0.0000}] | Actual value: {1:0.0000})", expectedDuePayable, descriptor.DuePayableAmount.Value));
                     retval.IsValid = false;
                 }
             }
@@ -293,11 +287,11 @@ namespace FacturX
             }
             else if (Math.Abs(taxBasisTotal - descriptor.TaxBasisAmount.Value) < 0.01m)
             {
-                retval.Messages.Add(String.Format("trade.settlement.monetarySummation.taxBasisTotal Message: Berechneter Wert ist wie vorhanden:[{0:0.0000}]", taxBasisTotal));
+                retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "trade.settlement.monetarySummation.taxBasisTotal Message: Berechneter Wert ist wie vorhanden:[{0:0.0000}]", taxBasisTotal));
             }
             else
             {
-                retval.Messages.Add(String.Format("trade.settlement.monetarySummation.taxBasisTotal Message: Berechneter Wert ist[{0:0.0000}] aber tatsächlicher vorhandener Wert ist[{1:0.0000}] | Actual value: {1:0.0000})", taxBasisTotal, descriptor.TaxBasisAmount.Value));
+                retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "trade.settlement.monetarySummation.taxBasisTotal Message: Berechneter Wert ist[{0:0.0000}] aber tatsächlicher vorhandener Wert ist[{1:0.0000}] | Actual value: {1:0.0000})", taxBasisTotal, descriptor.TaxBasisAmount.Value));
                 retval.IsValid = false;
             }
 
@@ -305,21 +299,21 @@ namespace FacturX
             // Optional declared totals are treated as zero when absent.
             if (Math.Abs(allowanceTotal - declaredAllowanceTotal) < 0.01m)
             {
-                retval.Messages.Add(String.Format("trade.settlement.monetarySummation.allowanceTotal  Message: Berechneter Wert ist wie vorhanden:[{0:0.0000}]", declaredAllowanceTotal));
+                retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "trade.settlement.monetarySummation.allowanceTotal  Message: Berechneter Wert ist wie vorhanden:[{0:0.0000}]", declaredAllowanceTotal));
             }
             else
             {
-                retval.Messages.Add(String.Format("BR-CO-11: trade.settlement.monetarySummation.allowanceTotal Message: Berechneter Wert ist[{0:0.0000}] aber tatsächlich vorhandener Wert ist[{1:0.0000}]", allowanceTotal, declaredAllowanceTotal));
+                retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "BR-CO-11: trade.settlement.monetarySummation.allowanceTotal Message: Berechneter Wert ist[{0:0.0000}] aber tatsächlich vorhandener Wert ist[{1:0.0000}]", allowanceTotal, declaredAllowanceTotal));
                 retval.IsValid = false;
             }
 
             if (Math.Abs(chargeTotal - declaredChargeTotal) < 0.01m)
             {
-                retval.Messages.Add(String.Format("trade.settlement.monetarySummation.chargeTotal  Message: Berechneter Wert ist wie vorhanden:[{0:0.0000}]", declaredChargeTotal));
+                retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "trade.settlement.monetarySummation.chargeTotal  Message: Berechneter Wert ist wie vorhanden:[{0:0.0000}]", declaredChargeTotal));
             }
             else
             {
-                retval.Messages.Add(String.Format("BR-CO-12: trade.settlement.monetarySummation.chargeTotal Message: Berechneter Wert ist[{0:0.0000}] aber tatsächlich vorhandener Wert ist[{1:0.0000}]", chargeTotal, declaredChargeTotal));
+                retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "BR-CO-12: trade.settlement.monetarySummation.chargeTotal Message: Berechneter Wert ist[{0:0.0000}] aber tatsächlich vorhandener Wert ist[{1:0.0000}]", chargeTotal, declaredChargeTotal));
                 retval.IsValid = false;
             }
 
@@ -329,11 +323,11 @@ namespace FacturX
                 decimal expectedTaxBasis = descriptor.LineTotalAmount.Value - declaredAllowanceTotal + declaredChargeTotal;
                 if (Math.Abs(expectedTaxBasis - descriptor.TaxBasisAmount.Value) < 0.01m)
                 {
-                    retval.Messages.Add(String.Format("BR-CO-13: Tax basis from BT-106 - BT-107 + BT-108 matches [{0:0.0000}]", expectedTaxBasis));
+                    retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "BR-CO-13: Tax basis from BT-106 - BT-107 + BT-108 matches [{0:0.0000}]", expectedTaxBasis));
                 }
                 else
                 {
-                    retval.Messages.Add(String.Format("BR-CO-13: Tax basis from BT-106 - BT-107 + BT-108 is [{0:0.0000}] but declared BT-109 is [{1:0.0000}]", expectedTaxBasis, descriptor.TaxBasisAmount.Value));
+                    retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "BR-CO-13: Tax basis from BT-106 - BT-107 + BT-108 is [{0:0.0000}] but declared BT-109 is [{1:0.0000}]", expectedTaxBasis, descriptor.TaxBasisAmount.Value));
                     retval.IsValid = false;
                 }
             }
