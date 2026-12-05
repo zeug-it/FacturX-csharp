@@ -47,5 +47,28 @@ namespace FacturX
 
             return defaultValue;
         } // !ReadFormattedIssueDateTime()
+
+
+        /// <summary>
+        /// Decodes a udt:BinaryObjectType value. Returns null for empty or invalid Base64,
+        /// so that one broken attachment does not make the whole invoice unreadable;
+        /// InvoiceValidator reports such attachments.
+        /// </summary>
+        internal static byte[] ReadBinaryObject(string base64)
+        {
+            if (String.IsNullOrWhiteSpace(base64))
+            {
+                return null;
+            }
+
+            try
+            {
+                return Convert.FromBase64String(base64);
+            }
+            catch (FormatException)
+            {
+                return null;
+            }
+        } // !ReadBinaryObject()
     }
 }

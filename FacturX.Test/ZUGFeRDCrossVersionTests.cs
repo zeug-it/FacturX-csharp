@@ -2014,6 +2014,35 @@ namespace FacturX.Test
         } // !TestDiscountAndPenaltyInOnePaymentTermsNodeAreBothRead()
 
 
+        /// <summary>
+        /// Invalid Base64 in one attachment must not make the whole invoice unreadable (issue 36).
+        /// </summary>
+        [TestMethod]
+        [DataRow(FacturXVersion.Version20, Profile.Extended, FacturXFormats.CII)]
+        [DataRow(FacturXVersion.Version23, Profile.Extended, FacturXFormats.CII)]
+        [DataRow(FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL)]
+        public void TestInvalidBase64AttachmentIsDroppedAndReported(FacturXVersion version, Profile profile, FacturXFormats format)
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.AdditionalReferencedDocuments.Clear();
+            desc.AddAdditionalReferencedDocument("ATT-1", AdditionalReferencedDocumentTypeCode.ReferenceDocument,
+                attachmentBinaryObject: new byte[] { 1, 2, 3 }, filename: "a.pdf");
+
+            string xml = _saveToString(desc, version, profile, format);
+            StringAssert.Contains(xml, ">AQID<");
+
+            using MemoryStream stream = new(Encoding.UTF8.GetBytes(xml.Replace(">AQID<", ">not*base64<")));
+            InvoiceDescriptor loaded = InvoiceDescriptor.Load(stream);
+
+            AdditionalReferencedDocument attachment = loaded.AdditionalReferencedDocuments.Single(d => d.ID == "ATT-1");
+            Assert.IsNull(attachment.AttachmentBinaryObject);
+            Assert.AreEqual("a.pdf", attachment.Filename);
+            ValidationResult result = InvoiceValidator.Validate(loaded, version);
+            Assert.IsFalse(result.IsValid);
+            Assert.IsTrue(result.Messages.Any(m => m.Contains("a.pdf") && m.Contains("ATT-1")), String.Join(Environment.NewLine, result.Messages));
+        } // !TestInvalidBase64AttachmentIsDroppedAndReported()
+
+
         private static string _saveToString(InvoiceDescriptor desc, FacturXVersion version, Profile profile, FacturXFormats format = FacturXFormats.CII)
         {
             using MemoryStream stream = new();

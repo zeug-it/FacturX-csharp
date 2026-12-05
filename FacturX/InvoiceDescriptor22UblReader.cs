@@ -994,7 +994,7 @@ namespace FacturX
             if (binaryObjectNode != null)
             {
                 document.Filename = binaryObjectNode.Attributes["filename"]?.InnerText;
-                document.AttachmentBinaryObject = Convert.FromBase64String(binaryObjectNode.InnerText);
+                document.AttachmentBinaryObject = DataTypeReader.ReadBinaryObject(binaryObjectNode.InnerText);
             }
 
             return document;
