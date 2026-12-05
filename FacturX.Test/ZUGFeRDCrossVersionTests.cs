@@ -1847,6 +1847,73 @@ namespace FacturX.Test
         } // !BT27Bt44PuzzlingInUBLandCII()
 
 
+        [TestMethod]
+        [DataRow(FacturXVersion.Version1)]
+        [DataRow(FacturXVersion.Version20)]
+        [DataRow(FacturXVersion.Version23)]
+        public void TestPaymentTermsDueDaysRoundTrip(FacturXVersion version)
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.PaymentTerms.Clear();
+            desc.AddTradePaymentTerms("2 % Skonto", paymentTermsType: PaymentTermsType.Skonto, dueDays: 14, percentage: 2m);
+
+            using MemoryStream stream = new(Encoding.UTF8.GetBytes(_saveToString(desc, version, Profile.Extended)));
+            InvoiceDescriptor loaded = InvoiceDescriptor.Load(stream);
+
+            Assert.HasCount(1, loaded.PaymentTerms);
+            Assert.AreEqual(14, loaded.PaymentTerms[0].DueDays);
+            Assert.AreEqual(2m, loaded.PaymentTerms[0].Percentage);
+        } // !TestPaymentTermsDueDaysRoundTrip()
+
+
+        [TestMethod]
+        public void TestPlainPaymentTermsNextToSkontoTermsAreKept()
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.PaymentTerms.Clear();
+            desc.AddTradePaymentTerms("#SKONTO#TAGE=14#PROZENT=2.00#");
+            desc.AddTradePaymentTerms("Zahlbar ohne Abzug bis 15.02.2024", new DateTime(2024, 2, 15));
+
+            using MemoryStream stream = new(Encoding.UTF8.GetBytes(_saveToString(desc, FacturXVersion.Version23, Profile.Extended)));
+            InvoiceDescriptor loaded = InvoiceDescriptor.Load(stream);
+
+            Assert.HasCount(2, loaded.PaymentTerms);
+            Assert.AreEqual(PaymentTermsType.Skonto, loaded.PaymentTerms[0].PaymentTermsType);
+            Assert.AreEqual(2m, loaded.PaymentTerms[0].Percentage);
+            Assert.AreEqual("Zahlbar ohne Abzug bis 15.02.2024", loaded.PaymentTerms[1].Description);
+            Assert.AreEqual(new DateTime(2024, 2, 15), loaded.PaymentTerms[1].DueDate);
+        } // !TestPlainPaymentTermsNextToSkontoTermsAreKept()
+
+
+        [TestMethod]
+        public void TestDiscountAndPenaltyInOnePaymentTermsNodeAreBothRead()
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.PaymentTerms.Clear();
+            desc.AddTradePaymentTerms("Skonto und Verzug", paymentTermsType: PaymentTermsType.Skonto, percentage: 2m);
+
+            XmlDocument xml = new();
+            xml.LoadXml(_saveToString(desc, FacturXVersion.Version23, Profile.Extended));
+            XmlNamespaceManager nsmgr = new(xml.NameTable);
+            nsmgr.AddNamespace("ram", "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100");
+            XmlNode discount = xml.SelectSingleNode("//ram:ApplicableTradePaymentDiscountTerms", nsmgr)!;
+            XmlElement penalty = xml.CreateElement("ram", "ApplicableTradePaymentPenaltyTerms", nsmgr.LookupNamespace("ram"));
+            XmlElement percent = xml.CreateElement("ram", "CalculationPercent", nsmgr.LookupNamespace("ram"));
+            percent.InnerText = "5";
+            penalty.AppendChild(percent);
+            discount.ParentNode!.InsertAfter(penalty, discount);
+
+            using MemoryStream stream = new(Encoding.UTF8.GetBytes(xml.OuterXml));
+            InvoiceDescriptor loaded = InvoiceDescriptor.Load(stream);
+
+            Assert.HasCount(2, loaded.PaymentTerms);
+            Assert.AreEqual(PaymentTermsType.Skonto, loaded.PaymentTerms[0].PaymentTermsType);
+            Assert.AreEqual(2m, loaded.PaymentTerms[0].Percentage);
+            Assert.AreEqual(PaymentTermsType.Verzug, loaded.PaymentTerms[1].PaymentTermsType);
+            Assert.AreEqual(5m, loaded.PaymentTerms[1].Percentage);
+        } // !TestDiscountAndPenaltyInOnePaymentTermsNodeAreBothRead()
+
+
         private static string _saveToString(InvoiceDescriptor desc, FacturXVersion version, Profile profile, FacturXFormats format = FacturXFormats.CII)
         {
             using MemoryStream stream = new();

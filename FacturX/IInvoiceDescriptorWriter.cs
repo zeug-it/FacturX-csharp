@@ -134,5 +134,30 @@ namespace FacturX
                 return date.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture);
             }
         } // !_formatDate()
+
+
+        /// <summary>
+        /// Writes BasisDateTime and BasisPeriodMeasure of CII discount or penalty terms (first two elements of the sequence).
+        /// </summary>
+        protected void _writePaymentTermsBasis(ProfileAwareXmlTextWriter writer, PaymentTerms paymentTerms)
+        {
+            if (paymentTerms.MaturityDate.HasValue)
+            {
+                writer.WriteStartElement("ram", "BasisDateTime");
+                writer.WriteStartElement("udt", "DateTimeString");
+                writer.WriteAttributeString("format", "102");
+                writer.WriteValue(_formatDate(paymentTerms.MaturityDate.Value));
+                writer.WriteEndElement(); // !udt:DateTimeString
+                writer.WriteEndElement(); // !ram:BasisDateTime
+            }
+
+            if (paymentTerms.DueDays.HasValue)
+            {
+                writer.WriteStartElement("ram", "BasisPeriodMeasure");
+                writer.WriteAttributeString("unitCode", "DAY");
+                writer.WriteValue(paymentTerms.DueDays.Value.ToString(CultureInfo.InvariantCulture));
+                writer.WriteEndElement(); // !ram:BasisPeriodMeasure
+            }
+        } // !_writePaymentTermsBasis()
     }
 }

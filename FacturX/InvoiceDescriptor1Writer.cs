@@ -403,6 +403,7 @@ namespace FacturX
                             if (paymentTerms.PaymentTermsType == PaymentTermsType.Skonto)
                             {
                                 _Writer.WriteStartElement("ram", "ApplicableTradePaymentDiscountTerms");
+                                _writePaymentTermsBasis(_Writer, paymentTerms);
                                 _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount);
                                 _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatDecimal(paymentTerms.Percentage));
                                 _writeOptionalAmount(_Writer, "ram", "ActualDiscountAmount", paymentTerms.ActualAmount);
@@ -411,6 +412,7 @@ namespace FacturX
                             if (paymentTerms.PaymentTermsType == PaymentTermsType.Verzug)
                             {
                                 _Writer.WriteStartElement("ram", "ApplicableTradePaymentPenaltyTerms");
+                                _writePaymentTermsBasis(_Writer, paymentTerms);
                                 _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount);
                                 _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatDecimal(paymentTerms.Percentage));
                                 _writeOptionalAmount(_Writer, "ram", "ActualPenaltyAmount", paymentTerms.ActualAmount);
