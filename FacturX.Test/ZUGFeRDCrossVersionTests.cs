@@ -2020,5 +2020,60 @@ namespace FacturX.Test
             desc.Save(stream, version, profile, format);
             return Encoding.UTF8.GetString(stream.ToArray());
         } // !_saveToString()
+
+
+        /// <summary>
+        /// Pretty-printed guideline IDs and the XRechnung extension URN are detected and mapped (issue #47).
+        /// </summary>
+        [TestMethod]
+        [DataRow(Profile.Comfort, ">urn:cen.eu:en16931:2017<", ">\n      urn:cen.eu:en16931:2017\n    <", Profile.Comfort)]
+        [DataRow(Profile.Comfort, ">urn:cen.eu:en16931:2017<", ">\turn:cen.eu:en16931:2017<", Profile.Comfort)]
+        [DataRow(Profile.Comfort, ">urn:cen.eu:en16931:2017<", "> urn:cen.eu:en16931:2017 <", Profile.Comfort)]
+        [DataRow(Profile.XRechnung, "xrechnung_3.0<", "xrechnung_3.0#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0<", Profile.XRechnung)]
+        public void TestGuidelineIdDetectionIgnoresWhitespace(Profile savedProfile, string find, string replace, Profile expected)
+        {
+            string xml = _saveToString(this._InvoiceProvider.CreateInvoice(), FacturXVersion.Version23, savedProfile).Replace(find, replace);
+            Assert.IsTrue(xml.Contains(replace));
+
+            using MemoryStream ms = new(Encoding.UTF8.GetBytes(xml));
+            Assert.AreEqual(expected, InvoiceDescriptor.Load(ms).Profile);
+        } // !TestGuidelineIdDetectionIgnoresWhitespace()
+
+
+        /// <summary>
+        /// Disposed streams raise the documented exception; non-seekable input is read exactly once (issue #47).
+        /// </summary>
+        [TestMethod]
+        public void TestLoadStreamContract()
+        {
+            byte[] data = Encoding.UTF8.GetBytes(_saveToString(this._InvoiceProvider.CreateInvoice(), FacturXVersion.Version23, Profile.Comfort));
+
+            MemoryStream disposed = new(data);
+            disposed.Dispose();
+            Assert.ThrowsExactly<IllegalStreamException>(() => InvoiceDescriptor.Load(disposed));
+
+            using CountingNonSeekableStream input = new(data);
+            Assert.AreEqual(Profile.Comfort, InvoiceDescriptor.Load(input).Profile);
+            Assert.AreEqual(data.Length, input.BytesRead);
+
+            byte[] ubl = Encoding.UTF8.GetBytes(_saveToString(this._InvoiceProvider.CreateInvoice(), FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL));
+            Assert.AreEqual(FacturXFormats.CII, InvoiceDescriptor.GetFormat(new MemoryStream(data)));
+            Assert.AreEqual(FacturXFormats.UBL, InvoiceDescriptor.GetFormat(new MemoryStream(ubl)));
+        } // !TestLoadStreamContract()
+
+
+        private sealed class CountingNonSeekableStream(byte[] data) : MemoryStream(data)
+        {
+            public long BytesRead { get; private set; }
+
+            public override bool CanSeek => false;
+
+            public override int Read(byte[] buffer, int offset, int count)
+            {
+                int read = base.Read(buffer, offset, count);
+                BytesRead += read;
+                return read;
+            }
+        }
     }
 }

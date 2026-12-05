@@ -213,12 +213,58 @@ namespace FacturX
         /// </summary>
         protected static void _EnsureWithinSizeLimit(Stream stream)
         {
-            // shortcut: only seekable streams are checked; every public entry point already requires seeking (format detection rewinds the stream).
+            // Only seekable streams can be checked up front; the public entry points buffer any input with _BufferInput.
             if (stream.CanSeek && stream.Length > InvoiceDescriptor.MaxXmlSizeInBytes)
             {
-                throw new IllegalStreamException(String.Format("Invoice XML is larger than the maximum of {0} bytes", InvoiceDescriptor.MaxXmlSizeInBytes));
+                throw _TooLarge();
             }
         } // !_EnsureWithinSizeLimit()
+
+
+        /// <summary>
+        /// Reads the whole input once into memory, from position 0 if the stream is seekable (as format detection always did),
+        /// so that detection and parsing do not read the caller's stream again. Works for non-seekable streams.
+        /// The caller's stream is not closed.
+        /// </summary>
+        /// <exception cref="IllegalStreamException">The stream is not readable (e.g. disposed) or larger than <see cref="InvoiceDescriptor.MaxXmlSizeInBytes"/>.</exception>
+        internal static MemoryStream _BufferInput(Stream stream)
+        {
+            if (stream == null)
+            {
+                throw new ArgumentNullException(nameof(stream));
+            }
+            if (!stream.CanRead)
+            {
+                throw new IllegalStreamException("Cannot read from stream");
+            }
+
+            _EnsureWithinSizeLimit(stream);
+            if (stream.CanSeek)
+            {
+                stream.Position = 0;
+            }
+
+            MemoryStream buffer = new MemoryStream();
+            byte[] chunk = new byte[81920];
+            int read;
+            while ((read = stream.Read(chunk, 0, chunk.Length)) > 0)
+            {
+                buffer.Write(chunk, 0, read);
+                if (buffer.Length > InvoiceDescriptor.MaxXmlSizeInBytes)
+                {
+                    throw _TooLarge();
+                }
+            }
+
+            buffer.Position = 0;
+            return buffer;
+        } // !_BufferInput()
+
+
+        private static IllegalStreamException _TooLarge()
+        {
+            return new IllegalStreamException(String.Format("Invoice XML is larger than the maximum of {0} bytes", InvoiceDescriptor.MaxXmlSizeInBytes));
+        } // !_TooLarge()
 
 
         protected bool _IsReadableByThisReaderVersion(Stream stream, IList<string> validURIs)
@@ -228,7 +274,8 @@ namespace FacturX
             stream.Position = 0;
             using (StreamReader reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true))
             {
-                string data = reader.ReadToEnd().Replace(" ", String.Empty);
+                // Pretty-printed guideline IDs may contain newlines or tabs; URNs never contain whitespace.
+                string data = new string(reader.ReadToEnd().Where(c => !char.IsWhiteSpace(c)).ToArray());
                 foreach (string validURI in validURIs)
                 {
                     if (data.IndexOf(String.Format(">{0}<", validURI), StringComparison.OrdinalIgnoreCase) >= 0)
