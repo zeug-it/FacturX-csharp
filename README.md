@@ -1,100 +1,118 @@
 # FacturX-CSharp
 
-[![NuGet Version](https://img.shields.io/badge/nuget-v1.0.0-blue?style=flat&logo=nuget)](https://www.nuget.org/packages/FacturX-CSharp)
-![License](https://img.shields.io/badge/license-Apache%202.0-green)
-![Status](https://img.shields.io/badge/status-active-success)
+C# library for reading and writing ZUGFeRD, Factur-X and XRechnung invoice XML. Companion projects extract and embed invoice XML in PDFs, export invoice data to Excel, and render invoices as HTML.
 
-Bibliothèque C# open source pour lire, créer et traiter des factures électroniques au format **ZUGFeRD / FacturX**.
+## Format support
 
----
+| Format | Read | Write |
+| --- | --- | --- |
+| ZUGFeRD 1.0 | Basic, Comfort, Extended | Same profiles via `Version1` |
+| ZUGFeRD 2.0 | Minimum, Basic WL, Basic, EN 16931, Extended | Same profile selections via `Version20`, with known issues in guideline IDs, profile filtering and element mappings |
+| ZUGFeRD 2.1/2.1.1, 2.2, 2.3 and Factur-X 1.0.x | Samples of the five shared profiles read via a common CII reader | `Version23` writes the shared CII form for Minimum, Basic WL, Basic, EN 16931 and Extended. The API has no patch-version selector. |
+| XRechnung CII | Recognizes guideline IDs for 1.2, 2.0–2.3 and 3.0. The 3.0 extension can return `Profile.Unknown`. | `Version23` with `XRechnung1` emits the 1.2 ID. With `XRechnung`, it emits the 3.0 ID on current dates. |
+| UBL | Invoice and CreditNote input, with partial field coverage. Parsed documents report `Profile.XRechnung`. | Use `Version23`, `Profile.XRechnung` and `FacturXFormats.UBL`. Mappings and output have known defects. |
 
-## Français
+For ZUGFeRD 2.x and Factur-X, choose `Profile.Comfort` for EN 16931. Minimum and Basic WL are header-level profiles. The EReporting reader recognizes a dedicated ID, but the writer drops invoice data, including seller and lines.
 
-### Présentation
+Selected ZUGFeRD 2.4 / Factur-X 1.08 samples also load through the shared reader. The library has no dedicated writer for that release.
 
-**FacturX-CSharp** est un fork 100 % open source de la bibliothèque ZUGFeRD-CSharp, maintenu sous licence Apache 2.0.
+A successful read or write can still lose fields or produce invalid output. Check production XML against the target schema and business rules. In particular, the CII writer can omit mandatory delivery markup and the PDF output needs independent PDF/A validation. The [audit backlog](https://github.com/zeug-it/FacturX-csharp/issues/77) tracks known problems.
 
-ZUGFeRD / FacturX est une norme européenne de facturation électronique qui embarque des données XML structurées directement dans un PDF/A. Ce format est notamment requis dans le cadre de la réforme française de la facturation électronique.
+## Installation
 
-### Fonctionnalités
-
-- Lecture et parsing de factures ZUGFeRD / FacturX (profils Minimum, Basic, EN16931, Extended)
-- Création et génération de factures
-- Intégration PDF
-- Export Excel
-- Rendu visuel des factures
-
-### Installation
+Install the XML library from NuGet.
 
 ```bash
-dotnet add package FacturX-CSharp
+dotnet add package FacturX-csharp
 ```
 
-### Contribuer
-
-Les contributions sont les bienvenues : bugfixes, nouvelles fonctionnalités, documentation.  
-Ouvrez une issue ou soumettez une pull request.
-
----
-
-## English
-
-### Overview
-
-**FacturX-CSharp** is a fully open-source fork of the ZUGFeRD-CSharp library, maintained under the Apache 2.0 license.
-
-ZUGFeRD / FacturX is a European e-invoicing standard that embeds structured XML data directly inside a PDF/A file.
-
-### Features
-
-- Read and parse ZUGFeRD / FacturX invoices (Minimum, Basic, EN16931, Extended profiles)
-- Create and generate invoices
-- PDF integration
-- Excel export
-- Invoice rendering
-
-### Installation
+For PDF support, reference the [PDF project](FacturX.PDF/FacturX.PDF.csproj) from a source copy.
 
 ```bash
-dotnet add package FacturX-CSharp
+dotnet add reference /path/to/FacturX-csharp/FacturX.PDF/FacturX.PDF.csproj
 ```
 
-### Contributing
+The PDF project's package ID is `FacturX.PDF-csharp`. Use the source reference because this ID has no published version on nuget.org.
 
-Contributions are welcome: bug fixes, new features, documentation improvements.  
-Open an issue or submit a pull request.
+## Create and save invoice XML
 
----
+Use `Version1` for legacy ZUGFeRD 1.0 or `Version23` for the shared ZUGFeRD 2.3 / Factur-X CII form. File names here identify the XML outputs on disk.
 
-## Deutsch
+```csharp
+using System;
+using FacturX;
 
-### Überblick
+var date = new DateTime(2026, 11, 4);
+var invoice = InvoiceDescriptor.CreateInvoice("INV-001", date, CurrencyCodes.EUR);
+invoice.SetSeller("Example Seller", "10115", "Berlin", "Example Street 1", CountryCodes.DE);
+invoice.SetBuyer("Example Buyer", "10117", "Berlin", "Example Street 2", CountryCodes.DE);
+invoice.AddSellerTaxRegistration("DE123456789", TaxRegistrationSchemeID.VA);
+invoice.ActualDeliveryDate = date;
+invoice.AddTradePaymentTerms("Pay within 30 days", date.AddDays(30));
+invoice.AddTradeLineItem("Service", 100m, QuantityCodes.C62, billedQuantity: 1m,
+    lineTotalAmount: 100m, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
+invoice.AddApplicableTradeTax(100m, 19m, 19m, TaxTypes.VAT, TaxCategoryCodes.S);
+invoice.SetTotals(100m, taxBasisAmount: 100m, taxTotalAmount: 19m,
+    grandTotalAmount: 119m, duePayableAmount: 119m);
 
-**FacturX-CSharp** ist ein vollständig Open-Source-Fork der ZUGFeRD-CSharp-Bibliothek, gepflegt unter der Apache-2.0-Lizenz.
+invoice.Save("zugferd-1.xml", FacturXVersion.Version1, Profile.Comfort);
+invoice.Save("factur-x.xml", FacturXVersion.Version23, Profile.Comfort);
 
-ZUGFeRD / FacturX ist ein europäischer E-Rechnungsstandard, der strukturierte XML-Daten direkt in eine PDF/A-Datei einbettet.
+var fromXml = InvoiceDescriptor.Load("factur-x.xml");
+Console.WriteLine($"{fromXml.InvoiceNo} | {fromXml.Profile} | {fromXml.GrandTotalAmount} {fromXml.Currency}");
+```
 
-### Funktionen
+## Embed and read invoice XML in a PDF
 
-- Lesen und Parsen von ZUGFeRD / FacturX-Rechnungen (Profile: Minimum, Basic, EN16931, Extended)
-- Erstellen und Generieren von Rechnungen
-- PDF-Integration
-- Excel-Export
-- Rechnungsdarstellung
+Add `using FacturX.PDF;` with the imports above. Continue with the same invoice and supply `visual-invoice.pdf` containing its human-readable representation. The saver imports the source pages and attaches `factur-x.xml`. For ZUGFeRD 1.0, select `Version1` to attach `ZUGFeRD-invoice.xml`.
 
-### Installation
+```csharp
+InvoicePdfProcessor.SaveToPdf("hybrid-invoice.pdf", FacturXVersion.Version23,
+    Profile.Comfort, FacturXFormats.CII, "visual-invoice.pdf", invoice);
+
+var fromPdf = InvoicePdfProcessor.LoadFromPdf("hybrid-invoice.pdf");
+Console.WriteLine($"{fromPdf.InvoiceNo} | {fromPdf.Profile} | {fromPdf.GrandTotalAmount} {fromPdf.Currency}");
+```
+
+## Repository layout and development
+
+| Project | Purpose |
+| --- | --- |
+| [FacturX](FacturX/) | Invoice model, XML readers and writers |
+| [FacturX.PDF](FacturX.PDF/) | Extract and embed invoice XML |
+| [FacturX.Excel](FacturX.Excel/) | Export invoice data to Excel |
+| [FacturX.Render](FacturX.Render/) | Render invoices as HTML |
+| [FacturX.Test](FacturX.Test/), [FacturX.PDF.Test](FacturX.PDF.Test/), [FacturX.Render.Test](FacturX.Render.Test/) | Automated tests |
+| [FacturX.Excel.Test](FacturX.Excel.Test/), [FacturX.Render.Demo](FacturX.Render.Demo/) | Excel export and HTML rendering demos |
+
+Build with the .NET 10 SDK. The two test projects below target .NET 8. When only the .NET 10 runtime is installed, set `DOTNET_ROLL_FORWARD=Major` for the test commands.
 
 ```bash
-dotnet add package FacturX-CSharp
+dotnet build FacturX-csharp.slnx
+dotnet test FacturX.Test/FacturX.Test.csproj
+dotnet test FacturX.PDF.Test/FacturX.PDF.Test.csproj
 ```
 
-### Mitwirken
+For bug reports and contributions, start with the [issue tracker](https://github.com/zeug-it/FacturX-csharp/issues). Include the version and profile, a minimal sample you can share, and any validator errors. Use the [pull request template](.github/pull_request_template.md) for patches.
 
-Beiträge sind willkommen: Bugfixes, neue Funktionen, Dokumentationsverbesserungen.  
-Öffne ein Issue oder reiche einen Pull Request ein.
+## Licence and attribution
 
----
+The library source is licensed under [Apache-2.0](LICENSE.txt). Stephan Stapel / STwo Industries GmbH created [ZUGFeRD-csharp](https://github.com/stephanstapel/ZUGFeRD-csharp). This fork descends from Hervé Cadroy's fork of that project. The rights holder for changes in this fork is zeug.it.
 
-## Documentation
+The `FacturX.Excel` project depends on EPPlus 7.5.0. EPPlus uses the Polyform Noncommercial licence for noncommercial use and offers a separate commercial licence. The maintainer plans to replace EPPlus. [EPPlus licensing](https://epplussoftware.com/en/Home/LgplToPolyform)
 
-The full documentation can be found in the [`docs`](./docs) folder.
+## Standards and sources
+
+- FeRD confirms that ZUGFeRD 2.3.3 and Factur-X 1.07.3 are technically identical. The joint release defines the profiles and packages the specification, XSDs, rules and examples. The specification covers the hybrid PDF/A-3 embedding rules. [FeRD release](https://www.ferd-net.de/publikationen-produkte/publikationen/detailseite/zugferd-233-english) · [FeRD version archive](https://www.ferd-net.de/en/standards/zugferd/factur-x/zugferd-version-archive) · [FNFE-MPE specification and downloads](https://fnfe-mpe.org/factur-x/factur-x_en/) · [Joint release notes](https://fnfe-mpe.org/wp-content/uploads/2025/05/Press-Release_Factur-X-1.07.3_Zugferd-2.3.3-EN-VF.pdf)
+- EN 16931-1:2017 defines the core semantic model. The corresponding syntax bindings use UN/CEFACT CII D16B and OASIS UBL 2.1. The joint 2.3.3 release describes its move to CII D22B with D16B backward compatibility. [European Commission standard overview](https://ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467108931/Navigating%2Bthe%2BeInvoicing%2Bstandard%2Bdocumentation) · [Syntax bindings](https://ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467108934/Required%2Bsyntaxes) · [OASIS UBL 2.1 specification and schemas](https://docs.oasis-open.org/ubl/os-UBL-2.1/UBL-2.1.html)
+- KoSIT publishes XRechnung specifications and validation artefacts. [XRechnung versions and bundles](https://xeinkauf.de/xrechnung/versionen-und-bundles/) · [Validator](https://github.com/itplr-kosit/validator) · [Validator configuration](https://github.com/itplr-kosit/validator-configuration-xrechnung/releases) · [Schematron rules](https://github.com/itplr-kosit/xrechnung-schematron)
+- ISO 19005-3 defines PDF/A-3 and its support for embedded files based on PDF 1.7. [ISO 19005-3](https://committee.iso.org/standard/57229.html) · [ISO 32000-1](https://committee.iso.org/standard/51502.html)
+
+The [bundled reference material](documentation/) is large and may move out of the repository. It includes these specification and schema collections.
+
+| Versions | Copies in this repository |
+| --- | --- |
+| ZUGFeRD 1.0, 2.0 and 2.0.1 | [1.0](documentation/FacturX10/), [2.0](documentation/FacturX20/), [2.0.1](documentation/FacturXi201/) |
+| ZUGFeRD 2.1, 2.1.1 and 2.2 | [2.1 DE](documentation/FacturX21de/), [2.1.1 DE](documentation/FacturX211de/), [2.1.1 EN](documentation/FacturX211en/), [2.2 / Factur-X 1.0.06](documentation/FacturX22de/) |
+| ZUGFeRD 2.3 series and 2.4 | [2.3 DE](documentation/FacturX23de/), [2.3 EN](documentation/FacturX23en/) (2.3/2.3.2 and Factur-X 1.0.07/1.07.2 material), [2.3.3 / 1.07.3](documentation/FacturX233de/), [2.4 / 1.08 DE](documentation/FacturX240de/), [2.4 / 1.08 EN](documentation/FacturX240en/) |
+| XRechnung | [1.2, 2.0.0, 2.1.1, 2.2.0, 2.3.1 and 3.0.1](documentation/xRechnung/) |
