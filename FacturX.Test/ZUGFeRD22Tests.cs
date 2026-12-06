@@ -1155,6 +1155,36 @@ namespace FacturX.Test
         } // !TestMinimumInvoice()
 
 
+        /// <summary>
+        /// ApplicableHeaderTradeDelivery is mandatory and must be written even without delivery data (issue 16).
+        /// </summary>
+        [TestMethod]
+        [DataRow(FacturXVersion.Version23, Profile.Minimum, @"FacturX23de\Schema\0. Factur-X_1.07.2_MINIMUM\Factur-X_1.07.2_MINIMUM.xsd")]
+        [DataRow(FacturXVersion.Version23, Profile.BasicWL, @"FacturX23de\Schema\1. Factur-X_1.07.2_BASICWL\Factur-X_1.07.2_BASICWL.xsd")]
+        [DataRow(FacturXVersion.Version23, Profile.Basic, @"FacturX23de\Schema\2. Factur-X_1.07.2_BASIC\Factur-X_1.07.2_BASIC.xsd")]
+        [DataRow(FacturXVersion.Version23, Profile.Comfort, @"FacturX23de\Schema\3. Factur-X_1.07.2_EN16931\Factur-X_1.07.2_EN16931.xsd")]
+        [DataRow(FacturXVersion.Version23, Profile.XRechnung, @"FacturX23de\Schema\3. Factur-X_1.07.2_EN16931\Factur-X_1.07.2_EN16931.xsd")]
+        [DataRow(FacturXVersion.Version23, Profile.Extended, @"FacturX23de\Schema\4. Factur-X_1.07.2_EXTENDED\Factur-X_1.07.2_EXTENDED.xsd")]
+        [DataRow(FacturXVersion.Version20, Profile.Comfort, @"FacturX20\Schema\EN16931\zugferd2p0_en16931.xsd")]
+        public void TestEmptyHeaderTradeDeliveryIsWritten(FacturXVersion version, Profile profile, string schema)
+        {
+            InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
+            desc.ActualDeliveryDate = null;
+
+            using MemoryStream stream = new MemoryStream();
+            desc.Save(stream, version, profile);
+            stream.Position = 0;
+            XmlDocument document = new XmlDocument();
+            document.Load(stream);
+
+            List<string> validationErrors = _validateAgainstSchema(document, _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\" + schema));
+            Assert.IsEmpty(validationErrors, String.Join(Environment.NewLine, validationErrors));
+            XmlNodeList delivery = document.GetElementsByTagName("ApplicableHeaderTradeDelivery", "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100");
+            Assert.HasCount(1, delivery);
+            Assert.IsFalse(delivery[0]!.HasChildNodes);
+        } // !TestEmptyHeaderTradeDeliveryIsWritten()
+
+
         [TestMethod]
         public void TestInvoiceWithAttachmentXRechnung()
         {

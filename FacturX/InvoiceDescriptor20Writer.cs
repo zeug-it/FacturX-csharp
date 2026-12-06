@@ -641,7 +641,7 @@ namespace FacturX
                 _Writer.WriteEndElement(); // !DeliveryNoteReferencedDocument
             }
 
-            _Writer.WriteEndElement(); // !ApplicableHeaderTradeDelivery
+            _Writer.WriteEndElement(writeWhenEmpty: true); // !ApplicableHeaderTradeDelivery, mandatory (1..1) in every profile
 
             _WriteComment(_Writer, options, InvoiceCommentConstants.ApplicableHeaderTradeSettlementComment);
             _Writer.WriteStartElement("ram", "ApplicableHeaderTradeSettlement");
