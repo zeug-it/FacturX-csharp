@@ -41,12 +41,12 @@ jobs:
           restore-keys: nuget-${{ runner.os }}-
       # Builds every target framework of the library first, so a broken target fails fast.
       - name: Build library
-        run: dotnet build FacturX/FacturX.csproj
+        run: dotnet build ZUGFeRD/ZUGFeRD.csproj
       - name: Test
-        run: dotnet test FacturX.Test/FacturX.Test.csproj --verbosity normal
+        run: dotnet test ZUGFeRD.Test/ZUGFeRD.Test.csproj --verbosity normal
       # Windows only: the font tests need Arial, which is missing on the Linux runner (see issue #53)
       - name: Test PDF library
         if: runner.os == 'Windows'
-        run: dotnet test FacturX.PDF.Test/FacturX.PDF.Test.csproj --verbosity normal
+        run: dotnet test ZUGFeRD.PDF.Test/ZUGFeRD.PDF.Test.csproj --verbosity normal
       - name: Test HTML renderer
-        run: dotnet test FacturX.Render.Test/FacturX.Render.Test.csproj
+        run: dotnet test ZUGFeRD.Render.Test/ZUGFeRD.Render.Test.csproj

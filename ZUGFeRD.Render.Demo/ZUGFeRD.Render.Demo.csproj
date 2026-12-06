@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\FacturX.Render\FacturX.Render.csproj" />
+    <ProjectReference Include="..\ZUGFeRD.Render\ZUGFeRD.Render.csproj" />
   </ItemGroup>
 
 </Project>

@@ -55,14 +55,14 @@ jobs:
         run: dotnet build -c Release --no-restore
 
       - name: Pack
-        run: dotnet pack ./FacturX/FacturX.csproj -c Release --no-build /p:Version="$PACKAGE_VERSION"
+        run: dotnet pack ./ZUGFeRD/ZUGFeRD.csproj -c Release --no-build /p:Version="$PACKAGE_VERSION"
 
       - name: Push package
         env:
           NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
-        run: dotnet nuget push "./FacturX/bin/Release/*.nupkg" --skip-duplicate --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY"
+        run: dotnet nuget push "./ZUGFeRD/bin/Release/*.nupkg" --skip-duplicate --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY"
 
       - name: Push symbols
         env:
           NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
-        run: dotnet nuget push "./FacturX/bin/Release/*.snupkg" --skip-duplicate --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY"
+        run: dotnet nuget push "./ZUGFeRD/bin/Release/*.snupkg" --skip-duplicate --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY"

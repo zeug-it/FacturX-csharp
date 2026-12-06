@@ -1,0 +1,11 @@
+<Solution>
+    <Project Path="ZUGFeRD/ZUGFeRD.csproj" />
+    <Project Path="ZUGFeRD.PDF/ZUGFeRD.PDF.csproj" />
+    <Project Path="ZUGFeRD.Excel/ZUGFeRD.Excel.csproj" />
+    <Project Path="ZUGFeRD.Render/ZUGFeRD.Render.csproj" />
+    <Project Path="ZUGFeRD.Test/ZUGFeRD.Test.csproj" />
+    <Project Path="ZUGFeRD.PDF.Test/ZUGFeRD.PDF.Test.csproj" />
+    <Project Path="ZUGFeRD.Excel.Test/ZUGFeRD.Excel.Test.csproj" />
+    <Project Path="ZUGFeRD.Render.Test/ZUGFeRD.Render.Test.csproj" />
+    <Project Path="ZUGFeRD.Render.Demo/ZUGFeRD.Render.Demo.csproj" />
+</Solution>

@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <RootNamespace>ZUGFeRD.PDF.Test</RootNamespace>
     <SignAssembly>True</SignAssembly>
-    <AssemblyOriginatorKeyFile>FacturX.PDF.snk</AssemblyOriginatorKeyFile>
+    <AssemblyOriginatorKeyFile>ZUGFeRD.PDF.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
 
   <ItemGroup>
@@ -16,7 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\FacturX.PDF\FacturX.PDF.csproj" />
+    <ProjectReference Include="..\ZUGFeRD.PDF\ZUGFeRD.PDF.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -24,7 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="FacturX.PDF.Test\" />
+    <Folder Include="ZUGFeRD.PDF.Test\" />
   </ItemGroup>
 
 </Project>

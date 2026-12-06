@@ -5,7 +5,7 @@
     <RootNamespace>ZUGFeRD.Render</RootNamespace>
     <PreserveCompilationContext>true</PreserveCompilationContext>
     <Version>1.0.0</Version>
-    <AssemblyName>FacturX.Render</AssemblyName>
+    <AssemblyName>ZUGFeRD.Render</AssemblyName>
     <AssemblyVersion>1.0.0</AssemblyVersion>
     <Copyright>Apache-2.0</Copyright>
     <Company></Company>
@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\FacturX\FacturX.csproj" />
+    <ProjectReference Include="..\ZUGFeRD\ZUGFeRD.csproj" />
   </ItemGroup>
 
 </Project>
