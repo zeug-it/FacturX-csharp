@@ -71,6 +71,7 @@ namespace FacturX
 
             this._Descriptor = descriptor;
             _validateAdvancePayments();
+            _validateMandatoryData();
             this._Writer = new ProfileAwareXmlTextWriter(stream, descriptor.Profile, options?.AutomaticallyCleanInvalidCharacters ?? false);
             this._Writer.SetNamespaces(_Namespaces);
 
@@ -738,7 +739,7 @@ namespace FacturX
 
             #region 3. ContractReferencedDocument
             // BT-12
-            if (this._Descriptor.ContractReferencedDocument != null)
+            if (!String.IsNullOrWhiteSpace(this._Descriptor.ContractReferencedDocument?.ID)) // BT-12 without an ID carries no reference
             {
                 _Writer.WriteStartElement("ram", "ContractReferencedDocument", ALL_PROFILES ^ Profile.Minimum);
                 _Writer.WriteElementString("ram", "IssuerAssignedID", this._Descriptor.ContractReferencedDocument.ID);
@@ -988,7 +989,7 @@ namespace FacturX
                     }
 
                     _Writer.WriteStartElement("ram", "PayeePartyCreditorFinancialAccount", ALL_PROFILES ^ Profile.Minimum);
-                    _Writer.WriteElementString("ram", "IBANID", account.IBAN);
+                    _Writer.WriteOptionalElementString("ram", "IBANID", account.IBAN); // BT-84 may be a ProprietaryID instead
                     _Writer.WriteOptionalElementString("ram", "AccountName", account.Name, PROFILE_COMFORT_EXTENDED_XRECHNUNG);
                     _Writer.WriteOptionalElementString("ram", "ProprietaryID", account.ID);
                     _Writer.WriteEndElement(); // !PayeePartyCreditorFinancialAccount
@@ -1408,6 +1409,34 @@ namespace FacturX
                 throw new MissingDataException(error);
             }
         } // !_validateAdvancePayments()
+
+
+        /// <summary>
+        /// Rejects missing values for elements the XSD requires, instead of writing empty or missing tags.
+        /// </summary>
+        private void _validateMandatoryData()
+        {
+            if (!this._Descriptor.GrandTotalAmount.HasValue)
+            {
+                throw new MissingDataException("Invoice total amount with VAT (BT-112) is required.");
+            }
+
+            if (this._Descriptor.Profile.In(Profile.Basic, Profile.Comfort, Profile.Extended, Profile.XRechnung1, Profile.XRechnung))
+            {
+                foreach (TradeLineItem tradeLineItem in this._Descriptor.GetTradeLineItems())
+                {
+                    if (!tradeLineItem.TaxType.HasValue || !tradeLineItem.TaxCategoryCode.HasValue)
+                    {
+                        throw new MissingDataException($"Invoiced item VAT category code (BT-151) and tax type code are required (line {tradeLineItem.AssociatedDocument?.LineID}).");
+                    }
+                }
+            }
+
+            if ((this._Descriptor.Profile != Profile.Minimum) && this._Descriptor.GetDebitorFinancialAccounts().Any(account => String.IsNullOrWhiteSpace(account.IBAN)))
+            {
+                throw new MissingDataException("Debited account identifier (BT-91) is required for a debtor financial account.");
+            }
+        } // !_validateMandatoryData()
 
 
         private void _WriteDocumentLevelSpecifiedTradeAllowanceCharge(ProfileAwareXmlTextWriter writer, AbstractTradeAllowanceCharge tradeAllowanceCharge)
