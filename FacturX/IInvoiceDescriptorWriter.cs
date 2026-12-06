@@ -28,14 +28,14 @@ namespace FacturX
     internal abstract class IInvoiceDescriptorWriter
     {
         protected Dictionary<string, string> _Namespaces = new Dictionary<string, string>();
-        public abstract void Save(InvoiceDescriptor descriptor, Stream stream, FacturXFormats format = FacturXFormats.CII, InvoiceFormatOptions options = null);
+        public abstract void Save(InvoiceDescriptor descriptor, Stream stream, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null);
 
 
         /// <summary>
         /// Renders into memory first and opens the target only after that succeeded, so a failed save leaves an existing
         /// file unchanged and no handle open. The target is written in place, which keeps its permissions, ACLs and symlinks.
         /// </summary>
-        public void Save(InvoiceDescriptor descriptor, string filename, FacturXFormats format = FacturXFormats.CII, InvoiceFormatOptions options = null)
+        public void Save(InvoiceDescriptor descriptor, string filename, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null)
         {
             if (!Validate(descriptor, true))
             {

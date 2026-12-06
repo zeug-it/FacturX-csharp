@@ -55,14 +55,14 @@ namespace FacturX.Test
                 InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
                 desc.TradeLineItems[0].Name = "invalid \u0001 character"; // passes validation, fails while writing
 
-                Assert.ThrowsExactly<IllegalCharacterException>(() => desc.Save(path, FacturXVersion.Version23, Profile.Comfort));
+                Assert.ThrowsExactly<IllegalCharacterException>(() => desc.Save(path, ZUGFeRDVersion.Version23, Profile.Comfort));
 
                 Assert.AreEqual("old content", File.ReadAllText(path));
                 using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { } // no handle left open
                 CollectionAssert.AreEqual(new[] { path }, Directory.GetFiles(dir)); // no temporary file left
 
                 desc.TradeLineItems[0].Name = "valid";
-                desc.Save(path, FacturXVersion.Version23, Profile.Comfort);
+                desc.Save(path, ZUGFeRDVersion.Version23, Profile.Comfort);
                 Assert.AreEqual("valid", InvoiceDescriptor.Load(path).TradeLineItems[0].Name);
                 CollectionAssert.AreEqual(new[] { path }, Directory.GetFiles(dir));
             }
@@ -89,12 +89,12 @@ namespace FacturX.Test
             {
                 CultureInfo.CurrentCulture = new CultureInfo(cultureName);
 
-                string v1Xml = _saveToString(desc, FacturXVersion.Version1, Profile.Comfort);
+                string v1Xml = _saveToString(desc, ZUGFeRDVersion.Version1, Profile.Comfort);
                 StringAssert.Contains(v1Xml, ">20240305<");
                 StringAssert.Contains(v1Xml, ">2024-03-05T00:00:00<");
-                StringAssert.Contains(_saveToString(desc, FacturXVersion.Version20, Profile.Comfort), ">20240305<");
-                StringAssert.Contains(_saveToString(desc, FacturXVersion.Version23, Profile.Comfort), ">20240305<");
-                StringAssert.Contains(_saveToString(desc, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL), ">2024-03-05<");
+                StringAssert.Contains(_saveToString(desc, ZUGFeRDVersion.Version20, Profile.Comfort), ">20240305<");
+                StringAssert.Contains(_saveToString(desc, ZUGFeRDVersion.Version23, Profile.Comfort), ">20240305<");
+                StringAssert.Contains(_saveToString(desc, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL), ">2024-03-05<");
             }
             finally
             {
@@ -109,24 +109,24 @@ namespace FacturX.Test
             const string expectedGuidelineId = ">urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0<";
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
 
-            StringAssert.Contains(_saveToString(desc, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.CII), expectedGuidelineId);
-            StringAssert.Contains(_saveToString(desc, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL), expectedGuidelineId);
+            StringAssert.Contains(_saveToString(desc, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.CII), expectedGuidelineId);
+            StringAssert.Contains(_saveToString(desc, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL), expectedGuidelineId);
         } // !TestXRechnungGuidelineIdIsIdenticalInCiiAndUbl()
 
         /// <summary>
         /// Scheme codes unknown to the enums keep the electronic address and identifier and round-trip the original @schemeID (issue 45).
         /// </summary>
         [TestMethod]
-        [DataRow(Profile.Extended, FacturXFormats.CII)]
-        [DataRow(Profile.XRechnung, FacturXFormats.UBL)]
-        public void TestUnknownSchemeCodesAreKept(Profile profile, FacturXFormats format)
+        [DataRow(Profile.Extended, ZUGFeRDFormats.CII)]
+        [DataRow(Profile.XRechnung, ZUGFeRDFormats.UBL)]
+        public void TestUnknownSchemeCodesAreKept(Profile profile, ZUGFeRDFormats format)
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             desc.SellerElectronicAddress = new ElectronicAddress { Address = "x@y", SchemeIDRaw = "XR01" };
             desc.BuyerElectronicAddress = new ElectronicAddress { Address = "buyer-endpoint", SchemeIDRaw = "9999" };
             desc.Buyer.GlobalID = new GlobalID(null, "4000001123452") { SchemeIDRaw = "XR01" };
 
-            string xml = _saveToString(desc, FacturXVersion.Version23, profile, format);
+            string xml = _saveToString(desc, ZUGFeRDVersion.Version23, profile, format);
             StringAssert.Contains(xml, "schemeID=\"XR01\">x@y<");
             StringAssert.Contains(xml, "schemeID=\"9999\">buyer-endpoint<");
             StringAssert.Contains(xml, "schemeID=\"XR01\">4000001123452<");
@@ -138,7 +138,7 @@ namespace FacturX.Test
             // A numeric unknown code must not become an undefined enum value.
             Assert.AreEqual("9999", loaded.BuyerElectronicAddress?.SchemeIDRaw);
 
-            string reloadedXml = _saveToString(loaded, FacturXVersion.Version23, profile, format);
+            string reloadedXml = _saveToString(loaded, ZUGFeRDVersion.Version23, profile, format);
             StringAssert.Contains(reloadedXml, "schemeID=\"XR01\">x@y<");
             StringAssert.Contains(reloadedXml, "schemeID=\"9999\">buyer-endpoint<");
             StringAssert.Contains(reloadedXml, "schemeID=\"XR01\">4000001123452<");
@@ -151,7 +151,7 @@ namespace FacturX.Test
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             desc.TradeLineItems[0].OriginTradeCountry = CountryCodes._1A;
 
-            string xml = _saveToString(desc, FacturXVersion.Version23, Profile.Extended);
+            string xml = _saveToString(desc, ZUGFeRDVersion.Version23, Profile.Extended);
 
             StringAssert.Contains(xml, ">1A<");
             Assert.DoesNotContain("_1A", xml);
@@ -165,10 +165,10 @@ namespace FacturX.Test
         /// LineOne/LineTwo/LineThree map to Street/Street2/AddressLine3 in order; ContactName stays out of the address (issue 46).
         /// </summary>
         [TestMethod]
-        [DataRow(FacturXVersion.Version1)]
-        [DataRow(FacturXVersion.Version20)]
-        [DataRow(FacturXVersion.Version23)]
-        public void TestPostalAddressLinesKeepTheirPositions(FacturXVersion version)
+        [DataRow(ZUGFeRDVersion.Version1)]
+        [DataRow(ZUGFeRDVersion.Version20)]
+        [DataRow(ZUGFeRDVersion.Version23)]
+        public void TestPostalAddressLinesKeepTheirPositions(ZUGFeRDVersion version)
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             desc.Seller.Street = "Main Street 1";
@@ -186,21 +186,21 @@ namespace FacturX.Test
             Assert.AreEqual("Main Street 1", loaded.Seller.Street);
             Assert.AreEqual("Building B", loaded.Seller.Street2);
             Assert.IsNull(loaded.Seller.ContactName);
-            if (version != FacturXVersion.Version1) // ZUGFeRD 1.0 has no LineThree
+            if (version != ZUGFeRDVersion.Version1) // ZUGFeRD 1.0 has no LineThree
             {
                 Assert.AreEqual("Floor 3", loaded.Seller.AddressLine3);
             }
 
-            string ubl = _saveToString(loaded, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            string ubl = _saveToString(loaded, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             StringAssert.Contains(ubl, "<cbc:StreetName>Main Street 1</cbc:StreetName>");
             StringAssert.Contains(ubl, "<cbc:AdditionalStreetName>Building B</cbc:AdditionalStreetName>");
         } // !TestPostalAddressLinesKeepTheirPositions()
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version20)]
-        [DataRow(FacturXVersion.Version23)]
-        public void TestLineStatusReasonCodeWithoutStatusCode(FacturXVersion version)
+        [DataRow(ZUGFeRDVersion.Version20)]
+        [DataRow(ZUGFeRDVersion.Version23)]
+        public void TestLineStatusReasonCodeWithoutStatusCode(ZUGFeRDVersion version)
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             desc.TradeLineItems[0].SetLineStatus(LineStatusCodes.New, LineStatusReasonCodes.GROUP);
@@ -225,9 +225,9 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version20)]
-        [DataRow(FacturXVersion.Version23)]
-        public void TestLineStatusCodeWithoutReasonCode(FacturXVersion version)
+        [DataRow(ZUGFeRDVersion.Version20)]
+        [DataRow(ZUGFeRDVersion.Version23)]
+        public void TestLineStatusCodeWithoutReasonCode(ZUGFeRDVersion version)
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             desc.TradeLineItems[0].SetLineStatus(LineStatusCodes.New, LineStatusReasonCodes.GROUP);
@@ -252,10 +252,10 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1)]
-        [DataRow(FacturXVersion.Version20)]
-        [DataRow(FacturXVersion.Version23)]
-        public void TestCreditorAccountWithoutInstitutionKeepsBicPairing(FacturXVersion version)
+        [DataRow(ZUGFeRDVersion.Version1)]
+        [DataRow(ZUGFeRDVersion.Version20)]
+        [DataRow(ZUGFeRDVersion.Version23)]
+        public void TestCreditorAccountWithoutInstitutionKeepsBicPairing(ZUGFeRDVersion version)
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             desc.CreditorBankAccounts.Clear();
@@ -279,10 +279,10 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, Profile.Extended)]
-        [DataRow(FacturXVersion.Version20, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, Profile.Extended)]
-        public void TestNoteContentCodes(FacturXVersion version, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version20, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.Extended)]
+        public void TestNoteContentCodes(ZUGFeRDVersion version, Profile profile)
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             desc.Notes.Clear();
@@ -310,10 +310,10 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, Profile.Extended)]
-        [DataRow(FacturXVersion.Version20, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, Profile.Extended)]
-        public void TestNoteSubjectCodes(FacturXVersion version, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version20, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.Extended)]
+        public void TestNoteSubjectCodes(ZUGFeRDVersion version, Profile profile)
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             desc.Notes.Clear();
@@ -343,10 +343,10 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, Profile.Extended)]
-        [DataRow(FacturXVersion.Version20, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, Profile.Extended)]
-        public void TestKosovoCountryCode(FacturXVersion version, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version20, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.Extended)]
+        public void TestKosovoCountryCode(ZUGFeRDVersion version, Profile profile)
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             desc.Seller = new Party()
@@ -365,10 +365,10 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, Profile.Extended)]
-        [DataRow(FacturXVersion.Version20, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, Profile.Extended)]
-        public void TestStandardCountryCode(FacturXVersion version, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version20, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.Extended)]
+        public void TestStandardCountryCode(ZUGFeRDVersion version, Profile profile)
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             desc.Seller = new Party()
@@ -435,35 +435,35 @@ namespace FacturX.Test
         {
             string path = @"..\..\..\..\demodata\FacturX10\ZUGFeRD_1p0_COMFORT_Einfach.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
-            Assert.AreEqual(InvoiceDescriptor.GetVersion(path), FacturXVersion.Version1);
+            Assert.AreEqual(InvoiceDescriptor.GetVersion(path), ZUGFeRDVersion.Version1);
 
             path = @"..\..\..\..\demodata\FacturX20\zugferd_2p0_BASIC_Einfach.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
-            Assert.AreEqual(InvoiceDescriptor.GetVersion(path), FacturXVersion.Version20);
+            Assert.AreEqual(InvoiceDescriptor.GetVersion(path), ZUGFeRDVersion.Version20);
 
             path = @"..\..\..\..\demodata\FacturX21\zugferd_2p1_BASIC_Einfach-factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
-            Assert.AreEqual(InvoiceDescriptor.GetVersion(path), FacturXVersion.Version23);
+            Assert.AreEqual(InvoiceDescriptor.GetVersion(path), ZUGFeRDVersion.Version23);
 
             path = @"..\..\..\..\demodata\xRechnung\ubl-cn-br-de-17-test-557-code-326.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
-            Assert.AreEqual(InvoiceDescriptor.GetVersion(path), FacturXVersion.Version23);
+            Assert.AreEqual(InvoiceDescriptor.GetVersion(path), ZUGFeRDVersion.Version23);
         } // !TestGetVersion()
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, Profile.Extended)]
-        [DataRow(FacturXVersion.Version1, Profile.XRechnung)]
-        [DataRow(FacturXVersion.Version20, Profile.Extended)]
-        [DataRow(FacturXVersion.Version20, Profile.XRechnung)]
-        [DataRow(FacturXVersion.Version20, Profile.XRechnung1)]
-        [DataRow(FacturXVersion.Version23, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, Profile.XRechnung1)]
-        public void UBLNonAvailability(FacturXVersion version, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version1, Profile.XRechnung)]
+        [DataRow(ZUGFeRDVersion.Version20, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version20, Profile.XRechnung)]
+        [DataRow(ZUGFeRDVersion.Version20, Profile.XRechnung1)]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.XRechnung1)]
+        public void UBLNonAvailability(ZUGFeRDVersion version, Profile profile)
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             MemoryStream ms = new MemoryStream();
-            Assert.Throws<UnsupportedException>(() => desc.Save(ms, version, profile, FacturXFormats.UBL));
+            Assert.Throws<UnsupportedException>(() => desc.Save(ms, version, profile, ZUGFeRDFormats.UBL));
         } // !UBLNonAvailability()
 
 
@@ -472,15 +472,15 @@ namespace FacturX.Test
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             MemoryStream ms = new MemoryStream();
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
         } // !UBLAvailability()
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, Profile.Extended)]
-        [DataRow(FacturXVersion.Version20, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, Profile.Extended)]
-        public void SavingThenReadingAppliedTradeTaxes(FacturXVersion version, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version20, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.Extended)]
+        public void SavingThenReadingAppliedTradeTaxes(ZUGFeRDVersion version, Profile profile)
         {
             InvoiceDescriptor expected = InvoiceDescriptor.CreateInvoice("123", new DateTime(2024, 12, 5), CurrencyCodes.EUR);
             var lineItem = expected.AddTradeLineItem(name: "Something",
@@ -528,11 +528,11 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.XRechnung)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]
-        public void TestVATBreakdownExemptionReasons(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.XRechnung)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
+        public void TestVATBreakdownExemptionReasons(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             // BR-S-10, BR-Z-10, BR-AF-10 (L) and BR-AG-10 (M) forbid BT-120/BT-121, BR-E-10 requires them
             Dictionary<TaxCategoryCodes, bool> reasonAllowedByCategory = new()
@@ -558,7 +558,7 @@ namespace FacturX.Test
 
             // check the written xml directly, so the result does not depend on how the readers map missing elements
             XDocument document = XDocument.Load(stream);
-            bool isUBL = format == FacturXFormats.UBL;
+            bool isUBL = format == ZUGFeRDFormats.UBL;
             string breakdownName = isUBL ? "TaxCategory" : "ApplicableTradeTax";
             string breakdownParentName = isUBL ? "TaxSubtotal" : "ApplicableHeaderTradeSettlement";
             string categoryName = isUBL ? "ID" : "CategoryCode";
@@ -582,10 +582,10 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1)]
-        [DataRow(FacturXVersion.Version20)]
-        [DataRow(FacturXVersion.Version23)]
-        public void TestDeliveryNoteReferencedDocumentLineIdInExtended(FacturXVersion version)
+        [DataRow(ZUGFeRDVersion.Version1)]
+        [DataRow(ZUGFeRDVersion.Version20)]
+        [DataRow(ZUGFeRDVersion.Version23)]
+        public void TestDeliveryNoteReferencedDocumentLineIdInExtended(ZUGFeRDVersion version)
         {
             string deliveryNoteNumber = "DeliveryNote-0815";
             DateTime deliveryNoteDate = DateTime.Today;
@@ -612,10 +612,10 @@ namespace FacturX.Test
         }
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1)]
-        [DataRow(FacturXVersion.Version20)]
-        [DataRow(FacturXVersion.Version23)]
-        public void TestContractReferencedDocumentLineIdInExtended(FacturXVersion version)
+        [DataRow(ZUGFeRDVersion.Version1)]
+        [DataRow(ZUGFeRDVersion.Version20)]
+        [DataRow(ZUGFeRDVersion.Version23)]
+        public void TestContractReferencedDocumentLineIdInExtended(ZUGFeRDVersion version)
         {
             string contractNumber = "Contract-0815";
             DateTime contractDate = DateTime.Today;
@@ -642,11 +642,11 @@ namespace FacturX.Test
         } // !TestContractReferencedDocumentLineIdInExtended()
 
 
-        [DataRow(FacturXVersion.Version1)]
-        [DataRow(FacturXVersion.Version20)]
-        [DataRow(FacturXVersion.Version23)]
+        [DataRow(ZUGFeRDVersion.Version1)]
+        [DataRow(ZUGFeRDVersion.Version20)]
+        [DataRow(ZUGFeRDVersion.Version23)]
         [TestMethod]
-        public void TestLongerDecimalPlacesForNetUnitPrice(FacturXVersion version)
+        public void TestLongerDecimalPlacesForNetUnitPrice(ZUGFeRDVersion version)
         {
             InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
 
@@ -670,11 +670,11 @@ namespace FacturX.Test
         } // !TestLongerDecimalPlacesForNetUnitPrice()
 
 
-        [DataRow(FacturXVersion.Version1)]
-        [DataRow(FacturXVersion.Version20)]
-        [DataRow(FacturXVersion.Version23)]
+        [DataRow(ZUGFeRDVersion.Version1)]
+        [DataRow(ZUGFeRDVersion.Version20)]
+        [DataRow(ZUGFeRDVersion.Version23)]
         [TestMethod]
-        public void TestLongerDecimalPlacesForGrossUnitPrice(FacturXVersion version)
+        public void TestLongerDecimalPlacesForGrossUnitPrice(ZUGFeRDVersion version)
         {
             InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
 
@@ -704,10 +704,10 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version20, Profile.Extended, FacturXFormats.CII)]
-        [DataRow(FacturXVersion.Version23, Profile.Extended, FacturXFormats.CII)]
-        [DataRow(FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL)]
-        public void TestSellerTaxRepresentative(FacturXVersion version, Profile profile, FacturXFormats format)
+        [DataRow(ZUGFeRDVersion.Version20, Profile.Extended, ZUGFeRDFormats.CII)]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.Extended, ZUGFeRDFormats.CII)]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL)]
+        public void TestSellerTaxRepresentative(ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format)
         {
             string name = System.Guid.NewGuid().ToString();
 
@@ -728,8 +728,8 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII)]
-        public void TestSellerTaxRepresentativeInNonSupportedVersions(FacturXVersion version, FacturXFormats format)
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII)]
+        public void TestSellerTaxRepresentativeInNonSupportedVersions(ZUGFeRDVersion version, ZUGFeRDFormats format)
         {
             string name = System.Guid.NewGuid().ToString();
 
@@ -749,10 +749,10 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1)]
-        [DataRow(FacturXVersion.Version20)]
-        [DataRow(FacturXVersion.Version23)]
-        public void TestTransportModeWithExtended(FacturXVersion version)
+        [DataRow(ZUGFeRDVersion.Version1)]
+        [DataRow(ZUGFeRDVersion.Version20)]
+        [DataRow(ZUGFeRDVersion.Version23)]
+        public void TestTransportModeWithExtended(ZUGFeRDVersion version)
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             desc.TransportMode = TransportModeCodes.Road;
@@ -768,10 +768,10 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1)]
-        [DataRow(FacturXVersion.Version20)]
-        [DataRow(FacturXVersion.Version23)]
-        public void TestTransportModeWithComfort(FacturXVersion version)
+        [DataRow(ZUGFeRDVersion.Version1)]
+        [DataRow(ZUGFeRDVersion.Version20)]
+        [DataRow(ZUGFeRDVersion.Version23)]
+        public void TestTransportModeWithComfort(ZUGFeRDVersion version)
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             desc.TransportMode = TransportModeCodes.Road;
@@ -788,9 +788,9 @@ namespace FacturX.Test
 
         // Test for rule PEPPOL-EN16931-R046
         [TestMethod]
-        [DataRow(FacturXVersion.Version20)]
-        [DataRow(FacturXVersion.Version23)]
-        public void TestGrossPriceRepresentationForXRechnungAndNotXRechnungNegativeCase(FacturXVersion version)
+        [DataRow(ZUGFeRDVersion.Version20)]
+        [DataRow(ZUGFeRDVersion.Version23)]
+        public void TestGrossPriceRepresentationForXRechnungAndNotXRechnungNegativeCase(ZUGFeRDVersion version)
         {
             decimal grossPrice = 10.1m;
             decimal netPrice = 10.0m;
@@ -807,7 +807,7 @@ namespace FacturX.Test
                                                        1, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
 
             MemoryStream ms = new MemoryStream();
-            desc.Save(ms, FacturXVersion.Version23, Profile.Extended);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.Extended);
 
             InvoiceDescriptor zugferd23ExtendedInvoiceWithGrossWithoutAllowanceCharge = InvoiceDescriptor.Load(ms);
             Assert.HasCount(1, zugferd23ExtendedInvoiceWithGrossWithoutAllowanceCharge.GetTradeLineItems());
@@ -815,7 +815,7 @@ namespace FacturX.Test
             Assert.HasCount(0, zugferd23ExtendedInvoiceWithGrossWithoutAllowanceCharge.GetTradeLineItems()[0].GetTradeAllowanceCharges());
 
             ms = new MemoryStream();
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung);
 
             InvoiceDescriptor zugferd23XRechnungInvoiceWithGrossWithoutAllowanceCharge = InvoiceDescriptor.Load(ms);
             Assert.HasCount(1, zugferd23XRechnungInvoiceWithGrossWithoutAllowanceCharge.GetTradeLineItems());
@@ -826,9 +826,9 @@ namespace FacturX.Test
 
         // Test for rule PEPPOL-EN16931-R046
         [TestMethod]
-        [DataRow(FacturXVersion.Version20)]
-        [DataRow(FacturXVersion.Version23)]
-        public void TestGrossPriceRepresentationForXRechnungAndNotXRechnungPositiveCase(FacturXVersion version)
+        [DataRow(ZUGFeRDVersion.Version20)]
+        [DataRow(ZUGFeRDVersion.Version23)]
+        public void TestGrossPriceRepresentationForXRechnungAndNotXRechnungPositiveCase(ZUGFeRDVersion version)
         {
             decimal grossPrice = 10.1m;
             decimal netPrice = 10.0m;
@@ -850,7 +850,7 @@ namespace FacturX.Test
             item.AddTradeAllowance(CurrencyCodes.EUR, grossPrice, discountAmount, "Discount", AllowanceReasonCodes.Discount);
 
             MemoryStream ms = new MemoryStream();
-            desc.Save(ms, FacturXVersion.Version23, Profile.Extended);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.Extended);
 
             InvoiceDescriptor zugferd23ExtendedInvoiceWithGrossWithoutAllowanceCharge = InvoiceDescriptor.Load(ms);
             Assert.HasCount(1, zugferd23ExtendedInvoiceWithGrossWithoutAllowanceCharge.GetTradeLineItems());
@@ -860,7 +860,7 @@ namespace FacturX.Test
             Assert.AreEqual(zugferd23ExtendedInvoiceWithGrossWithoutAllowanceCharge.GetTradeLineItems()[0].GetTradeAllowanceCharges()[0].ActualAmount, discountAmount);
 
             ms = new MemoryStream();
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung);
 
             InvoiceDescriptor zugferd23XRechnungInvoiceWithGrossWithoutAllowanceCharge = InvoiceDescriptor.Load(ms);
             Assert.HasCount(1, zugferd23XRechnungInvoiceWithGrossWithoutAllowanceCharge.GetTradeLineItems());
@@ -872,11 +872,11 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]
-        public void TestHeaderComment(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
+        public void TestHeaderComment(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             InvoiceProvider provider = new InvoiceProvider();
             InvoiceDescriptor desc = provider.CreateInvoice();
@@ -900,11 +900,11 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]
-        public void SaveToNonSeekableStreamWritesCompleteXml(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
+        public void SaveToNonSeekableStreamWritesCompleteXml(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             InvoiceDescriptor desc = new InvoiceProvider().CreateInvoice();
             NonSeekableStream stream = new NonSeekableStream();
@@ -923,17 +923,17 @@ namespace FacturX.Test
             desc.Name = "bad\u0001char"; // written in Extended only
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, FacturXVersion.Version23, Profile.Comfort);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.Comfort);
 
             Assert.DoesNotContain("bad", Encoding.UTF8.GetString(ms.ToArray()));
-            Assert.ThrowsExactly<IllegalCharacterException>(() => desc.Save(new MemoryStream(), FacturXVersion.Version23, Profile.Extended));
+            Assert.ThrowsExactly<IllegalCharacterException>(() => desc.Save(new MemoryStream(), ZUGFeRDVersion.Version23, Profile.Extended));
         } // !InvalidCharacterInFieldOutsideProfileDoesNotAbortSave()
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]
-        public void NullHeaderCommentListIsIgnored(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
+        public void NullHeaderCommentListIsIgnored(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             InvoiceDescriptor desc = new InvoiceProvider().CreateInvoice();
             InvoiceFormatOptions options = InvoiceOptionsBuilder.Create().EnableXmlComments().Build();
@@ -947,9 +947,9 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version20)]
-        [DataRow(FacturXVersion.Version23)]
-        public void IncludedReferencedProductWithoutUnitCodeIsWritten(FacturXVersion version)
+        [DataRow(ZUGFeRDVersion.Version20)]
+        [DataRow(ZUGFeRDVersion.Version23)]
+        public void IncludedReferencedProductWithoutUnitCodeIsWritten(ZUGFeRDVersion version)
         {
             InvoiceDescriptor desc = new InvoiceProvider().CreateInvoice();
             desc.TradeLineItems[0].AddIncludedReferencedProduct("Part", unitQuantity: 2m);
@@ -965,11 +965,11 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]
-        public void TestWihoutHeaderComment(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
+        public void TestWihoutHeaderComment(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             InvoiceProvider provider = new InvoiceProvider();
             InvoiceDescriptor desc = provider.CreateInvoice();
@@ -984,11 +984,11 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]
-        public void TestWritesLfLineEndingsOnly(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
+        public void TestWritesLfLineEndingsOnly(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             desc.AddNote("First line\r\nSecond line");
@@ -1005,10 +1005,10 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
-        public void TestZUGFeRDElementComments(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
+        public void TestZUGFeRDElementComments(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             InvoiceProvider provider = new InvoiceProvider();
             InvoiceDescriptor desc = provider.CreateInvoice();
@@ -1038,7 +1038,7 @@ namespace FacturX.Test
                 }
 
                 // totals per item
-                if (version == FacturXVersion.Version1)
+                if (version == ZUGFeRDVersion.Version1)
                 {
                     if (lines[i].Contains("<ram:SpecifiedTradeSettlementMonetarySummation>"))
                     {
@@ -1054,7 +1054,7 @@ namespace FacturX.Test
                 }
 
                 // totals on header level
-                if (version == FacturXVersion.Version1)
+                if (version == ZUGFeRDVersion.Version1)
                 {
                     if (lines[i].Contains("<ram:SpecifiedTradeSettlementMonetarySummation>"))
                     {
@@ -1134,8 +1134,8 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]
-        public void TestXRechnungElementComments(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
+        public void TestXRechnungElementComments(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             InvoiceProvider provider = new InvoiceProvider();
             InvoiceDescriptor desc = provider.CreateInvoice();
@@ -1223,11 +1223,11 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]
-        public void TestInvalidXmlWithException(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
+        public void TestInvalidXmlWithException(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             InvoiceDescriptor desc = new InvoiceProvider().CreateInvoice();
             desc.InvoiceNo = "\u001b";
@@ -1239,11 +1239,11 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]
-        public void TestInvalidXmlWithCleaning(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
+        public void TestInvalidXmlWithCleaning(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             InvoiceDescriptor desc = new InvoiceProvider().CreateInvoice();
             desc.InvoiceNo = "ABC\u001bDEF";
@@ -1261,11 +1261,11 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]
-        public void TestValidXml(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
+        public void TestValidXml(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             InvoiceDescriptor desc = new InvoiceProvider().CreateInvoice();
             desc.InvoiceNo = "😀";
@@ -1283,10 +1283,10 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
-        public void TestGrossQuantity(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
+        public void TestGrossQuantity(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             decimal? desiredNetUnitQuantity = 20.0m;
             decimal? desiredGrossUnitQuantity = 23.0m;
@@ -1316,8 +1316,8 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]
-        public void TestGrossQuantityForXRechnung(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
+        public void TestGrossQuantityForXRechnung(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             decimal? desiredNetUnitQuantity = 20.0m;
             decimal? desiredGrossUnitQuantity = 23.0m;
@@ -1346,11 +1346,11 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]
-        public void TestWithoutGrossQuantity(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
+        public void TestWithoutGrossQuantity(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             decimal? desiredNetUnitQuantity = 20.0m;
             decimal? desiredGrossUnitQuantity = null;
@@ -1378,10 +1378,10 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
-        public void TestNulledGlobalIDScheme(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
+        public void TestNulledGlobalIDScheme(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             // Is currently unused, therefore commented out.
             //decimal? desiredNetUnitQuantity = 20.0m;
@@ -1412,9 +1412,9 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
-        public void TestInvoicerContactWriteAndRead(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
+        public void TestInvoicerContactWriteAndRead(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             var desc = new InvoiceProvider().CreateInvoice();
             desc.Invoicer = new Party
@@ -1463,11 +1463,11 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.XRechnung)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]
-        public void TestBillingPeriod(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.XRechnung)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
+        public void TestBillingPeriod(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             DateTime billingPeriodStart = DateTime.Today.AddDays(-10);
             DateTime billingPeriodEnd = DateTime.Today.AddDays(20);
@@ -1487,11 +1487,11 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.XRechnung)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]
-        public void TestBillingPeriodOnItemLevel(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.XRechnung)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
+        public void TestBillingPeriodOnItemLevel(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             MemoryStream ms = new MemoryStream();
@@ -1521,11 +1521,11 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]
-        public void TestAvoidEmptyElementsWithDemoInvoice(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
+        public void TestAvoidEmptyElementsWithDemoInvoice(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             InvoiceDescriptor desc = new InvoiceProvider().CreateInvoice();
 
@@ -1546,14 +1546,14 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Comfort)]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Comfort)]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Comfort)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung)]
-        public void TestAvoidEmptyElementsWithMinimalInvoice(FacturXVersion version, FacturXFormats format, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII, Profile.Comfort)]
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Comfort)]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Comfort)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung)]
+        public void TestAvoidEmptyElementsWithMinimalInvoice(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile)
         {
             InvoiceDescriptor desc = new InvoiceDescriptor();
             desc.Name = "Test";
@@ -1578,19 +1578,19 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Minimum, false)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Minimum, false)]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Basic, false)]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Basic, false)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Basic, false)]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Comfort, false)]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Comfort, false)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Comfort, false)]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII, Profile.Extended, true)]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, Profile.Extended, true)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, Profile.Extended, true)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, Profile.XRechnung, false)]
-        public void TestShipToTradePartyOnItemLevel(FacturXVersion version, FacturXFormats format, Profile profile, bool shallBePresent)
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Minimum, false)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Minimum, false)]
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII, Profile.Basic, false)]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Basic, false)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Basic, false)]
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII, Profile.Comfort, false)]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Comfort, false)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Comfort, false)]
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII, Profile.Extended, true)]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, Profile.Extended, true)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, Profile.Extended, true)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, Profile.XRechnung, false)]
+        public void TestShipToTradePartyOnItemLevel(ZUGFeRDVersion version, ZUGFeRDFormats format, Profile profile, bool shallBePresent)
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             desc.TradeLineItems.First().ShipTo = new Party()
@@ -1629,12 +1629,12 @@ namespace FacturX.Test
         /// with the invoice currency. No BT-111 element should be present.
         /// </summary>
         [TestMethod]
-        [DataRow(FacturXVersion.Version20, Profile.Comfort)]
-        [DataRow(FacturXVersion.Version20, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, Profile.Comfort)]
-        [DataRow(FacturXVersion.Version23, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, Profile.XRechnung)]
-        public void TestTaxTotalAmountBT110SingleCurrency(FacturXVersion version, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version20, Profile.Comfort)]
+        [DataRow(ZUGFeRDVersion.Version20, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.Comfort)]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.XRechnung)]
+        public void TestTaxTotalAmountBT110SingleCurrency(ZUGFeRDVersion version, Profile profile)
         {
             InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
             // Make sure no TaxCurrency (BT-6) is set → single currency invoice
@@ -1670,11 +1670,11 @@ namespace FacturX.Test
         /// (in invoice currency) and BT-111 (in accounting currency) must be written.
         /// </summary>
         [TestMethod]
-        [DataRow(FacturXVersion.Version20, Profile.Comfort)]
-        [DataRow(FacturXVersion.Version20, Profile.Extended)]
-        [DataRow(FacturXVersion.Version23, Profile.Comfort)]
-        [DataRow(FacturXVersion.Version23, Profile.Extended)]
-        public void TestTaxTotalAmountBT110AndBT111DualCurrency(FacturXVersion version, Profile profile)
+        [DataRow(ZUGFeRDVersion.Version20, Profile.Comfort)]
+        [DataRow(ZUGFeRDVersion.Version20, Profile.Extended)]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.Comfort)]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.Extended)]
+        public void TestTaxTotalAmountBT110AndBT111DualCurrency(ZUGFeRDVersion version, Profile profile)
         {
             InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
             // BT-5 = EUR (invoice currency), BT-6 = CHF (accounting currency)
@@ -1725,9 +1725,9 @@ namespace FacturX.Test
         /// must be written, even if TaxTotalAmountInAccountingCurrency is set.
         /// </summary>
         [TestMethod]
-        [DataRow(FacturXVersion.Version20)]
-        [DataRow(FacturXVersion.Version23)]
-        public void TestTaxTotalAmountBT110OnlyWhenTaxCurrencyEqualsCurrency(FacturXVersion version)
+        [DataRow(ZUGFeRDVersion.Version20)]
+        [DataRow(ZUGFeRDVersion.Version23)]
+        public void TestTaxTotalAmountBT110OnlyWhenTaxCurrencyEqualsCurrency(ZUGFeRDVersion version)
         {
             InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
             // BT-6 explicitly set but same as BT-5 — should behave like single currency
@@ -1759,7 +1759,7 @@ namespace FacturX.Test
             desc.SetTaxTotalInAccountingCurrency(62.50m, CurrencyCodes.CHF);
 
             using MemoryStream invoiceStream = new();
-            desc.Save(invoiceStream, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(invoiceStream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
             XmlDocument xmlDocument = new();
             xmlDocument.LoadXml(Encoding.UTF8.GetString(invoiceStream.ToArray()));
@@ -1799,7 +1799,7 @@ namespace FacturX.Test
             desc.SetTaxTotalInAccountingCurrency(56.87m, CurrencyCodes.EUR);
 
             using MemoryStream invoiceStream = new();
-            desc.Save(invoiceStream, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(invoiceStream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
             XmlDocument xmlDocument = new();
             xmlDocument.LoadXml(Encoding.UTF8.GetString(invoiceStream.ToArray()));
@@ -1819,18 +1819,18 @@ namespace FacturX.Test
         /// Ein vorhandener Nullbetrag zählt dabei als Betrag, nicht als fehlende Angabe.
         /// </summary>
         [TestMethod]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, "MissingAmount")]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, "ZeroAmount")]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII, "Valid")]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, "MissingAmount")]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, "ZeroAmount")]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII, "Valid")]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, "MissingAmount")]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, "ZeroAmount")]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, "Valid")]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, "MissingTaxes")]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL, "MissingPrimaryAmount")]
-        public void TestTaxCurrencyWriterCoupling(FacturXVersion version, FacturXFormats format, string scenario)
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, "MissingAmount")]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, "ZeroAmount")]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII, "Valid")]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, "MissingAmount")]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, "ZeroAmount")]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII, "Valid")]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, "MissingAmount")]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, "ZeroAmount")]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, "Valid")]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, "MissingTaxes")]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL, "MissingPrimaryAmount")]
+        public void TestTaxCurrencyWriterCoupling(ZUGFeRDVersion version, ZUGFeRDFormats format, string scenario)
         {
             InvoiceDescriptor descriptor = _InvoiceProvider.CreateInvoice();
             descriptor.SetTaxTotalInAccountingCurrency(scenario == "ZeroAmount" ? 0m : 62.50m, CurrencyCodes.CHF);
@@ -1842,16 +1842,16 @@ namespace FacturX.Test
                 descriptor.TaxTotalAmount = null;
 
             using MemoryStream output = new();
-            descriptor.Save(output, version, format == FacturXFormats.UBL ? Profile.XRechnung : Profile.Extended, format);
+            descriptor.Save(output, version, format == ZUGFeRDFormats.UBL ? Profile.XRechnung : Profile.Extended, format);
             output.Position = 0;
             XDocument document = XDocument.Load(output);
             XNamespace ram = "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100";
             XNamespace cac = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
             XNamespace cbc = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
-            var taxCurrencyNodes = format == FacturXFormats.UBL
+            var taxCurrencyNodes = format == ZUGFeRDFormats.UBL
                 ? document.Root!.Elements(cbc + "TaxCurrencyCode")
                 : document.Descendants(ram + "TaxCurrencyCode");
-            var taxAmounts = format == FacturXFormats.UBL
+            var taxAmounts = format == ZUGFeRDFormats.UBL
                 ? document.Root!.Elements(cac + "TaxTotal").Elements(cbc + "TaxAmount")
                 : document.Descendants(ram + "SpecifiedTradeSettlementHeaderMonetarySummation").Elements(ram + "TaxTotalAmount");
             var accountingAmounts = taxAmounts.Where(amount => (string?)amount.Attribute("currencyID") == "CHF").ToList();
@@ -1862,7 +1862,7 @@ namespace FacturX.Test
             {
                 Assert.AreEqual("CHF", taxCurrencyNodes.Single().Value);
                 Assert.AreEqual(scenario == "ZeroAmount" ? 0m : 62.50m, (decimal)accountingAmounts.Single());
-                if (format == FacturXFormats.UBL)
+                if (format == ZUGFeRDFormats.UBL)
                     Assert.AreEqual(0, accountingAmounts.Single().Parent!.Elements(cac + "TaxSubtotal").Count(),
                         "BR-CO-14: BT-111 must not contain the invoice-currency breakdown");
             }
@@ -1902,7 +1902,7 @@ namespace FacturX.Test
             descriptor.SetTaxTotalInAccountingCurrency(62.50m, accountingCurrency);
 
             using MemoryStream output = new();
-            descriptor.Save(output, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            descriptor.Save(output, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             output.Position = 0;
             XDocument document = XDocument.Load(output);
             XNamespace cac = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
@@ -1984,7 +1984,7 @@ namespace FacturX.Test
             };
 
             MemoryStream ublStream = new MemoryStream();
-            desc.Save(ublStream, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ublStream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
             XmlDocument ublDoc = new XmlDocument();
             ublDoc.Load(ublStream);
@@ -2014,7 +2014,7 @@ namespace FacturX.Test
 
             // same for CII
             MemoryStream ciiStream = new MemoryStream();
-            desc.Save(ciiStream, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.CII);
+            desc.Save(ciiStream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.CII);
             XmlDocument ciiDoc = new XmlDocument();
             ciiDoc.Load(ciiStream);
 
@@ -2046,10 +2046,10 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version1)]
-        [DataRow(FacturXVersion.Version20)]
-        [DataRow(FacturXVersion.Version23)]
-        public void TestPaymentTermsDueDaysRoundTrip(FacturXVersion version)
+        [DataRow(ZUGFeRDVersion.Version1)]
+        [DataRow(ZUGFeRDVersion.Version20)]
+        [DataRow(ZUGFeRDVersion.Version23)]
+        public void TestPaymentTermsDueDaysRoundTrip(ZUGFeRDVersion version)
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             desc.PaymentTerms.Clear();
@@ -2072,7 +2072,7 @@ namespace FacturX.Test
             desc.AddTradePaymentTerms("#SKONTO#TAGE=14#PROZENT=2.00#");
             desc.AddTradePaymentTerms("Zahlbar ohne Abzug bis 15.02.2024", new DateTime(2024, 2, 15));
 
-            using MemoryStream stream = new(Encoding.UTF8.GetBytes(_saveToString(desc, FacturXVersion.Version23, Profile.Extended)));
+            using MemoryStream stream = new(Encoding.UTF8.GetBytes(_saveToString(desc, ZUGFeRDVersion.Version23, Profile.Extended)));
             InvoiceDescriptor loaded = InvoiceDescriptor.Load(stream);
 
             Assert.HasCount(2, loaded.PaymentTerms);
@@ -2091,7 +2091,7 @@ namespace FacturX.Test
             desc.AddTradePaymentTerms("Skonto und Verzug", paymentTermsType: PaymentTermsType.Skonto, percentage: 2m);
 
             XmlDocument xml = new();
-            xml.LoadXml(_saveToString(desc, FacturXVersion.Version23, Profile.Extended));
+            xml.LoadXml(_saveToString(desc, ZUGFeRDVersion.Version23, Profile.Extended));
             XmlNamespaceManager nsmgr = new(xml.NameTable);
             nsmgr.AddNamespace("ram", "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100");
             XmlNode discount = xml.SelectSingleNode("//ram:ApplicableTradePaymentDiscountTerms", nsmgr)!;
@@ -2116,10 +2116,10 @@ namespace FacturX.Test
         /// Invalid Base64 in one attachment must not make the whole invoice unreadable (issue 36).
         /// </summary>
         [TestMethod]
-        [DataRow(FacturXVersion.Version20, Profile.Extended, FacturXFormats.CII)]
-        [DataRow(FacturXVersion.Version23, Profile.Extended, FacturXFormats.CII)]
-        [DataRow(FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL)]
-        public void TestInvalidBase64AttachmentIsDroppedAndReported(FacturXVersion version, Profile profile, FacturXFormats format)
+        [DataRow(ZUGFeRDVersion.Version20, Profile.Extended, ZUGFeRDFormats.CII)]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.Extended, ZUGFeRDFormats.CII)]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL)]
+        public void TestInvalidBase64AttachmentIsDroppedAndReported(ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format)
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             desc.AdditionalReferencedDocuments.Clear();
@@ -2141,7 +2141,7 @@ namespace FacturX.Test
         } // !TestInvalidBase64AttachmentIsDroppedAndReported()
 
 
-        private static string _saveToString(InvoiceDescriptor desc, FacturXVersion version, Profile profile, FacturXFormats format = FacturXFormats.CII)
+        private static string _saveToString(InvoiceDescriptor desc, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format = ZUGFeRDFormats.CII)
         {
             using MemoryStream stream = new();
             desc.Save(stream, version, profile, format);
@@ -2159,12 +2159,12 @@ namespace FacturX.Test
             desc.AddTradeAllowance(100m, CurrencyCodes.EUR, 2.125m, 2.125m, "Rabatt", TaxTypes.VAT, TaxCategoryCodes.S, 2.125m);
             desc.TradeLineItems[0].NetQuantity = 0.125m;
 
-            string cii = _saveToString(desc, FacturXVersion.Version23, Profile.Comfort);
+            string cii = _saveToString(desc, ZUGFeRDVersion.Version23, Profile.Comfort);
             StringAssert.Contains(cii, "<ram:CalculationPercent>2.1250</ram:CalculationPercent>");
             StringAssert.Contains(cii, "<ram:RateApplicablePercent>2.1250</ram:RateApplicablePercent>");
             StringAssert.Contains(cii, "<ram:RateApplicablePercent>19.00</ram:RateApplicablePercent>");
 
-            string ubl = _saveToString(desc, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            string ubl = _saveToString(desc, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             StringAssert.Contains(ubl, "<cbc:MultiplierFactorNumeric>2.1250</cbc:MultiplierFactorNumeric>");
             StringAssert.Contains(ubl, "<cbc:Percent>2.1250</cbc:Percent>");
             StringAssert.Contains(ubl, ">0.1250</cbc:BaseQuantity>");
@@ -2175,11 +2175,11 @@ namespace FacturX.Test
         /// BT-131 subtracts line allowances when LineTotalAmount is not set, and a missing BT-106 is computed from the lines by every writer (issue 12).
         /// </summary>
         [TestMethod]
-        [DataRow(FacturXVersion.Version1, FacturXFormats.CII)]
-        [DataRow(FacturXVersion.Version20, FacturXFormats.CII)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.CII)]
-        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL)]
-        public void TestLineNetAmountSubtractsLineAllowances(FacturXVersion version, FacturXFormats format)
+        [DataRow(ZUGFeRDVersion.Version1, ZUGFeRDFormats.CII)]
+        [DataRow(ZUGFeRDVersion.Version20, ZUGFeRDFormats.CII)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.CII)]
+        [DataRow(ZUGFeRDVersion.Version23, ZUGFeRDFormats.UBL)]
+        public void TestLineNetAmountSubtractsLineAllowances(ZUGFeRDVersion version, ZUGFeRDFormats format)
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             desc.TradeLineItems.Clear();
@@ -2189,16 +2189,16 @@ namespace FacturX.Test
             desc.LineTotalAmount = null;
 
             XmlDocument xml = new();
-            xml.LoadXml(_saveToString(desc, version, format == FacturXFormats.UBL ? Profile.XRechnung : Profile.Comfort, format));
-            string lineAmount = format == FacturXFormats.UBL
+            xml.LoadXml(_saveToString(desc, version, format == ZUGFeRDFormats.UBL ? Profile.XRechnung : Profile.Comfort, format));
+            string lineAmount = format == ZUGFeRDFormats.UBL
                 ? "//*[local-name()='InvoiceLine']/*[local-name()='LineExtensionAmount']"
                 : "//*[local-name()='IncludedSupplyChainTradeLineItem']//*[local-name()='LineTotalAmount']";
             Assert.AreEqual("180.00", xml.SelectSingleNode(lineAmount)!.InnerText);
 
             string headerAmount = (version, format) switch
             {
-                (_, FacturXFormats.UBL) => "//*[local-name()='LegalMonetaryTotal']/*[local-name()='LineExtensionAmount']",
-                (FacturXVersion.Version1, _) => "//*[local-name()='ApplicableSupplyChainTradeSettlement']/*[local-name()='SpecifiedTradeSettlementMonetarySummation']/*[local-name()='LineTotalAmount']",
+                (_, ZUGFeRDFormats.UBL) => "//*[local-name()='LegalMonetaryTotal']/*[local-name()='LineExtensionAmount']",
+                (ZUGFeRDVersion.Version1, _) => "//*[local-name()='ApplicableSupplyChainTradeSettlement']/*[local-name()='SpecifiedTradeSettlementMonetarySummation']/*[local-name()='LineTotalAmount']",
                 _ => "//*[local-name()='SpecifiedTradeSettlementHeaderMonetarySummation']/*[local-name()='LineTotalAmount']"
             };
             Assert.AreEqual("180.00", xml.SelectSingleNode(headerAmount)?.InnerText); // BT-106 is mandatory in every format
@@ -2221,14 +2221,14 @@ namespace FacturX.Test
             foreach (Profile profile in new[] { Profile.Comfort, Profile.Extended })
             {
                 XmlDocument cii = new();
-                cii.LoadXml(_saveToString(desc, FacturXVersion.Version23, profile));
+                cii.LoadXml(_saveToString(desc, ZUGFeRDVersion.Version23, profile));
                 Assert.IsNull(cii.SelectSingleNode("//*[local-name()='IncludedSupplyChainTradeLineItem']//*[local-name()='RateApplicablePercent']"), profile.ToString());
                 Assert.IsNull(cii.SelectSingleNode("//*[local-name()='CategoryTradeTax']/*[local-name()='RateApplicablePercent']"), profile.ToString());
                 Assert.IsNull(cii.SelectSingleNode("//*[local-name()='IncludedSupplyChainTradeLineItem']//*[local-name()='ExemptionReason']"), profile.ToString());
             }
 
             XmlDocument ubl = new();
-            ubl.LoadXml(_saveToString(desc, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL));
+            ubl.LoadXml(_saveToString(desc, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL));
             Assert.IsNull(ubl.SelectSingleNode("//*[local-name()='ClassifiedTaxCategory']/*[local-name()='Percent']"));
             Assert.IsNull(ubl.SelectSingleNode("//*[local-name()='AllowanceCharge']/*[local-name()='TaxCategory']/*[local-name()='Percent']"));
         } // !TestCategoryOWritesNoRateAndNoInventedExemptionReason()
@@ -2244,7 +2244,7 @@ namespace FacturX.Test
         [DataRow(Profile.XRechnung, "xrechnung_3.0<", "xrechnung_3.0#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0<", Profile.XRechnung)]
         public void TestGuidelineIdDetectionIgnoresWhitespace(Profile savedProfile, string find, string replace, Profile expected)
         {
-            string xml = _saveToString(this._InvoiceProvider.CreateInvoice(), FacturXVersion.Version23, savedProfile).Replace(find, replace);
+            string xml = _saveToString(this._InvoiceProvider.CreateInvoice(), ZUGFeRDVersion.Version23, savedProfile).Replace(find, replace);
             Assert.IsTrue(xml.Contains(replace));
 
             using MemoryStream ms = new(Encoding.UTF8.GetBytes(xml));
@@ -2258,7 +2258,7 @@ namespace FacturX.Test
         [TestMethod]
         public void TestLoadStreamContract()
         {
-            byte[] data = Encoding.UTF8.GetBytes(_saveToString(this._InvoiceProvider.CreateInvoice(), FacturXVersion.Version23, Profile.Comfort));
+            byte[] data = Encoding.UTF8.GetBytes(_saveToString(this._InvoiceProvider.CreateInvoice(), ZUGFeRDVersion.Version23, Profile.Comfort));
 
             MemoryStream disposed = new(data);
             disposed.Dispose();
@@ -2268,9 +2268,9 @@ namespace FacturX.Test
             Assert.AreEqual(Profile.Comfort, InvoiceDescriptor.Load(input).Profile);
             Assert.AreEqual(data.Length, input.BytesRead);
 
-            byte[] ubl = Encoding.UTF8.GetBytes(_saveToString(this._InvoiceProvider.CreateInvoice(), FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL));
-            Assert.AreEqual(FacturXFormats.CII, InvoiceDescriptor.GetFormat(new MemoryStream(data)));
-            Assert.AreEqual(FacturXFormats.UBL, InvoiceDescriptor.GetFormat(new MemoryStream(ubl)));
+            byte[] ubl = Encoding.UTF8.GetBytes(_saveToString(this._InvoiceProvider.CreateInvoice(), ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL));
+            Assert.AreEqual(ZUGFeRDFormats.CII, InvoiceDescriptor.GetFormat(new MemoryStream(data)));
+            Assert.AreEqual(ZUGFeRDFormats.UBL, InvoiceDescriptor.GetFormat(new MemoryStream(ubl)));
         } // !TestLoadStreamContract()
 
 

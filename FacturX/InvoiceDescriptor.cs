@@ -559,12 +559,12 @@ namespace FacturX
         /// <summary>
         /// Gets the ZUGFeRD version of a ZUGFeRD invoice that is passed via filename
         ///
-        /// UBL invoices are reported as <see cref="FacturXVersion.Version23"/>; use <see cref="GetFormat(Stream)"/> to tell CII and UBL apart.
-        /// The guideline ID "urn:cen.eu:en16931:2017" is used by ZUGFeRD 2.0 and 2.3 alike and is reported as <see cref="FacturXVersion.Version23"/>.
+        /// UBL invoices are reported as <see cref="ZUGFeRDVersion.Version23"/>; use <see cref="GetFormat(Stream)"/> to tell CII and UBL apart.
+        /// The guideline ID "urn:cen.eu:en16931:2017" is used by ZUGFeRD 2.0 and 2.3 alike and is reported as <see cref="ZUGFeRDVersion.Version23"/>.
         /// </summary>
         /// <param name="filename">Stream where to read the ZUGFeRD invoice</param>
         /// <returns>ZUGFeRD version of the invoice that was passed to the function</returns>
-        public static FacturXVersion GetVersion(string filename)
+        public static ZUGFeRDVersion GetVersion(string filename)
         {
             using (Stream fs = _OpenInvoiceFile(filename))
             {
@@ -581,11 +581,11 @@ namespace FacturX
         /// </summary>
         /// <param name="stream">Stream where to read the ZUGFeRD invoice</param>
         /// <returns>ZUGFeRD version of the invoice that was passed to the function</returns>
-        public static FacturXVersion GetVersion(Stream stream)
+        public static ZUGFeRDVersion GetVersion(Stream stream)
         {
             using (MemoryStream buffer = IInvoiceDescriptorReader._BufferInput(stream))
             {
-                _DetectReader(buffer, out FacturXVersion version);
+                _DetectReader(buffer, out ZUGFeRDVersion version);
                 return version;
             }
         } // !GetVersion()
@@ -597,11 +597,11 @@ namespace FacturX
         /// </summary>
         /// <param name="stream">Stream where to read the invoice</param>
         /// <returns>Syntax of the invoice</returns>
-        public static FacturXFormats GetFormat(Stream stream)
+        public static ZUGFeRDFormats GetFormat(Stream stream)
         {
             using (MemoryStream buffer = IInvoiceDescriptorReader._BufferInput(stream))
             {
-                return _DetectReader(buffer, out _) is InvoiceDescriptor22UBLReader ? FacturXFormats.UBL : FacturXFormats.CII;
+                return _DetectReader(buffer, out _) is InvoiceDescriptor22UBLReader ? ZUGFeRDFormats.UBL : ZUGFeRDFormats.CII;
             }
         } // !GetFormat()
 
@@ -656,17 +656,17 @@ namespace FacturX
         /// <summary>
         /// Selects the reader for the buffered input; the single place that defines the detection order.
         /// </summary>
-        private static IInvoiceDescriptorReader _DetectReader(Stream buffer, out FacturXVersion version)
+        private static IInvoiceDescriptorReader _DetectReader(Stream buffer, out ZUGFeRDVersion version)
         {
-            KeyValuePair<IInvoiceDescriptorReader, FacturXVersion>[] candidates =
+            KeyValuePair<IInvoiceDescriptorReader, ZUGFeRDVersion>[] candidates =
             {
-                new KeyValuePair<IInvoiceDescriptorReader, FacturXVersion>(new InvoiceDescriptor1Reader(), FacturXVersion.Version1),
-                new KeyValuePair<IInvoiceDescriptorReader, FacturXVersion>(new InvoiceDescriptor22UBLReader(), FacturXVersion.Version23),
-                new KeyValuePair<IInvoiceDescriptorReader, FacturXVersion>(new InvoiceDescriptor23CIIReader(), FacturXVersion.Version23),
-                new KeyValuePair<IInvoiceDescriptorReader, FacturXVersion>(new InvoiceDescriptor20Reader(), FacturXVersion.Version20),
+                new KeyValuePair<IInvoiceDescriptorReader, ZUGFeRDVersion>(new InvoiceDescriptor1Reader(), ZUGFeRDVersion.Version1),
+                new KeyValuePair<IInvoiceDescriptorReader, ZUGFeRDVersion>(new InvoiceDescriptor22UBLReader(), ZUGFeRDVersion.Version23),
+                new KeyValuePair<IInvoiceDescriptorReader, ZUGFeRDVersion>(new InvoiceDescriptor23CIIReader(), ZUGFeRDVersion.Version23),
+                new KeyValuePair<IInvoiceDescriptorReader, ZUGFeRDVersion>(new InvoiceDescriptor20Reader(), ZUGFeRDVersion.Version20),
             };
 
-            foreach (KeyValuePair<IInvoiceDescriptorReader, FacturXVersion> candidate in candidates)
+            foreach (KeyValuePair<IInvoiceDescriptorReader, ZUGFeRDVersion> candidate in candidates)
             {
                 if (candidate.Key.IsReadableByThisReaderVersion(buffer))
                 {
@@ -1555,18 +1555,18 @@ namespace FacturX
         /// </summary>
         /// <param name="version">ZUGFeRD version</param>
         /// <returns>Invoice writer instance</returns>
-        private static IInvoiceDescriptorWriter _SelectInvoiceDescriptorWriter(FacturXVersion version)
+        private static IInvoiceDescriptorWriter _SelectInvoiceDescriptorWriter(ZUGFeRDVersion version)
         {
             switch (version)
             {
-                case FacturXVersion.Version1:
+                case ZUGFeRDVersion.Version1:
                     return new InvoiceDescriptor1Writer();
-                case FacturXVersion.Version20:
+                case ZUGFeRDVersion.Version20:
                     return new InvoiceDescriptor20Writer();
-                case FacturXVersion.Version23:
+                case ZUGFeRDVersion.Version23:
                     return new InvoiceDescriptor23Writer();
                 default:
-                    throw new UnsupportedException("New FacturXVersion '" + version + "' defined but not implemented!");
+                    throw new UnsupportedException("New ZUGFeRDVersion '" + version + "' defined but not implemented!");
             }
         } // !_SelectInvoiceDescriptorWriter()
 
@@ -1582,7 +1582,7 @@ namespace FacturX
         /// <param name="profile">ZUGFeRD profile to use; null uses <see cref="Profile"/>. <see cref="Profile"/> itself is not changed.</param>
         /// <param name="format">Output format (CII or UBL)</param>
         /// <param name="options">Optional `InvoiceFormatOptions`</param>
-        public void Save(Stream stream, FacturXVersion version = FacturXVersion.Version23, Profile? profile = null, FacturXFormats format = FacturXFormats.CII, InvoiceFormatOptions options = null)
+        public void Save(Stream stream, ZUGFeRDVersion version = ZUGFeRDVersion.Version23, Profile? profile = null, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null)
         {
             _SaveWithProfile(version, profile, writer =>
             {
@@ -1600,7 +1600,7 @@ namespace FacturX
         /// <param name="profile">ZUGFeRD profile to use; null uses <see cref="Profile"/>. <see cref="Profile"/> itself is not changed.</param>
         /// <param name="format">Output format (CII or UBL)</param>
         /// <param name="options">Optional `InvoiceFormatOptions`</param>
-        public void Save(string filename, FacturXVersion version = FacturXVersion.Version23, Profile? profile = null, FacturXFormats format = FacturXFormats.CII, InvoiceFormatOptions options = null)
+        public void Save(string filename, ZUGFeRDVersion version = ZUGFeRDVersion.Version23, Profile? profile = null, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null)
         {
             _SaveWithProfile(version, profile, writer => writer.Save(this, filename, format, options));
         } // !Save()
@@ -1610,7 +1610,7 @@ namespace FacturX
         /// The writers read the target profile from <see cref="Profile"/>, so it is set for the duration of the save and
         /// restored afterwards, also when the save fails.
         /// </summary>
-        private void _SaveWithProfile(FacturXVersion version, Profile? profile, Action<IInvoiceDescriptorWriter> save)
+        private void _SaveWithProfile(ZUGFeRDVersion version, Profile? profile, Action<IInvoiceDescriptorWriter> save)
         {
             Profile originalProfile = this.Profile;
             this.Profile = profile ?? originalProfile;

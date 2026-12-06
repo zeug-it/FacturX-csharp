@@ -60,7 +60,7 @@ namespace FacturX
         /// <param name="format">Format of the target file</param>
         /// <param name="options">Optional `InvoiceFormatOptions` for custom formatting of invoice file</param>
         /// <remarks>BR-53: BT-6 und BT-111 verwenden dieselbe Ausgabebedingung.</remarks>
-        public override void Save(InvoiceDescriptor descriptor, Stream stream, FacturXFormats format = FacturXFormats.CII, InvoiceFormatOptions options = null)
+        public override void Save(InvoiceDescriptor descriptor, Stream stream, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null)
         {
             if (!stream.CanWrite)
             {
@@ -108,7 +108,7 @@ namespace FacturX
 
             _Writer.WriteStartElement("ram", "GuidelineSpecifiedDocumentContextParameter");
             //Gruppierung der Anwendungsempfehlungsinformationen
-            _Writer.WriteElementString("ram", "ID", this._Descriptor.Profile.EnumToString(FacturXVersion.Version23));
+            _Writer.WriteElementString("ram", "ID", this._Descriptor.Profile.EnumToString(ZUGFeRDVersion.Version23));
             _Writer.WriteEndElement(); // !ram:GuidelineSpecifiedDocumentContextParameter
             _Writer.WriteEndElement(); // !rsm:ExchangedDocumentContext
             #endregion

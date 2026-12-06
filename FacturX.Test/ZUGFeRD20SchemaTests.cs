@@ -63,7 +63,7 @@ namespace FacturX.Test
             }
 
             using MemoryStream stream = new MemoryStream();
-            descriptor.Save(stream, FacturXVersion.Version20, profile);
+            descriptor.Save(stream, ZUGFeRDVersion.Version20, profile);
             List<string> errors = new List<string>();
             foreach (string path in _schemaPaths(profile, only201))
             {
@@ -172,7 +172,7 @@ namespace FacturX.Test
             _addMissingBusinessTerms(descriptor);
 
             using MemoryStream stream = new MemoryStream();
-            descriptor.Save(stream, FacturXVersion.Version20, Profile.Comfort);
+            descriptor.Save(stream, ZUGFeRDVersion.Version20, Profile.Comfort);
             XmlDocument document = new XmlDocument();
             document.Load(stream);
             XmlNamespaceManager ns = new XmlNamespaceManager(document.NameTable);

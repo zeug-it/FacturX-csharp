@@ -39,7 +39,7 @@ namespace FacturX.Test
             descriptor.SetReceivingAdviceReferencedDocument("RECEIPT-20", new DateTime(2026, 8, 15));
 
             using MemoryStream stream = new MemoryStream();
-            descriptor.Save(stream, FacturXVersion.Version20, profile);
+            descriptor.Save(stream, ZUGFeRDVersion.Version20, profile);
             stream.Position = 0;
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(stream);
@@ -63,7 +63,7 @@ namespace FacturX.Test
             descriptor.SetDeliveryNoteReferenceDocument("DELIVERY-20");
 
             using MemoryStream stream = new MemoryStream();
-            descriptor.Save(stream, FacturXVersion.Version20, Profile.Extended);
+            descriptor.Save(stream, ZUGFeRDVersion.Version20, Profile.Extended);
             stream.Position = 0;
 
             XmlDocument document = new XmlDocument();
@@ -90,7 +90,7 @@ namespace FacturX.Test
             InvoiceDescriptor descriptor = _InvoiceProvider.CreateInvoice();
 
             using MemoryStream stream = new MemoryStream();
-            descriptor.Save(stream, FacturXVersion.Version20, profile);
+            descriptor.Save(stream, ZUGFeRDVersion.Version20, profile);
             string xml = Encoding.UTF8.GetString(stream.ToArray());
 
             StringAssert.Contains(xml, $">{expectedGuidelineId}<");
@@ -147,7 +147,7 @@ namespace FacturX.Test
 
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, FacturXVersion.Version20, Profile.Extended);
+            desc.Save(ms, ZUGFeRDVersion.Version20, Profile.Extended);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -216,14 +216,14 @@ namespace FacturX.Test
             desc.SetTotals(1.99m, 0m, 0m, 0m, 0m, 2m, 0m, 2m, 0.01m);
 
             var msExtended = new MemoryStream();
-            desc.Save(msExtended, FacturXVersion.Version20, Profile.Extended);
+            desc.Save(msExtended, ZUGFeRDVersion.Version20, Profile.Extended);
             msExtended.Seek(0, SeekOrigin.Begin);
 
             var loadedInvoice = InvoiceDescriptor.Load(msExtended);
             Assert.AreEqual(loadedInvoice.RoundingAmount, 0.01m);
 
             var msBasic = new MemoryStream();
-            desc.Save(msBasic, FacturXVersion.Version20);
+            desc.Save(msBasic, ZUGFeRDVersion.Version20);
             msBasic.Seek(0, SeekOrigin.Begin);
 
             loadedInvoice = InvoiceDescriptor.Load(msBasic);
@@ -367,7 +367,7 @@ namespace FacturX.Test
 
             using (var stream = new MemoryStream())
             {
-                d.Save(stream, FacturXVersion.Version20, Profile.Comfort);
+                d.Save(stream, ZUGFeRDVersion.Version20, Profile.Comfort);
 
                 stream.Seek(0, SeekOrigin.Begin);
 
@@ -402,7 +402,7 @@ namespace FacturX.Test
             };
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, FacturXVersion.Version20, Profile.Extended);
+            desc.Save(ms, ZUGFeRDVersion.Version20, Profile.Extended);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -451,7 +451,7 @@ namespace FacturX.Test
 
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, FacturXVersion.Version20, Profile.Extended);
+            desc.Save(ms, ZUGFeRDVersion.Version20, Profile.Extended);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -493,7 +493,7 @@ namespace FacturX.Test
             s.Close();
 
             MemoryStream ms = new MemoryStream();
-            desc.Save(ms, FacturXVersion.Version20, Profile.Extended);
+            desc.Save(ms, ZUGFeRDVersion.Version20, Profile.Extended);
 
             ms.Seek(0, SeekOrigin.Begin);
             StreamReader reader = new StreamReader(ms);
@@ -527,7 +527,7 @@ namespace FacturX.Test
             };
 
             MemoryStream ms = new MemoryStream();
-            desc.Save(ms, FacturXVersion.Version20, Profile.Extended);
+            desc.Save(ms, ZUGFeRDVersion.Version20, Profile.Extended);
 
             ms.Seek(0, SeekOrigin.Begin);
             StreamReader reader = new StreamReader(ms);
@@ -548,7 +548,7 @@ namespace FacturX.Test
             desc.BusinessProcess = "A1";
 
             MemoryStream ms = new MemoryStream();
-            desc.Save(ms, FacturXVersion.Version20, Profile.Extended);
+            desc.Save(ms, ZUGFeRDVersion.Version20, Profile.Extended);
             ms.Seek(0, SeekOrigin.Begin);
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
 
@@ -675,7 +675,7 @@ namespace FacturX.Test
 
 
             MemoryStream ms = new MemoryStream();
-            desc.Save(ms, FacturXVersion.Version20, Profile.Extended);
+            desc.Save(ms, ZUGFeRDVersion.Version20, Profile.Extended);
 
             ms.Seek(0, SeekOrigin.Begin);
             StreamReader reader = new StreamReader(ms);
@@ -912,7 +912,7 @@ namespace FacturX.Test
             desc.ApplicableTradeDeliveryTermsCode = TradeDeliveryTermCodes.CFR;
 
             MemoryStream ms = new MemoryStream();
-            desc.Save(ms, FacturXVersion.Version20, Profile.Extended);
+            desc.Save(ms, ZUGFeRDVersion.Version20, Profile.Extended);
 
             ms.Seek(0, SeekOrigin.Begin);
             StreamReader reader = new StreamReader(ms);
@@ -934,7 +934,7 @@ namespace FacturX.Test
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
 
             MemoryStream ms = new MemoryStream();
-            desc.Save(ms, FacturXVersion.Version23, Profile.Extended);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.Extended);
 
             ms.Seek(0, SeekOrigin.Begin);
             StreamReader reader = new StreamReader(ms);
@@ -963,7 +963,7 @@ namespace FacturX.Test
 
             // same CII D16B body, but identified as ZUGFeRD 2.0 Extended, so the 2.0 reader parses it
             using MemoryStream output = new();
-            desc.Save(output, FacturXVersion.Version23, Profile.Extended);
+            desc.Save(output, ZUGFeRDVersion.Version23, Profile.Extended);
             string xml = Encoding.UTF8.GetString(output.ToArray())
                 .Replace("urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended", "urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended");
 

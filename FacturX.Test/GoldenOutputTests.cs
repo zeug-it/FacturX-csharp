@@ -64,11 +64,11 @@ namespace FacturX.Test
                     continue;
                 }
 
-                foreach (FacturXVersion version in Enum.GetValues(typeof(FacturXVersion)))
+                foreach (ZUGFeRDVersion version in Enum.GetValues(typeof(ZUGFeRDVersion)))
                 {
                     foreach (Profile profile in profiles)
                     {
-                        foreach (FacturXFormats format in Enum.GetValues(typeof(FacturXFormats)))
+                        foreach (ZUGFeRDFormats format in Enum.GetValues(typeof(ZUGFeRDFormats)))
                         {
                             string name = $"{key}_{(int)version}_{profile}_{format}";
                             try

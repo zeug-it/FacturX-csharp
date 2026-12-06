@@ -46,7 +46,7 @@ namespace FacturX.Test
 
             InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
 
-            desc.Save("test.xml", FacturXVersion.Version1, Profile.Comfort);
+            desc.Save("test.xml", ZUGFeRDVersion.Version1, Profile.Comfort);
 
             Assert.AreEqual(desc.Profile, Profile.Comfort);
             Assert.AreEqual(desc.Type, InvoiceType.Invoice);
@@ -59,7 +59,7 @@ namespace FacturX.Test
         {
             string path = "output.xml";
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
-            desc.Save(path, FacturXVersion.Version1, Profile.Comfort);
+            desc.Save(path, ZUGFeRDVersion.Version1, Profile.Comfort);
 
             InvoiceDescriptor desc2 = InvoiceDescriptor.Load(path);
             // TODO: Add more asserts
@@ -73,7 +73,7 @@ namespace FacturX.Test
 
             string path = "output_stream.xml";
             FileStream saveStream = new FileStream(path, FileMode.Create);
-            desc.Save(saveStream, FacturXVersion.Version1, Profile.Comfort);
+            desc.Save(saveStream, ZUGFeRDVersion.Version1, Profile.Comfort);
             saveStream.Close();
 
             FileStream loadStream = new FileStream(path, FileMode.Open);
@@ -86,7 +86,7 @@ namespace FacturX.Test
 
             // try again with a memory stream
             MemoryStream ms = new MemoryStream();
-            desc.Save(ms, FacturXVersion.Version1, Profile.Comfort);
+            desc.Save(ms, ZUGFeRDVersion.Version1, Profile.Comfort);
 
             byte[] data = ms.ToArray();
             string s = System.Text.Encoding.Default.GetString(data);
@@ -107,7 +107,7 @@ namespace FacturX.Test
             desc.AddDebitorFinancialAccount("DE02120300000000202051", "MYBIC");
 
             MemoryStream ms = new MemoryStream();
-            desc.Save(ms, FacturXVersion.Version1, Profile.Comfort);
+            desc.Save(ms, ZUGFeRDVersion.Version1, Profile.Comfort);
 
             ms.Seek(0, SeekOrigin.Begin);
             StreamReader reader = new StreamReader(ms);

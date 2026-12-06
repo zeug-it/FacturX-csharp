@@ -52,14 +52,14 @@ namespace FacturX
         /// <param name="stream">The target stream for saving the invoice</param>
         /// <param name="format">Format of the target file</param>
         /// <param name="options">Optional `InvoiceFormatOptions` for custom formatting of invoice file</param>
-        public override void Save(InvoiceDescriptor descriptor, Stream stream, FacturXFormats format = FacturXFormats.CII, InvoiceFormatOptions options = null)
+        public override void Save(InvoiceDescriptor descriptor, Stream stream, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null)
         {
             if (!stream.CanWrite)
             {
                 throw new IllegalStreamException("Cannot write to stream");
             }
 
-            if (format == FacturXFormats.UBL)
+            if (format == ZUGFeRDFormats.UBL)
             {
                 throw new UnsupportedException("UBL format is not supported for ZUGFeRD 1");
             }
@@ -102,7 +102,7 @@ namespace FacturX
             }
 
             _Writer.WriteStartElement("ram", "GuidelineSpecifiedDocumentContextParameter");
-            _Writer.WriteElementString("ram", "ID", this._Descriptor.Profile.EnumToString(FacturXVersion.Version1));
+            _Writer.WriteElementString("ram", "ID", this._Descriptor.Profile.EnumToString(ZUGFeRDVersion.Version1));
             _Writer.WriteEndElement(); // !ram:GuidelineSpecifiedDocumentContextParameter
             _Writer.WriteEndElement(); // !rsm:SpecifiedExchangedDocumentContext
 

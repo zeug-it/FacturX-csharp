@@ -22,7 +22,7 @@ using System.Text;
 
 namespace FacturX
 {
-    public enum FacturXFormats
+    public enum ZUGFeRDFormats
     {
         /// <summary>
         /// Cross Industrie Invoice

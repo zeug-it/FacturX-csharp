@@ -45,21 +45,21 @@ namespace FacturX
         /// <param name="stream">The target stream for saving the invoice</param>
         /// <param name="format">Format of the target file</param>
         /// <param name="options">Optional `InvoiceFormatOptions`</param>
-        public override void Save(InvoiceDescriptor descriptor, Stream stream, FacturXFormats format = FacturXFormats.CII, InvoiceFormatOptions options = null)
+        public override void Save(InvoiceDescriptor descriptor, Stream stream, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null)
         {
             IInvoiceDescriptorWriter writer = null;
 
-            if (format == FacturXFormats.CII)
+            if (format == ZUGFeRDFormats.CII)
             {
                 writer = new InvoiceDescriptor23CIIWriter();
             }
-            else if ((format == FacturXFormats.UBL) && (descriptor.Profile == Profile.XRechnung))
+            else if ((format == ZUGFeRDFormats.UBL) && (descriptor.Profile == Profile.XRechnung))
             {
                 writer = new InvoiceDescriptor22UBLWriter();
             }
-            if ((format == FacturXFormats.UBL) && (descriptor.Profile != Profile.XRechnung) && writer == null)
+            if ((format == ZUGFeRDFormats.UBL) && (descriptor.Profile != Profile.XRechnung) && writer == null)
             {
-                throw new UnsupportedException($"Format {FacturXFormats.UBL.ToString()} is only allowed with Profile {Profile.XRechnung.ToString()}");
+                throw new UnsupportedException($"Format {ZUGFeRDFormats.UBL.ToString()} is only allowed with Profile {Profile.XRechnung.ToString()}");
             }
             if (writer == null)
             {                

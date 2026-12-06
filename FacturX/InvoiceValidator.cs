@@ -34,7 +34,7 @@ namespace FacturX
     /// </summary>
     public class InvoiceValidator
     {
-        public static void ValidateAndPrint(InvoiceDescriptor descriptor, FacturXVersion version, string filename = null)
+        public static void ValidateAndPrint(InvoiceDescriptor descriptor, ZUGFeRDVersion version, string filename = null)
         {
             ValidationResult validationResult = Validate(descriptor, version);
 
@@ -49,7 +49,7 @@ namespace FacturX
             }
         } // !ValidateAndPrint()
 
-        public static ValidationResult Validate(InvoiceDescriptor descriptor, FacturXVersion version)
+        public static ValidationResult Validate(InvoiceDescriptor descriptor, ZUGFeRDVersion version)
         {
             ValidationResult retval = new ValidationResult()
             {
@@ -333,7 +333,7 @@ namespace FacturX
             ValidationResult versionSpecificResults;
             switch (version)
             {
-                case FacturXVersion.Version1:
+                case ZUGFeRDVersion.Version1:
                 {
                     versionSpecificResults = _ValidateAccordingToVersion1(descriptor);
                     break;

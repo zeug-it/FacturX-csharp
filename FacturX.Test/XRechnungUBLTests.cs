@@ -33,7 +33,7 @@ namespace FacturX.Test
     public class XRechnungUBLTests : TestBase
     {
         private InvoiceProvider _InvoiceProvider = new InvoiceProvider();
-        private FacturXVersion _Version = FacturXVersion.Version23;
+        private ZUGFeRDVersion _Version = ZUGFeRDVersion.Version23;
         private static readonly XNamespace Cac = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
         private static readonly XNamespace Cbc = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
 
@@ -286,7 +286,7 @@ namespace FacturX.Test
         private XDocument _SaveUblDocument(InvoiceDescriptor descriptor)
         {
             using MemoryStream stream = new MemoryStream();
-            descriptor.Save(stream, _Version, Profile.XRechnung, FacturXFormats.UBL);
+            descriptor.Save(stream, _Version, Profile.XRechnung, ZUGFeRDFormats.UBL);
             return XDocument.Load(stream);
         }
 
@@ -516,7 +516,7 @@ namespace FacturX.Test
 
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -544,7 +544,7 @@ namespace FacturX.Test
             desc.AddSellerTaxRepresentativeTaxRegistration("DE999999999", TaxRegistrationSchemeID.VA);
 
             MemoryStream ms = new MemoryStream();
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
             // Verify XML structure: TaxRepresentativeParty must NOT contain nested cac:Party
             string content = Encoding.UTF8.GetString(ms.ToArray());
@@ -566,7 +566,7 @@ namespace FacturX.Test
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -589,7 +589,7 @@ namespace FacturX.Test
 
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, _Version, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, _Version, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -610,7 +610,7 @@ namespace FacturX.Test
 
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, _Version, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, _Version, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -636,7 +636,7 @@ namespace FacturX.Test
 
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, _Version, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, _Version, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -663,7 +663,7 @@ namespace FacturX.Test
             desc.AddApplicableTradeTax(basisAmount, percent, basisAmount / 100m * percent, TaxTypes.LOC, TaxCategoryCodes.K, allowanceChargeBasisAmount);
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, _Version, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, _Version, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -695,7 +695,7 @@ namespace FacturX.Test
 
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, _Version, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, _Version, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -753,7 +753,7 @@ namespace FacturX.Test
 
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, _Version, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, _Version, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -800,7 +800,7 @@ namespace FacturX.Test
 
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, _Version, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, _Version, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -854,7 +854,7 @@ namespace FacturX.Test
 
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, _Version, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, _Version, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -892,7 +892,7 @@ namespace FacturX.Test
 
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, _Version, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, _Version, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -920,7 +920,7 @@ namespace FacturX.Test
 
             desc.ActualDeliveryDate = timestamp;
 
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -954,7 +954,7 @@ namespace FacturX.Test
                 Country = shipToCountry
             };
 
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -992,7 +992,7 @@ namespace FacturX.Test
                 Country = shipToCountry
             };
 
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -1013,7 +1013,7 @@ namespace FacturX.Test
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -1049,7 +1049,7 @@ namespace FacturX.Test
             desc.AddTradePaymentTerms("#SKONTO#TAGE#14#PROZENT=0.00#BASISBETRAG=123.45#");
 
             MemoryStream ms = new MemoryStream();
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
             var lines = new StreamReader(ms).ReadToEnd().Split(new[] { "\n" }, StringSplitOptions.None).ToList();
 
@@ -1123,7 +1123,7 @@ namespace FacturX.Test
             desc.AddTradePaymentTerms("#SKONTO#TAGE#21#PROZENT=1.00#BASISBETRAG=123.45#");
 
             MemoryStream ms = new MemoryStream();
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
             var lines = new StreamReader(ms).ReadToEnd().Split(new[] { "\n" }, StringSplitOptions.None).ToList();
 
@@ -1214,7 +1214,7 @@ namespace FacturX.Test
                 BIC = bic2
             });
 
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -1245,7 +1245,7 @@ namespace FacturX.Test
 
             using (var stream = new MemoryStream())
             {
-                d.Save(stream, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+                d.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
                 stream.Seek(0, SeekOrigin.Begin);
                 InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(stream);
 
@@ -1260,14 +1260,14 @@ namespace FacturX.Test
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
 
             loadedInvoice.SetPaymentMeans(PaymentMeansTypeCodes.SEPACreditTransfer, "Hier sind Informationen", "DE75512108001245126199", "[Mandate reference identifier]");
             MemoryStream resultStream = new MemoryStream();
-            loadedInvoice.Save(resultStream, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            loadedInvoice.Save(resultStream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
             // test the raw xml file
             XmlDocument doc = new XmlDocument();
@@ -1291,13 +1291,13 @@ namespace FacturX.Test
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
 
             MemoryStream resultStream = new MemoryStream();
-            loadedInvoice.Save(resultStream, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            loadedInvoice.Save(resultStream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
             // test the raw xml file
             XmlDocument doc = new XmlDocument();
@@ -1387,7 +1387,7 @@ namespace FacturX.Test
 
             using (var stream = new MemoryStream())
             {
-                d.Save(stream, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+                d.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
                 stream.Seek(0, SeekOrigin.Begin);
 
                 // test the raw xml file
@@ -1474,7 +1474,7 @@ namespace FacturX.Test
 
             using (var stream = new MemoryStream())
             {
-                d.Save(stream, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+                d.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
                 stream.Seek(0, SeekOrigin.Begin);
 
                 // test the raw xml file
@@ -1560,7 +1560,7 @@ namespace FacturX.Test
 
             using (var stream = new MemoryStream())
             {
-                d.Save(stream, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+                d.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
                 stream.Seek(0, SeekOrigin.Begin);
 
                 // test the raw xml file
@@ -1579,7 +1579,7 @@ namespace FacturX.Test
             descriptor.AddApplicableTradeTax(123.00m, 0m, 0m, TaxTypes.VAT, TaxCategoryCodes.E, exemptionReasonCode: TaxExemptionReasonCodes.VATEX_EU_132, exemptionReason: "Tax exemption reason");
 
             MemoryStream ms = new MemoryStream();
-            descriptor.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            descriptor.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
             ms.Seek(0, SeekOrigin.Begin);
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -1599,7 +1599,7 @@ namespace FacturX.Test
             descriptor.AddNote(note);
 
             MemoryStream ms = new MemoryStream();
-            descriptor.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            descriptor.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
             ms.Seek(0, SeekOrigin.Begin);
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -1620,7 +1620,7 @@ namespace FacturX.Test
             descriptor.SetDespatchAdviceReferencedDocument(reference, adviseDate);
 
             MemoryStream ms = new MemoryStream();
-            descriptor.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            descriptor.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
             ms.Seek(0, SeekOrigin.Begin);
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -1640,7 +1640,7 @@ namespace FacturX.Test
             descriptor.SetReceivingAdviceReferencedDocument(reference, DateTime.Today);
 
             using MemoryStream stream = new MemoryStream();
-            descriptor.Save(stream, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            descriptor.Save(stream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             stream.Position = 0;
 
             XmlDocument document = new XmlDocument();
@@ -1815,7 +1815,7 @@ namespace FacturX.Test
                 taxType: TaxTypes.VAT);
 
             MemoryStream ms = new MemoryStream();
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
             desc = InvoiceDescriptor.Load(ms);
 
@@ -1857,10 +1857,10 @@ namespace FacturX.Test
 
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             string tempPath = Path.Combine(Path.GetTempPath(), "output.xml");
             Console.WriteLine($"Saving testfile for {nameof(TestDesignatedProductClassificationWithFullClassification)} to \"{tempPath}\"");
-            desc.Save(tempPath, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(tempPath, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             
             // string comparison
             ms.Seek(0, SeekOrigin.Begin);
@@ -1973,7 +1973,7 @@ namespace FacturX.Test
                 "987654321",
                 "Seller Company Ltd.");
             MemoryStream ms = new MemoryStream();
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
             ms.Seek(0, SeekOrigin.Begin);
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
             
@@ -1997,7 +1997,7 @@ namespace FacturX.Test
             desc.AddDebitorFinancialAccount("DE02120300000000202051", null);
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
             Assert.Contains("DE02120300000000202051", Encoding.UTF8.GetString(ms.ToArray()));
         } // !DebitorAccountWithoutPaymentMeansIsWritten()
@@ -2011,7 +2011,7 @@ namespace FacturX.Test
             desc.GetTradeAllowances().Last().Tax = null;
             MemoryStream ms = new MemoryStream();
 
-            desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL);
 
             Assert.Contains("No tax", Encoding.UTF8.GetString(ms.ToArray()));
         } // !DocumentAllowanceWithoutTaxIsWritten()

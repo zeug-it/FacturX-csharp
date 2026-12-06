@@ -146,11 +146,11 @@ namespace FacturX
         } // !FromString()
 
 
-        internal static string EnumToString(this Profile profile, FacturXVersion version)
+        internal static string EnumToString(this Profile profile, ZUGFeRDVersion version)
         {
             switch (version)
             {
-                case FacturXVersion.Version1:
+                case ZUGFeRDVersion.Version1:
                     switch (profile)
                     {
                         case Profile.Basic: return "urn:ferd:CrossIndustryDocument:invoice:1p0:basic";
@@ -158,7 +158,7 @@ namespace FacturX
                         case Profile.Extended: return "urn:ferd:CrossIndustryDocument:invoice:1p0:extended";
                         default: throw new Exception("Unsupported profile for ZUGFeRD version 1");
                     }
-                case FacturXVersion.Version20:
+                case ZUGFeRDVersion.Version20:
                     switch (profile)
                     {
                         case Profile.Minimum: return "urn:zugferd.de:2p0:minimum";
@@ -168,7 +168,7 @@ namespace FacturX
                         case Profile.Extended: return "urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended";
                         default: throw new Exception("Unsupported profile for ZUGFeRD version 20");
                     }
-                case FacturXVersion.Version23:
+                case ZUGFeRDVersion.Version23:
                     switch (profile)
                     {
                         case Profile.Minimum: return "urn:factur-x.eu:1p0:minimum";
@@ -183,7 +183,7 @@ namespace FacturX
                     }
                 default:
                     // return "";
-                    throw new UnsupportedException("New FacturXVersion '" + version + "' defined but not implemented!");
+                    throw new UnsupportedException("New ZUGFeRDVersion '" + version + "' defined but not implemented!");
             }
         } // !EnumToString()
 

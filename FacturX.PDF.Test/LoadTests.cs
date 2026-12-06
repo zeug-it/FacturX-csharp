@@ -98,7 +98,7 @@ namespace FacturX.PDF.Test
         private static MemoryStream _CreatePdfWithEmbeddedXml(int paddedXmlSize)
         {
             using MemoryStream xml = new MemoryStream();
-            new InvoiceProvider().CreateInvoice().Save(xml, FacturXVersion.Version23, Profile.Comfort);
+            new InvoiceProvider().CreateInvoice().Save(xml, ZUGFeRDVersion.Version23, Profile.Comfort);
             byte[] xmlBytes = xml.ToArray();
             byte[] content = new byte[Math.Max(paddedXmlSize, xmlBytes.Length)];
             Array.Fill(content, (byte)' ');

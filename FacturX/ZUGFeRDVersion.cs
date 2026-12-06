@@ -25,7 +25,7 @@ namespace FacturX
     /// <summary>
     /// Enumeration of the different ZUGFeRD versions supported by ZUGFeRD-csharp
     /// </summary>
-    public enum FacturXVersion
+    public enum ZUGFeRDVersion
     {
         /// <summary>
         /// Version 1.x - first public ZUGFeRD version
@@ -46,27 +46,27 @@ namespace FacturX
 
 
 
-    internal static class FacturXVersionExtensions
+    internal static class ZUGFeRDVersionExtensions
     {
-        public static FacturXVersion FromString(this FacturXVersion _, string s)
+        public static ZUGFeRDVersion FromString(this ZUGFeRDVersion _, string s)
         {
-            return EnumExtensions.StringToEnum<FacturXVersion>(s);
+            return EnumExtensions.StringToEnum<ZUGFeRDVersion>(s);
         } // !FromString()
 
 
-        public static string EnumToString(this FacturXVersion c)
+        public static string EnumToString(this ZUGFeRDVersion c)
         {
-            return EnumExtensions.EnumToString<FacturXVersion>(c);
+            return EnumExtensions.EnumToString<ZUGFeRDVersion>(c);
         } // !ToString()
 
 
-        public static string GetDottedVersion(this FacturXVersion c)
+        public static string GetDottedVersion(this ZUGFeRDVersion c)
         {
             switch (c)
             {
-                case FacturXVersion.Version1: return "1.0";
-                case FacturXVersion.Version20: return "2.0";
-                case FacturXVersion.Version23: return "2.3";
+                case ZUGFeRDVersion.Version1: return "1.0";
+                case ZUGFeRDVersion.Version20: return "2.0";
+                case ZUGFeRDVersion.Version23: return "2.3";
                 default: return string.Empty;
             }
         } // !GetDottedVersion()

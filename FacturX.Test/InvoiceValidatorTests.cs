@@ -102,7 +102,7 @@ namespace FacturX.Test
         {
             InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Messages));
         }
@@ -114,7 +114,7 @@ namespace FacturX.Test
             InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
             descriptor.TaxBasisAmount = null;
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsFalse(result.IsValid);
             Assert.IsTrue(result.Messages.Any(message => message.Contains("Kein TaxBasisAmount vorhanden", StringComparison.Ordinal)));
@@ -127,7 +127,7 @@ namespace FacturX.Test
             InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
             descriptor.TaxBasisAmount = 472m;
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsFalse(result.IsValid);
             Assert.IsTrue(result.Messages.Any(message => message.Contains("taxBasisTotal", StringComparison.Ordinal)));
@@ -145,7 +145,7 @@ namespace FacturX.Test
             descriptor.GrandTotalAmount = 236.10m;
             descriptor.DuePayableAmount = 236.10m;
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsFalse(result.IsValid);
             Assert.IsTrue(result.Messages.Any(message => message.Contains("BR-CO-13", StringComparison.Ordinal)));
@@ -158,7 +158,7 @@ namespace FacturX.Test
             InvoiceDescriptor descriptor = CreateBalancedInvoice();
             descriptor.AllowanceTotalAmount = 15m;
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsFalse(result.IsValid);
             Assert.IsTrue(result.Messages.Any(message => message.Contains("BR-CO-11", StringComparison.Ordinal)));
@@ -171,7 +171,7 @@ namespace FacturX.Test
             InvoiceDescriptor descriptor = CreateBalancedInvoice();
             descriptor.ChargeTotalAmount = 20m;
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsFalse(result.IsValid);
             Assert.IsTrue(result.Messages.Any(message => message.Contains("BR-CO-12", StringComparison.Ordinal)));
@@ -184,7 +184,7 @@ namespace FacturX.Test
             InvoiceDescriptor descriptor = CreateBalancedInvoice();
             descriptor.LineTotalAmount = null;
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsFalse(result.IsValid);
             Assert.IsTrue(result.Messages.Any(message => message.Contains("Kein LineTotalAmount vorhanden", StringComparison.Ordinal)));
@@ -192,11 +192,11 @@ namespace FacturX.Test
 
 
         [TestMethod]
-        [DataRow(FacturXVersion.Version20, 994, true, true)]
-        [DataRow(FacturXVersion.Version23, 999, true, true)]
-        [DataRow(FacturXVersion.Version23, 985, false, true)]
-        [DataRow(FacturXVersion.Version23, 999, true, false)]
-        public void LineTotalMatchesSumOfRoundedLineAmounts(FacturXVersion version, int unitPriceInMillis, bool declareLineAmounts, bool matchingTotal)
+        [DataRow(ZUGFeRDVersion.Version20, 994, true, true)]
+        [DataRow(ZUGFeRDVersion.Version23, 999, true, true)]
+        [DataRow(ZUGFeRDVersion.Version23, 985, false, true)]
+        [DataRow(ZUGFeRDVersion.Version23, 999, true, false)]
+        public void LineTotalMatchesSumOfRoundedLineAmounts(ZUGFeRDVersion version, int unitPriceInMillis, bool declareLineAmounts, bool matchingTotal)
         {
             InvoiceDescriptor descriptor = InvoiceDescriptor.CreateInvoice("RE-LINE-TOTAL", new DateTime(2026, 1, 15), CurrencyCodes.EUR);
             decimal unitPrice = unitPriceInMillis / 1000m;
@@ -238,7 +238,7 @@ namespace FacturX.Test
                 .SetParentLineId(parent.AssociatedDocument.LineID)
                 .SetLineStatus(LineStatusCodes.New, reason);
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Messages));
         }
@@ -250,7 +250,7 @@ namespace FacturX.Test
             InvoiceDescriptor descriptor = CreateInvoiceWithPriceBaseQuantity(10m);
             descriptor.TradeLineItems[0].LineTotalAmount = null;
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Messages));
         }
@@ -261,7 +261,7 @@ namespace FacturX.Test
         {
             InvoiceDescriptor descriptor = CreateInvoiceWithPriceBaseQuantity(0m);
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsFalse(result.IsValid);
             Assert.IsTrue(result.Messages.Any(message => message.Contains("BT-149", StringComparison.Ordinal)));
@@ -273,7 +273,7 @@ namespace FacturX.Test
         {
             InvoiceDescriptor descriptor = CreateBalancedInvoice(lineAllowance: 10m);
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Messages));
         }
@@ -284,7 +284,7 @@ namespace FacturX.Test
         {
             InvoiceDescriptor descriptor = CreateBalancedInvoice(lineCharge: 10m);
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Messages));
         }
@@ -296,7 +296,7 @@ namespace FacturX.Test
             InvoiceDescriptor descriptor = CreateBalancedInvoice();
             descriptor.TradeLineItems[0].AddTradeAllowance(CurrencyCodes.EUR, 110m, 10m, "Price allowance");
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Messages));
         }
@@ -307,7 +307,7 @@ namespace FacturX.Test
         {
             InvoiceDescriptor descriptor = CreateBalancedInvoice(prepaidAmount: 50m);
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Messages));
         }
@@ -318,7 +318,7 @@ namespace FacturX.Test
         {
             InvoiceDescriptor descriptor = CreateBalancedInvoice(roundingAmount: 0.05m);
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Messages));
         }
@@ -330,7 +330,7 @@ namespace FacturX.Test
             InvoiceDescriptor descriptor = CreateBalancedInvoice();
             descriptor.DuePayableAmount = null;
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsFalse(result.IsValid);
             Assert.IsTrue(result.Messages.Any(message => message.Contains("Kein DuePayableAmount vorhanden", StringComparison.Ordinal)));
@@ -343,7 +343,7 @@ namespace FacturX.Test
             InvoiceDescriptor descriptor = CreateBalancedInvoice(prepaidAmount: 50m, roundingAmount: 0.05m);
             descriptor.DuePayableAmount = descriptor.GrandTotalAmount.Value;
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsFalse(result.IsValid);
             Assert.IsTrue(result.Messages.Any(message => message.Contains("duePayable", StringComparison.Ordinal)));
@@ -356,7 +356,7 @@ namespace FacturX.Test
             InvoiceDescriptor descriptor = CreateBalancedInvoice(prepaidAmount: 50m);
             descriptor.GrandTotalAmount += 1m;
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsFalse(result.IsValid);
             Assert.IsTrue(result.Messages.Any(message => message.Contains(
@@ -373,7 +373,7 @@ namespace FacturX.Test
             AddTaxGroup(descriptor, "Group 5", 0.11m, 5m, 0.01m, TaxCategoryCodes.S);
             descriptor.SetTotals(0.22m, 0m, 0m, 0.22m, 0.03m, 0.25m, 0m, 0.25m);
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Messages));
         }
@@ -386,7 +386,7 @@ namespace FacturX.Test
             AddTaxGroup(descriptor, "Unrounded group", 0.03m, 19m, 0.0057m, TaxCategoryCodes.S);
             descriptor.SetTotals(0.03m, 0m, 0m, 0.03m, 0.0057m, 0.0357m, 0m, 0.0357m);
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsFalse(result.IsValid);
             Assert.IsTrue(result.Messages.Any(message => message.Contains("BR-DEC-20", StringComparison.Ordinal)));
@@ -400,7 +400,7 @@ namespace FacturX.Test
             AddTaxGroup(descriptor, "Standard rate", 100m, 19m, 19.50m, TaxCategoryCodes.S);
             descriptor.SetTotals(100m, 0m, 0m, 100m, 19.50m, 119.50m, 0m, 119.50m);
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Messages));
             Assert.IsTrue(result.Messages.Any(message => message.Contains("BR-CO-17 tolerance", StringComparison.Ordinal)));
@@ -415,7 +415,7 @@ namespace FacturX.Test
             descriptor.SetTotals(100m, 0m, 0m, 100m, 20.00m, 120.00m, 0m, 120.00m);
 
             // Validation is profile-independent, so preserve the inclusive Factur-X 1.08/1.09 boundary here.
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Messages));
             Assert.IsTrue(result.Messages.Any(message => message.Contains("BR-CO-17 tolerance", StringComparison.Ordinal)));
@@ -429,7 +429,7 @@ namespace FacturX.Test
             AddTaxGroup(descriptor, "Standard rate", 100m, 19m, 20.50m, TaxCategoryCodes.S);
             descriptor.SetTotals(100m, 0m, 0m, 100m, 20.50m, 120.50m, 0m, 120.50m);
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsFalse(result.IsValid);
             Assert.IsTrue(result.Messages.Any(message => message.Contains("BR-CO-17:", StringComparison.Ordinal)));
@@ -443,7 +443,7 @@ namespace FacturX.Test
             AddTaxGroup(descriptor, "Negative midpoint", -0.025m, 20m, -0.01m, TaxCategoryCodes.S);
             descriptor.SetTotals(-0.025m, 0m, 0m, -0.025m, -0.01m, -0.035m, 0m, -0.035m);
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Messages));
         }
@@ -455,7 +455,7 @@ namespace FacturX.Test
             InvoiceDescriptor descriptor = CreateBalancedInvoice();
             descriptor.AddApplicableTradeTax(200m, 5m, 10m, TaxTypes.AAA, TaxCategoryCodes.S);
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Messages));
         }
@@ -467,7 +467,7 @@ namespace FacturX.Test
             InvoiceDescriptor descriptor = CreateBalancedInvoice();
             descriptor.Taxes[0].TypeCode = null;
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsFalse(result.IsValid);
             Assert.IsTrue(result.Messages.Any(message => message.Contains("Tax type code is required", StringComparison.Ordinal)));
@@ -482,7 +482,7 @@ namespace FacturX.Test
             AddTaxGroup(descriptor, "Lower rate", 100m, 7m, 5.00m, TaxCategoryCodes.AA);
             descriptor.SetTotals(200m, 0m, 0m, 200m, 14.00m, 214.00m, 0m, 214.00m);
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.IsFalse(result.IsValid);
             Assert.AreEqual(2, result.Messages.Count(message => message.Contains("BR-CO-17", StringComparison.Ordinal)));
@@ -494,11 +494,11 @@ namespace FacturX.Test
         {
             InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version1);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version1);
             Assert.IsTrue(result.IsValid, string.Join(Environment.NewLine, result.Messages));
 
             descriptor.ShipTo = new Party { Name = "Recipient", GlobalID = new GlobalID(GlobalIDSchemeIdentifiers.Sirene, "123") };
-            result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version1);
+            result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version1);
 
             Assert.IsFalse(result.IsValid);
             Assert.AreEqual("Global identifier scheme Sirene is not supported for recipients (ShipTo) in ZUGFeRD 1.0",
@@ -512,7 +512,7 @@ namespace FacturX.Test
             descriptor.AddTradeAllowance(null, CurrencyCodes.EUR, 5m, "No tax", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
             descriptor.GetTradeAllowances()[0].Tax = null;
 
-            ValidationResult result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+            ValidationResult result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
 
             Assert.Contains("==> subtracted 5.00 from %", result.Messages);
         }
@@ -528,7 +528,7 @@ namespace FacturX.Test
             try
             {
                 System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
-                result = InvoiceValidator.Validate(descriptor, FacturXVersion.Version23);
+                result = InvoiceValidator.Validate(descriptor, ZUGFeRDVersion.Version23);
             }
             finally
             {

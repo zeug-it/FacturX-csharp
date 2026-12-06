@@ -73,13 +73,13 @@ namespace FacturX.PDF
         } // !LoadFromPdf()
 
 
-        public static async Task SaveToPdfAsync(Stream targetPdfStream, FacturXVersion version, Profile profile, FacturXFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor, string password = null)
+        public static async Task SaveToPdfAsync(Stream targetPdfStream, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor, string password = null)
         {
             await InvoiceDescriptorPdfSaver.SaveAsync(targetPdfStream, version, profile, format, pdfSourceStream, descriptor, password);
         } // !SaveToPdfAsync()
 
 
-        public static void SaveToPdf(Stream targetPdfStream, FacturXVersion version, Profile profile, FacturXFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor, string password = null)
+        public static void SaveToPdf(Stream targetPdfStream, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor, string password = null)
         {
             InvoiceDescriptorPdfSaver.SaveAsync(targetPdfStream, version, profile, format, pdfSourceStream, descriptor, password)
                 .GetAwaiter()
@@ -102,7 +102,7 @@ namespace FacturX.PDF
         /// <param name="descriptor"></param>
         /// <param name="password"></param>
         /// <returns></returns>
-        public static async Task SaveToPdfAsync(string targetPdfPath, FacturXVersion version, Profile profile, FacturXFormats format, string pdfSourcePath, InvoiceDescriptor descriptor, string password = null)
+        public static async Task SaveToPdfAsync(string targetPdfPath, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, string pdfSourcePath, InvoiceDescriptor descriptor, string password = null)
         {
             await InvoiceDescriptorPdfSaver.SaveAsync(targetPdfPath, version, profile, format, pdfSourcePath, descriptor, password);
         } // !SaveToPdfAsync()
@@ -123,7 +123,7 @@ namespace FacturX.PDF
         /// <param name="descriptor"></param>
         /// <param name="password"></param>
         /// <returns></returns>
-        public static void SaveToPdf(string targetPdfPath, FacturXVersion version, Profile profile, FacturXFormats format, string pdfSourcePath, InvoiceDescriptor descriptor, string password = null)
+        public static void SaveToPdf(string targetPdfPath, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, string pdfSourcePath, InvoiceDescriptor descriptor, string password = null)
         {
             InvoiceDescriptorPdfSaver.SaveAsync(targetPdfPath, version, profile, format, pdfSourcePath, descriptor, password)
                 .GetAwaiter()

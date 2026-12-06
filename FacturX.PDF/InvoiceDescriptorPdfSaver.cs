@@ -33,7 +33,7 @@ namespace FacturX.PDF
 {
     internal class InvoiceDescriptorPdfSaver
     {
-        internal static async Task SaveAsync(Stream targetStream, FacturXVersion version, Profile profile, FacturXFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor, string password = null)
+        internal static async Task SaveAsync(Stream targetStream, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor, string password = null)
         {
             if (pdfSourceStream == null)
             {
@@ -75,7 +75,7 @@ namespace FacturX.PDF
         } // !SaveAsync()
 
 
-        internal static async Task SaveAsync(string targetPath, FacturXVersion version, Profile profile, FacturXFormats format, string pdfSourcePath, InvoiceDescriptor descriptor, string password = null)
+        internal static async Task SaveAsync(string targetPath, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, string pdfSourcePath, InvoiceDescriptor descriptor, string password = null)
         {
             if (!File.Exists(pdfSourcePath))
             {
@@ -97,7 +97,7 @@ namespace FacturX.PDF
         } // !SaveAsync()
 
 
-        private static byte[] _CreateFacturXBytes(Stream pdfStream, MemoryStream xmlStream, FacturXVersion version, Profile profile, string invoiceFilename, string documentTitle = null, string documentDescription = null, string password = null)
+        private static byte[] _CreateFacturXBytes(Stream pdfStream, MemoryStream xmlStream, ZUGFeRDVersion version, Profile profile, string invoiceFilename, string documentTitle = null, string documentDescription = null, string password = null)
         {
             if (pdfStream == null)
             {
@@ -228,13 +228,13 @@ namespace FacturX.PDF
             string xmpVersion;            
             switch (version)
             {
-                case FacturXVersion.Version1:
+                case ZUGFeRDVersion.Version1:
                     xmpVersion = "1.0";
                     break;
-                case FacturXVersion.Version20:
+                case ZUGFeRDVersion.Version20:
                     xmpVersion = "2p0";
                     break;
-                case FacturXVersion.Version23:
+                case ZUGFeRDVersion.Version23:
                     xmpVersion = (profile == Profile.XRechnung) ? "3.0" : "1.0"; // ZUGFeRD 2.3 = Factur-X 1.0
                     break;
                 default:
@@ -244,9 +244,9 @@ namespace FacturX.PDF
             var metadataResource = "";
             switch (version)
             {
-                case FacturXVersion.Version1: metadataResource = "FacturX.PDF.Resources.PdfMetadataTemplate-1.0.xml"; break;
-                case FacturXVersion.Version20: metadataResource = "FacturX.PDF.Resources.PdfMetadataTemplate-2.0.xml"; break;
-                case FacturXVersion.Version23: metadataResource = "FacturX.PDF.Resources.PdfMetadataTemplate-2.3.xml"; break;
+                case ZUGFeRDVersion.Version1: metadataResource = "FacturX.PDF.Resources.PdfMetadataTemplate-1.0.xml"; break;
+                case ZUGFeRDVersion.Version20: metadataResource = "FacturX.PDF.Resources.PdfMetadataTemplate-2.0.xml"; break;
+                case ZUGFeRDVersion.Version23: metadataResource = "FacturX.PDF.Resources.PdfMetadataTemplate-2.3.xml"; break;
             }
 
             string pdfMetadataTemplate = System.Text.Encoding.Default.GetString(_LoadEmbeddedResource(metadataResource));
@@ -465,13 +465,13 @@ namespace FacturX.PDF
             return match;
         }
 
-        private static string _DetermineFilenameBasedOnVersionAndProfile(FacturXVersion version, Profile profile)
+        private static string _DetermineFilenameBasedOnVersionAndProfile(ZUGFeRDVersion version, Profile profile)
         {
-            if (version == FacturXVersion.Version1)
+            if (version == ZUGFeRDVersion.Version1)
             {
                 return "ZUGFeRD-invoice.xml";
             }
-            else if (version == FacturXVersion.Version20)
+            else if (version == ZUGFeRDVersion.Version20)
             {
                 return "zugferd-invoice.xml";
             }

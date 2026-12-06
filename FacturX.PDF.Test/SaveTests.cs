@@ -43,7 +43,7 @@ namespace FacturX.PDF.Test
             targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
             
             InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
-            await InvoicePdfProcessor.SaveToPdfAsync(targetPath, FacturXVersion.Version23, Profile.Comfort, FacturXFormats.CII, sourcePath, descriptor);
+            await InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor);
 
             /* how to test? */
         } // !BasicSaveExampleFile()
@@ -59,7 +59,7 @@ namespace FacturX.PDF.Test
             targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
 
             InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
-            await InvoicePdfProcessor.SaveToPdfAsync(targetPath, FacturXVersion.Version23, Profile.Comfort, FacturXFormats.CII, sourcePath, descriptor);
+            await InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor);
 
             // very basic test
             string result = System.IO.File.ReadAllText(targetPath);
@@ -138,9 +138,9 @@ namespace FacturX.PDF.Test
             // --- Act ---
             await InvoicePdfProcessor.SaveToPdfAsync(
                 targetPath,
-                FacturXVersion.Version23,
+                ZUGFeRDVersion.Version23,
                 Profile.Comfort,
-                FacturXFormats.CII,
+                ZUGFeRDFormats.CII,
                 sourcePath,
                 descriptor
             );
@@ -208,7 +208,7 @@ namespace FacturX.PDF.Test
             MemoryStream targetStream = new MemoryStream();
             using (FileStream sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
             {                
-                await InvoicePdfProcessor.SaveToPdfAsync(targetStream, FacturXVersion.Version23, Profile.Comfort, FacturXFormats.CII, sourceStream, descriptor);
+                await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourceStream, descriptor);
             }
 
             /* how to test? */
@@ -225,7 +225,7 @@ namespace FacturX.PDF.Test
             targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
 
             InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
-            await Assert.ThrowsExceptionAsync<FileNotFoundException>(() => InvoicePdfProcessor.SaveToPdfAsync(targetPath, FacturXVersion.Version23, Profile.Comfort, FacturXFormats.CII, sourcePath, descriptor));
+            await Assert.ThrowsExceptionAsync<FileNotFoundException>(() => InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor));
         } // !BasicSaveFromNonExistingPdfFile()
 
 
@@ -239,7 +239,7 @@ namespace FacturX.PDF.Test
             targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
 
             InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
-            await InvoicePdfProcessor.SaveToPdfAsync(targetPath, FacturXVersion.Version23, Profile.Comfort, FacturXFormats.CII, sourcePath, descriptor, password: "SecretPassw.rd");
+            await InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor, password: "SecretPassw.rd");
         } // !TestFileWithPassword()
 
 
@@ -253,7 +253,7 @@ namespace FacturX.PDF.Test
             MemoryStream targetStream = new MemoryStream();
             using (FileStream sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
             {
-                await InvoicePdfProcessor.SaveToPdfAsync(targetStream, FacturXVersion.Version1, Profile.Comfort, FacturXFormats.CII, sourceStream, descriptor);
+                await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version1, Profile.Comfort, ZUGFeRDFormats.CII, sourceStream, descriptor);
             }            
 
             string pdfRawString = System.Text.Encoding.UTF8.GetString(targetStream.ToArray());
@@ -276,7 +276,7 @@ namespace FacturX.PDF.Test
             MemoryStream targetStream = new MemoryStream();
             using (FileStream sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
             {
-                await InvoicePdfProcessor.SaveToPdfAsync(targetStream, FacturXVersion.Version20, Profile.Comfort, FacturXFormats.CII, sourceStream, descriptor);
+                await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version20, Profile.Comfort, ZUGFeRDFormats.CII, sourceStream, descriptor);
             }            
 
             string pdfRawString = System.Text.Encoding.UTF8.GetString(targetStream.ToArray());
@@ -299,7 +299,7 @@ namespace FacturX.PDF.Test
             MemoryStream targetStream = new MemoryStream();
             using (FileStream sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
             {
-                await InvoicePdfProcessor.SaveToPdfAsync(targetStream, FacturXVersion.Version23, Profile.Comfort, FacturXFormats.CII, sourceStream, descriptor);
+                await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourceStream, descriptor);
             }            
 
             string pdfRawString = System.Text.Encoding.UTF8.GetString(targetStream.ToArray());
@@ -322,7 +322,7 @@ namespace FacturX.PDF.Test
             MemoryStream targetStream = new MemoryStream();
             using (FileStream sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
             {
-                await InvoicePdfProcessor.SaveToPdfAsync(targetStream, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.CII, sourceStream, descriptor);
+                await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.CII, sourceStream, descriptor);
             }            
 
             string pdfRawString = System.Text.Encoding.UTF8.GetString(targetStream.ToArray());
@@ -345,7 +345,7 @@ namespace FacturX.PDF.Test
             MemoryStream targetStream = new MemoryStream();
             using (FileStream sourceStream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read))
             {
-                await InvoicePdfProcessor.SaveToPdfAsync(targetStream, FacturXVersion.Version23, Profile.Extended, FacturXFormats.CII, sourceStream, descriptor);
+                await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version23, Profile.Extended, ZUGFeRDFormats.CII, sourceStream, descriptor);
             }
 
             // no exception shall be thrown here, even if the source PDF is missing the BaseFont entry in its font definitions. The save process should be able to handle this gracefully and embed the necessary fonts as needed.

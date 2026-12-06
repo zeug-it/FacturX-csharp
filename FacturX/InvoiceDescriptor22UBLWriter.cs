@@ -39,7 +39,7 @@ namespace FacturX
         /// <summary>
         /// Schreibt UBL; BR-53 und R054 koppeln BT-6 an die tatsächliche BT-111-Ausgabe.
         /// </summary>
-        public override void Save(InvoiceDescriptor descriptor, Stream stream, FacturXFormats format = FacturXFormats.UBL, InvoiceFormatOptions options = null)
+        public override void Save(InvoiceDescriptor descriptor, Stream stream, ZUGFeRDFormats format = ZUGFeRDFormats.UBL, InvoiceFormatOptions options = null)
         {
             if (!stream.CanWrite)
             {
@@ -95,7 +95,7 @@ namespace FacturX
             #endregion
 
 
-            _Writer.WriteElementString("cbc", "CustomizationID", Profile.XRechnung.EnumToString(FacturXVersion.Version23));
+            _Writer.WriteElementString("cbc", "CustomizationID", Profile.XRechnung.EnumToString(ZUGFeRDVersion.Version23));
             _Writer.WriteElementString("cbc", "ProfileID", "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0");
 
             _Writer.WriteElementString("cbc", "ID", this._Descriptor.InvoiceNo); //Rechnungsnummer
