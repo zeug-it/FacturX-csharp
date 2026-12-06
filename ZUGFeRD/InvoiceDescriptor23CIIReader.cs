@@ -18,6 +18,7 @@
  */
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Xml;
@@ -904,7 +905,7 @@ namespace ZUGFeRD
 
                     if (parts[2].StartsWith("TAGE="))
                     {
-                        if (int.TryParse(parts[2].Substring(5), out int dueDays))
+                        if (int.TryParse(parts[2].Substring(5), NumberStyles.Integer, CultureInfo.InvariantCulture, out int dueDays))
                             paymentTerms.DueDays = dueDays;
                     }
 
