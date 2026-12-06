@@ -29,6 +29,11 @@ namespace FacturX
         private ProfileAwareXmlTextWriter _Writer;
         private InvoiceDescriptor _Descriptor;
 
+        /// <summary>
+        /// cac:OrderReference/cbc:ID when only the sales order reference (BT-14) is known (Peppol BIS Billing 3.0).
+        /// </summary>
+        internal const string NoOrderReference = "NA";
+
         private readonly Profile ALL_PROFILES = Profile.Minimum | Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung;
 
         /// <summary>
@@ -107,17 +112,24 @@ namespace FacturX
                 _Writer.WriteElementString("cbc", "DueDate", _formatDate(dueDate.Value, false, true));
             }
 
+            // BT-7 and BT-8 are document level in UBL; the model keeps them per tax (like CII). BR-CO-3: mutually exclusive.
+            DateTime? taxPointDate = this._Descriptor.GetApplicableTradeTaxes().FirstOrDefault(t => t.TaxPointDate.HasValue)?.TaxPointDate;
+            DateTypeCodes? dueDateTypeCode = taxPointDate.HasValue ? null
+                : this._Descriptor.GetApplicableTradeTaxes().FirstOrDefault(t => t.DueDateTypeCode.HasValue)?.DueDateTypeCode;
+
             if (isInvoice)
             {
                 _Writer.WriteElementString("cbc", "InvoiceTypeCode", String.Format("{0}", EnumExtensions.EnumToString<InvoiceType>(this._Descriptor.Type))); //Code für den Rechnungstyp
+                _writeNotes(_Writer, this._Descriptor.Notes);
+                _writeTaxPointDate(taxPointDate);
             }
             else
             {
+                // The credit note schema places TaxPointDate before the type code.
+                _writeTaxPointDate(taxPointDate);
                 _Writer.WriteElementString("cbc", "CreditNoteTypeCode", String.Format("{0}", EnumExtensions.EnumToString<InvoiceType>(this._Descriptor.Type))); //Code für den Rechnungstyp
+                _writeNotes(_Writer, this._Descriptor.Notes);
             }
-
-
-            _writeNotes(_Writer, this._Descriptor.Notes);
 
             _Writer.WriteElementString("cbc", "DocumentCurrencyCode", this._Descriptor.Currency.EnumToString());
 
@@ -152,7 +164,7 @@ namespace FacturX
 
             _Writer.WriteOptionalElementString("cbc", "BuyerReference", this._Descriptor.ReferenceOrderNo);
 
-            if (this._Descriptor.BillingPeriodStart.HasValue || this._Descriptor.BillingPeriodEnd.HasValue)
+            if (this._Descriptor.BillingPeriodStart.HasValue || this._Descriptor.BillingPeriodEnd.HasValue || dueDateTypeCode.HasValue)
             {
                 _Writer.WriteStartElement("cac", "InvoicePeriod");
 
@@ -164,18 +176,23 @@ namespace FacturX
                 {
                     _Writer.WriteElementString("cbc", "EndDate", _formatDate(this._Descriptor.BillingPeriodEnd.Value, false, true));
                 }
+                if (dueDateTypeCode.HasValue)
+                {
+                    _Writer.WriteOptionalElementString("cbc", "DescriptionCode", UBLDateTypeCodeMapper.Map(dueDateTypeCode.Value)); // BT-8
+                }
 
                 _Writer.WriteEndElement(); // !InvoicePeriod
             }
 
             // OrderReference is optional
-            if (!string.IsNullOrWhiteSpace(this._Descriptor.OrderNo))
+            string salesOrderId = this._Descriptor.SellerOrderReferencedDocument?.ID;
+            if (!string.IsNullOrWhiteSpace(this._Descriptor.OrderNo) || !string.IsNullOrWhiteSpace(salesOrderId))
             {
                 _WriteComment(_Writer, options, InvoiceCommentConstants.BuyerOrderReferencedDocumentComment);
                 _Writer.WriteStartElement("cac", "OrderReference");
-                _Writer.WriteElementString("cbc", "ID", this._Descriptor.OrderNo);
-                _Writer.WriteOptionalElementString("cbc", "SalesOrderID",
-                    this._Descriptor.SellerOrderReferencedDocument?.ID);
+                // cbc:ID is mandatory in UBL; Peppol BIS 3.0 prescribes "NA" when only BT-14 is known.
+                _Writer.WriteElementString("cbc", "ID", string.IsNullOrWhiteSpace(this._Descriptor.OrderNo) ? NoOrderReference : this._Descriptor.OrderNo);
+                _Writer.WriteOptionalElementString("cbc", "SalesOrderID", salesOrderId); // BT-14
                 _Writer.WriteEndElement(); // !OrderReference
             }
 
@@ -238,24 +255,25 @@ namespace FacturX
                     }
                     _Writer.WriteOptionalElementString("cbc", "DocumentDescription", document.Name); // BT-123
 
-                    if (document.AttachmentBinaryObject != null)
+                    if (document.AttachmentBinaryObject != null || !string.IsNullOrWhiteSpace(document.URIID))
                     {
                         _Writer.WriteStartElement("cac", "Attachment");
 
-                        _Writer.WriteStartElement("cbc", "EmbeddedDocumentBinaryObject"); // BT-125
-                        _Writer.WriteAttributeString("filename", document.Filename);
-                        _Writer.WriteAttributeString("mimeCode", MimeTypeMapper.GetMimeType(document.Filename));
-                        _Writer.WriteValue(Convert.ToBase64String(document.AttachmentBinaryObject));
-                        _Writer.WriteEndElement(); // !cbc:EmbeddedDocumentBinaryObject
+                        if (document.AttachmentBinaryObject != null)
+                        {
+                            _Writer.WriteStartElement("cbc", "EmbeddedDocumentBinaryObject"); // BT-125
+                            _Writer.WriteAttributeString("filename", document.Filename);
+                            _Writer.WriteAttributeString("mimeCode", MimeTypeMapper.GetMimeType(document.Filename));
+                            _Writer.WriteValue(Convert.ToBase64String(document.AttachmentBinaryObject));
+                            _Writer.WriteEndElement(); // !cbc:EmbeddedDocumentBinaryObject
+                        }
 
-                        /*
-                         // not supported yet
-                        _Writer.WriteStartElement("cac", "ExternalReference");
-                        _Writer.WriteStartElement("cbc", "URI"); // BT-124
-                        _Writer.WriteValue("");
-                        _Writer.WriteEndElement(); // !cbc:URI
-                        _Writer.WriteEndElement(); // !cac:ExternalReference
-                        */
+                        if (!string.IsNullOrWhiteSpace(document.URIID))
+                        {
+                            _Writer.WriteStartElement("cac", "ExternalReference");
+                            _Writer.WriteElementString("cbc", "URI", document.URIID); // BT-124
+                            _Writer.WriteEndElement(); // !cac:ExternalReference
+                        }
 
                         _Writer.WriteEndElement(); // !cac:Attachment
                     }
@@ -296,6 +314,8 @@ namespace FacturX
             _WriteComment(_Writer, options, InvoiceCommentConstants.BuyerTradePartyComment);
             _writeOptionalParty(_Writer, PartyTypes.BuyerTradeParty, this._Descriptor.Buyer, this._Descriptor.BuyerContact, this._Descriptor.BuyerElectronicAddress, this._Descriptor.BuyerTaxRegistration);
             #endregion
+
+            _writePayeeParty(_Writer, this._Descriptor.Payee);
 
             if (this._Descriptor.SellerTaxRepresentative != null)
             {
@@ -726,6 +746,9 @@ namespace FacturX
             _Writer.WriteValue(_formatDecimal(lineTotalAmount));
             _Writer.WriteEndElement(); // cbc:LineExtensionAmount
 
+            _Writer.WriteOptionalElementString("cbc", "AccountingCost", // BT-133, 0..1
+                tradeLineItem.ReceivableSpecifiedTradeAccountingAccounts?.FirstOrDefault(a => !string.IsNullOrWhiteSpace(a.TradeAccountID))?.TradeAccountID);
+
             if (tradeLineItem.BillingPeriodStart.HasValue || tradeLineItem.BillingPeriodEnd.HasValue)
             {
                 _Writer.WriteStartElement("cac", "InvoicePeriod");
@@ -741,6 +764,13 @@ namespace FacturX
                 }
 
                 _Writer.WriteEndElement(); // !InvoicePeriod
+            }
+
+            if (!string.IsNullOrWhiteSpace(tradeLineItem.BuyerOrderReferencedDocument?.LineID))
+            {
+                _Writer.WriteStartElement("cac", "OrderLineReference");
+                _Writer.WriteElementString("cbc", "LineID", tradeLineItem.BuyerOrderReferencedDocument.LineID); // BT-132
+                _Writer.WriteEndElement(); // !OrderLineReference
             }
 
             foreach (AdditionalReferencedDocument document in tradeLineItem.AdditionalReferencedDocuments
@@ -791,6 +821,26 @@ namespace FacturX
                 _Writer.WriteEndElement(); //!SellersItemIdentification
             }
 
+            if (!string.IsNullOrWhiteSpace(tradeLineItem.GlobalID?.ID))
+            {
+                _Writer.WriteStartElement("cac", "StandardItemIdentification");
+                _Writer.WriteStartElement("cbc", "ID"); // BT-157
+                if (!string.IsNullOrWhiteSpace(tradeLineItem.GlobalID.GetSchemeID()))
+                {
+                    _Writer.WriteAttributeString("schemeID", tradeLineItem.GlobalID.GetSchemeID()); // BT-157-1
+                }
+                _Writer.WriteValue(tradeLineItem.GlobalID.ID);
+                _Writer.WriteEndElement(); // !ID
+                _Writer.WriteEndElement(); //!StandardItemIdentification
+            }
+
+            if (tradeLineItem.OriginTradeCountry.HasValue)
+            {
+                _Writer.WriteStartElement("cac", "OriginCountry");
+                _Writer.WriteElementString("cbc", "IdentificationCode", tradeLineItem.OriginTradeCountry.Value.EnumToString()); // BT-159
+                _Writer.WriteEndElement(); //!OriginCountry
+            }
+
             _writeIncludedReferencedProducts(_Writer, tradeLineItem.IncludedReferencedProducts);
             _WriteCommodityClassification(_Writer, tradeLineItem.GetDesignatedProductClassifications());
 
@@ -827,37 +877,30 @@ namespace FacturX
                 _Writer.WriteEndElement();
             }
 
-            IList<AbstractTradeAllowanceCharge> charges = tradeLineItem.GetTradeAllowanceCharges();
-            if (charges.Count > 0) // only one charge possible in UBL
+            // Only one price allowance possible in UBL; it carries the gross price (BT-148).
+            // Like the CII writer for XRechnung (PEPPOL-EN16931-R046), the gross price is written only together with a price discount.
+            AbstractTradeAllowanceCharge priceAllowanceCharge = tradeLineItem.GetTradeAllowanceCharges().FirstOrDefault();
+            if (priceAllowanceCharge != null)
             {
-                if (charges[0] is AbstractTradeAllowanceCharge tradeAllowanceCharge)
+                _Writer.WriteStartElement("cac", "AllowanceCharge");
+                _Writer.WriteElementString("cbc", "ChargeIndicator", priceAllowanceCharge is TradeCharge ? "true" : "false");
+
+                _Writer.WriteStartElement("cbc", "Amount"); // BT-147
+                _Writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
+                _Writer.WriteValue(_formatDecimal(priceAllowanceCharge.ActualAmount));
+                _Writer.WriteEndElement();
+
+                // BT-148 is the gross price itself; the allowance basis is only the fallback
+                decimal? grossUnitPrice = tradeLineItem.GrossUnitPrice ?? priceAllowanceCharge.BasisAmount;
+                if (grossUnitPrice.HasValue) // BT-148 is optional
                 {
-                    _Writer.WriteStartElement("cac", "AllowanceCharge");
-
-                    if (tradeAllowanceCharge is TradeAllowance)
-                    {
-                        _Writer.WriteElementString("cbc", "ChargeIndicator", "false");
-                    }
-                    else
-                    {
-                        _Writer.WriteElementString("cbc", "ChargeIndicator", "true");
-                    }
-
-                    _Writer.WriteStartElement("cbc", "Amount"); // BT-147
+                    _Writer.WriteStartElement("cbc", "BaseAmount"); // BT-148
                     _Writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
-                    _Writer.WriteValue(_formatDecimal(tradeAllowanceCharge.ActualAmount));
+                    _Writer.WriteValue(_formatDecimal(grossUnitPrice.Value, 4));
                     _Writer.WriteEndElement();
-
-                    if (tradeAllowanceCharge.BasisAmount != null) // BT-148 is optional
-                    {
-                        _Writer.WriteStartElement("cbc", "BaseAmount"); // BT-148
-                        _Writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
-                        _Writer.WriteValue(_formatDecimal(tradeAllowanceCharge.BasisAmount));
-                        _Writer.WriteEndElement();
-                    }
-
-                    _Writer.WriteEndElement(); // !AllowanceCharge()
                 }
+
+                _Writer.WriteEndElement(); // !AllowanceCharge()
             }
 
             _Writer.WriteEndElement(); //!Price
@@ -1182,6 +1225,63 @@ namespace FacturX
             }
         } // !_writeOptionalParty()
 
+        /// <summary>
+        /// BG-10: EN 16931-3-2 maps only BT-59, BT-60 and BT-61; Peppol forbids EndpointID and advises against an address.
+        /// </summary>
+        private static void _writePayeeParty(ProfileAwareXmlTextWriter writer, Party payee)
+        {
+            if (payee == null)
+            {
+                return;
+            }
+
+            writer.WriteStartElement("cac", "PayeeParty");
+
+            GlobalID identifier = !String.IsNullOrWhiteSpace(payee.GlobalID?.ID) ? payee.GlobalID : payee.ID;
+            if (!String.IsNullOrWhiteSpace(identifier?.ID))
+            {
+                writer.WriteStartElement("cac", "PartyIdentification");
+                writer.WriteStartElement("cbc", "ID"); // BT-60
+                if (!String.IsNullOrWhiteSpace(identifier.GetSchemeID()))
+                {
+                    writer.WriteAttributeString("schemeID", identifier.GetSchemeID()); // BT-60-1
+                }
+                writer.WriteValue(identifier.ID);
+                writer.WriteEndElement(); // !ID
+                writer.WriteEndElement(); // !PartyIdentification
+            }
+
+            writer.WriteStartElement("cac", "PartyName");
+            writer.WriteElementString("cbc", "Name", payee.Name ?? String.Empty); // BT-59, mandatory in BG-10
+            writer.WriteEndElement(); // !PartyName
+
+            GlobalID legalId = payee.SpecifiedLegalOrganization?.ID;
+            if (!String.IsNullOrWhiteSpace(legalId?.ID))
+            {
+                writer.WriteStartElement("cac", "PartyLegalEntity");
+                writer.WriteStartElement("cbc", "CompanyID"); // BT-61
+                if (!String.IsNullOrWhiteSpace(legalId.GetSchemeID()))
+                {
+                    writer.WriteAttributeString("schemeID", legalId.GetSchemeID()); // BT-61-1
+                }
+                writer.WriteValue(legalId.ID);
+                writer.WriteEndElement(); // !CompanyID
+                writer.WriteEndElement(); // !PartyLegalEntity
+            }
+
+            writer.WriteEndElement(); // !PayeeParty
+        } // !_writePayeeParty()
+
+
+        private void _writeTaxPointDate(DateTime? taxPointDate)
+        {
+            if (taxPointDate.HasValue)
+            {
+                _Writer.WriteElementString("cbc", "TaxPointDate", _formatDate(taxPointDate.Value, false, true)); // BT-7
+            }
+        } // !_writeTaxPointDate()
+
+
         private void _writeIncludedReferencedProducts(ProfileAwareXmlTextWriter writer, List<IncludedReferencedProduct> includedReferencedProducts)
         {
             if (includedReferencedProducts.Count > 0)
@@ -1214,7 +1314,9 @@ namespace FacturX
             {
                 foreach (Note note in notes)
                 {
-                    writer.WriteElementString("cbc", "Note", note.Content);
+                    // BT-21 has no UBL element; XRechnung carries it as "#ADU#text" (read back by the UBL reader).
+                    string content = note.SubjectCode.HasValue ? $"#{note.SubjectCode.Value.EnumToString()}#{note.Content}" : note.Content;
+                    writer.WriteElementString("cbc", "Note", content);
                 }
             }
         } // !_writeNotes()
