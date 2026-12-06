@@ -27,7 +27,7 @@ namespace ZUGFeRD.Test
     /// <summary>
     /// Writes every invoice XML of demodata/ and documentation/ in every version, profile and format
     /// into the directory named by the environment variable GOLDEN_OUT, so two builds can be compared
-    /// with <c>diff -r</c>. Does nothing when GOLDEN_OUT is not set.
+    /// with <c>diff -r</c>. Reported as inconclusive when GOLDEN_OUT is not set.
     /// </summary>
     [TestClass]
     public class GoldenOutputTests
@@ -38,7 +38,7 @@ namespace ZUGFeRD.Test
             string? outDir = Environment.GetEnvironmentVariable("GOLDEN_OUT");
             if (string.IsNullOrEmpty(outDir))
             {
-                return;
+                Assert.Inconclusive("GOLDEN_OUT is not set; no golden output written.");
             }
 
             Directory.CreateDirectory(outDir);
