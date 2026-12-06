@@ -245,45 +245,7 @@ namespace ZUGFeRD
             var specifiedTradeSettlementPaymentMeansNodes = doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans", nsmgr);
             retval.CreditorBankAccounts.AddRange(_ReadBankAccounts(specifiedTradeSettlementPaymentMeansNodes, "ram:PayeePartyCreditorFinancialAccount", "ram:PayeeSpecifiedCreditorFinancialInstitution", nsmgr));
 
-            foreach (var specifiedTradeSettlementPaymentMeansNode in specifiedTradeSettlementPaymentMeansNodes.OfType<XmlNode>())
-            {
-                var payerPartyDebtorFinancialAccountNode = specifiedTradeSettlementPaymentMeansNode.SelectSingleNode("ram:PayerPartyDebtorFinancialAccount", nsmgr);
-
-                if (payerPartyDebtorFinancialAccountNode == null)
-                {
-                    continue;
-                }
-
-                var account = new BankAccount()
-                {
-                    ID = XmlUtils.NodeAsString(payerPartyDebtorFinancialAccountNode, ".//ram:ProprietaryID", nsmgr),
-                    IBAN = XmlUtils.NodeAsString(payerPartyDebtorFinancialAccountNode, ".//ram:IBANID", nsmgr),
-                    Bankleitzahl = XmlUtils.NodeAsString(payerPartyDebtorFinancialAccountNode, ".//ram:GermanBankleitzahlID", nsmgr),
-                    BankName = XmlUtils.NodeAsString(payerPartyDebtorFinancialAccountNode, ".//ram:Name", nsmgr),
-                };
-
-                retval._AddDebitorFinancialAccount(account);
-            }
-
-            //XmlNodeList debitorFinancialAccountNodes = doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:PayerPartyDebtorFinancialAccount", nsmgr);
-            //XmlNodeList debitorFinancialInstitutions = doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:PayerSpecifiedDebtorFinancialInstitution", nsmgr);
-
-            //if (debitorFinancialAccountNodes.Count == debitorFinancialInstitutions.Count)
-            //{
-            //    for (int i = 0; i < debitorFinancialAccountNodes.Count; i++)
-            //    {
-            //        BankAccount account = new BankAccount()
-            //        {
-            //            ID = XmlUtils.NodeAsString(debitorFinancialAccountNodes[0], ".//ram:ProprietaryID", nsmgr),
-            //            IBAN = XmlUtils.NodeAsString(debitorFinancialAccountNodes[0], ".//ram:IBANID", nsmgr),
-            //            BIC = XmlUtils.NodeAsString(debitorFinancialInstitutions[0], ".//ram:BICID", nsmgr),
-            //            Bankleitzahl = XmlUtils.NodeAsString(debitorFinancialInstitutions[0], ".//ram:GermanBankleitzahlID", nsmgr),
-            //            BankName = XmlUtils.NodeAsString(debitorFinancialInstitutions[0], ".//ram:Name", nsmgr),
-            //        };
-
-            //        retval.DebitorBankAccounts.Add(account);
-            //    } // !for(i)
-            //}
+            retval.DebitorBankAccounts.AddRange(_ReadBankAccounts(specifiedTradeSettlementPaymentMeansNodes, "ram:PayerPartyDebtorFinancialAccount", "ram:PayerSpecifiedDebtorFinancialInstitution", nsmgr));
 
             foreach (XmlNode node in doc.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax", nsmgr))
             {
