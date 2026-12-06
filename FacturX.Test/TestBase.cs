@@ -21,6 +21,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Xml;
+using System.Xml.Schema;
 
 namespace FacturX.Test
 {
@@ -59,5 +61,22 @@ namespace FacturX.Test
                 "<rsm:SupplyChainTradeTransaction>" + transaction + "</rsm:SupplyChainTradeTransaction>" +
                 "</rsm:CrossIndustryInvoice>";
         } // !_MinimalCii()
+
+
+        /// <summary>
+        /// Validates the document against the given XSD and returns all validation messages.
+        /// </summary>
+        protected static List<string> _ValidateAgainstSchema(XmlDocument document, string schemaPath)
+        {
+            XmlSchemaSet schemas = new XmlSchemaSet
+            {
+                XmlResolver = new XmlUrlResolver()
+            };
+            schemas.Add(null, schemaPath);
+            document.Schemas.Add(schemas);
+            List<string> validationErrors = new List<string>();
+            document.Validate((sender, args) => validationErrors.Add(args.Message));
+            return validationErrors;
+        } // !_ValidateAgainstSchema()
     }
 }

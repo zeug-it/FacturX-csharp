@@ -60,7 +60,7 @@ namespace FacturX.Test
             XmlDocument document = new XmlDocument();
             document.Load(stream);
             string schemaPath = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\FacturX23de\Schema\0. Factur-X_1.07.2_MINIMUM\Factur-X_1.07.2_MINIMUM.xsd");
-            List<string> validationErrors = _validateAgainstSchema(document, schemaPath);
+            List<string> validationErrors = _ValidateAgainstSchema(document, schemaPath);
             Assert.IsEmpty(validationErrors, String.Join(Environment.NewLine, validationErrors));
 
             stream.Position = 0;
@@ -646,7 +646,7 @@ namespace FacturX.Test
             Assert.AreEqual("20250601", advancePaymentNode.SelectSingleNode("./ram:InvoiceSpecifiedReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString", namespaceManager)?.InnerText);
 
             string schemaPath = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\FacturX23de\Schema\4. Factur-X_1.07.2_EXTENDED\Factur-X_1.07.2_EXTENDED.xsd");
-            List<string> validationErrors = _validateAgainstSchema(document, schemaPath);
+            List<string> validationErrors = _ValidateAgainstSchema(document, schemaPath);
             Assert.IsEmpty(validationErrors, String.Join(Environment.NewLine, validationErrors));
 
             stream.Seek(0, SeekOrigin.Begin);
@@ -4607,22 +4607,8 @@ namespace FacturX.Test
             xml.LoadXml(Encoding.UTF8.GetString(output.ToArray()));
 
             Assert.AreEqual("10.00", xml.SelectSingleNode("//*[local-name()='GrossPriceProductTradePrice']/*[local-name()='ChargeAmount']")?.InnerText);
-            List<string> errors = _validateAgainstSchema(xml, Path.Combine("..", "..", "..", "..", "documentation", "FacturX233de", "Schema", schemaFolder, schemaFile));
+            List<string> errors = _ValidateAgainstSchema(xml, Path.Combine("..", "..", "..", "..", "documentation", "FacturX233de", "Schema", schemaFolder, schemaFile));
             Assert.IsEmpty(errors, String.Join(Environment.NewLine, errors));
         } // !TestGrossPriceIsWrittenAndSchemaValid()
-
-
-        private static List<string> _validateAgainstSchema(XmlDocument document, string schemaPath)
-        {
-            XmlSchemaSet schemas = new XmlSchemaSet
-            {
-                XmlResolver = new XmlUrlResolver()
-            };
-            schemas.Add(null, schemaPath);
-            document.Schemas.Add(schemas);
-            List<string> validationErrors = new List<string>();
-            document.Validate((sender, args) => validationErrors.Add(args.Message));
-            return validationErrors;
-        }
     }
 }
