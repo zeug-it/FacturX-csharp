@@ -29,6 +29,10 @@ namespace FacturX
 {
     internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
     {
+        // shortcut: the CII writer has no EReporting profile filters (it wrote a document without seller and lines);
+        // EReporting is rejected until it is implemented against the Factur-X EREPORTING XSD.
+        private const string EREPORTING_NOT_SUPPORTED = "Writing the EReporting profile is not supported.";
+
         // Is currently unused, therefore commented out.
         //private readonly Profile ALL_PROFILES = Profile.Minimum | Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung;
 
@@ -68,6 +72,12 @@ namespace FacturX
 
         internal override bool Validate(InvoiceDescriptor descriptor, bool throwExceptions = true)
         {
+            if (descriptor.Profile == Profile.EReporting) // Save validates before writing to the stream or creating the file
+            {
+                if (throwExceptions) { throw new UnsupportedException(EREPORTING_NOT_SUPPORTED); }
+                return false;
+            }
+
             if (descriptor.Profile != Profile.Extended) // check tax types, only extended profile allows tax types other than vat
             {
                 if (!descriptor.GetTradeLineItems().All(l => !l.TaxType.HasValue || l.TaxType.Equals(TaxTypes.VAT)))
