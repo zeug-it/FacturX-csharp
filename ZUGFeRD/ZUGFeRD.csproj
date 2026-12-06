@@ -1,0 +1,54 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;netstandard2.1;net461;net480;net8.0</TargetFrameworks>
+    <Version>2.0.0-preview.1</Version>
+    <Authors>zugferd-dotnet Contributors</Authors>
+    <Company></Company>
+    <Description>zugferd-dotnet is an open-source C# library for reading, creating and processing ZUGFeRD / Factur-X / XRechnung electronic invoices.
+
+ZUGFeRD and Factur-X are European e-invoicing standards that embed structured XML data inside a PDF/A file.
+XRechnung is the German public-sector e-invoicing standard, also supported by this library.
+
+Find the project here:
+https://github.com/zeug-it/zugferd-dotnet</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/zeug-it/zugferd-dotnet</PackageProjectUrl>
+    <PackageTags>facturx zugferd xrechnung pdf invoice electronic-invoicing</PackageTags>
+    <Copyright>Apache-2.0 - Fork of ZUGFeRD-csharp by Stephan Stapel</Copyright>
+    <AssemblyVersion>2.0.0</AssemblyVersion>
+    <AssemblyTrademark></AssemblyTrademark>
+    <FileVersion>2.0.0</FileVersion>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <AssemblyName>ZUGFeRD</AssemblyName>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>ZUGFeRD.snk</AssemblyOriginatorKeyFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageReleaseNotes>2.0.0-preview.1
+* Package renamed (formerly FacturX-csharp / FacturX.PDF-csharp): package IDs ZeugIT.ZUGFeRD and ZeugIT.ZUGFeRD.PDF, namespaces and assemblies ZUGFeRD and ZUGFeRD.PDF, types ZUGFeRDVersion and ZUGFeRDFormats
+* New strong-name keys</PackageReleaseNotes>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <PackageId>ZeugIT.ZUGFeRD</PackageId>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/zeug-it/zugferd-dotnet</RepositoryUrl>
+    <UserSecretsId>ceeaa3c6-7c48-4061-b8f6-da26a9de5879</UserSecretsId>
+    <RepositoryType>git</RepositoryType>
+    <IncludeSymbols>True</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <RootNamespace>ZUGFeRD</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
+    <OutputPath>bin\Debug</OutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
+    <OutputPath>bin\Release</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="..\README.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+</Project>
