@@ -1608,10 +1608,10 @@ namespace ZUGFeRD
         /// <param name="options">Optional `InvoiceFormatOptions`</param>
         public void Save(Stream stream, ZUGFeRDVersion version = ZUGFeRDVersion.Version23, Profile? profile = null, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null)
         {
-            _SaveWithProfile(version, profile, writer =>
+            _SaveWithProfile(version, profile, (writer, target) =>
             {
-                writer.Validate(this, true); // the filename overload validates inside the writer
-                writer.Save(this, stream, format, options);
+                writer.Validate(target, true); // the filename overload validates inside the writer
+                writer.Save(target, stream, format, options);
             });
         } // !Save()
 
@@ -1626,26 +1626,20 @@ namespace ZUGFeRD
         /// <param name="options">Optional `InvoiceFormatOptions`</param>
         public void Save(string filename, ZUGFeRDVersion version = ZUGFeRDVersion.Version23, Profile? profile = null, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null)
         {
-            _SaveWithProfile(version, profile, writer => writer.Save(this, filename, format, options));
+            _SaveWithProfile(version, profile, (writer, target) => writer.Save(target, filename, format, options));
         } // !Save()
 
 
         /// <summary>
-        /// The writers read the target profile from <see cref="Profile"/>, so it is set for the duration of the save and
-        /// restored afterwards, also when the save fails.
+        /// The writers read the target profile from <see cref="Profile"/>. They get a shallow copy that carries the
+        /// target profile, so this descriptor is never changed and concurrent saves with different profiles do not race.
+        /// The writers only read the descriptor, so sharing the collections with the copy is safe.
         /// </summary>
-        private void _SaveWithProfile(ZUGFeRDVersion version, Profile? profile, Action<IInvoiceDescriptorWriter> save)
+        private void _SaveWithProfile(ZUGFeRDVersion version, Profile? profile, Action<IInvoiceDescriptorWriter, InvoiceDescriptor> save)
         {
-            Profile originalProfile = this.Profile;
-            this.Profile = profile ?? originalProfile;
-            try
-            {
-                save(_SelectInvoiceDescriptorWriter(version));
-            }
-            finally
-            {
-                this.Profile = originalProfile;
-            }
+            InvoiceDescriptor target = (InvoiceDescriptor)MemberwiseClone();
+            target.Profile = profile ?? this.Profile;
+            save(_SelectInvoiceDescriptorWriter(version), target);
         } // !_SaveWithProfile()
 
 
