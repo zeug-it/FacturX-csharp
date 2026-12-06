@@ -374,7 +374,7 @@ namespace ZUGFeRD
                         _Writer.WriteElementString("ram", "CategoryCode", serviceCharge.Tax.CategoryCode.EnumToString(), Profile.Comfort | Profile.Extended);
                     }
                     
-                    _Writer.WriteElementString("ram", "ApplicablePercent", _formatDecimal(serviceCharge.Tax.Percent), Profile.Comfort | Profile.Extended);
+                    _Writer.WriteElementString("ram", "ApplicablePercent", _formatAdaptiveDecimal(serviceCharge.Tax.Percent), Profile.Comfort | Profile.Extended);
                     _Writer.WriteEndElement();
                 }
                 _Writer.WriteEndElement();
@@ -405,7 +405,7 @@ namespace ZUGFeRD
                                 _Writer.WriteStartElement("ram", "ApplicableTradePaymentDiscountTerms");
                                 _writePaymentTermsBasis(_Writer, paymentTerms);
                                 _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount);
-                                _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatDecimal(paymentTerms.Percentage));
+                                _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatAdaptiveDecimal(paymentTerms.Percentage));
                                 _writeOptionalAmount(_Writer, "ram", "ActualDiscountAmount", paymentTerms.ActualAmount);
                                 _Writer.WriteEndElement(); // !ram:ApplicableTradePaymentDiscountTerms
                             }
@@ -414,7 +414,7 @@ namespace ZUGFeRD
                                 _Writer.WriteStartElement("ram", "ApplicableTradePaymentPenaltyTerms");
                                 _writePaymentTermsBasis(_Writer, paymentTerms);
                                 _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount);
-                                _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatDecimal(paymentTerms.Percentage));
+                                _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatAdaptiveDecimal(paymentTerms.Percentage));
                                 _writeOptionalAmount(_Writer, "ram", "ActualPenaltyAmount", paymentTerms.ActualAmount);
                                 _Writer.WriteEndElement(); // !ram:ApplicableTradePaymentPenaltyTerms
                             }
@@ -651,7 +651,7 @@ namespace ZUGFeRD
                         _Writer.WriteElementString("ram", "CategoryCode", tradeLineItem.TaxCategoryCode.EnumToString());
                     }
                     
-                    _Writer.WriteElementString("ram", "ApplicablePercent", _formatDecimal(tradeLineItem.TaxPercent));
+                    _Writer.WriteElementString("ram", "ApplicablePercent", _formatAdaptiveDecimal(tradeLineItem.TaxPercent));
                     _Writer.WriteEndElement(); // !ram:ApplicableTradeTax
                 }
 
@@ -759,7 +759,7 @@ namespace ZUGFeRD
                     _Writer.WriteElementString("ram", "CategoryCode", tradeAllowanceCharge.Tax.CategoryCode.EnumToString(), Profile.Comfort | Profile.Extended);
                 }
                 
-                _Writer.WriteElementString("ram", "ApplicablePercent", _formatDecimal(tradeAllowanceCharge.Tax.Percent), Profile.Comfort | Profile.Extended);
+                _Writer.WriteElementString("ram", "ApplicablePercent", _formatAdaptiveDecimal(tradeAllowanceCharge.Tax.Percent), Profile.Comfort | Profile.Extended);
                 _Writer.WriteEndElement();
             }
             _Writer.WriteEndElement();
@@ -852,7 +852,7 @@ namespace ZUGFeRD
                     writer.WriteElementString("ram", "CategoryCode", tax.CategoryCode.EnumToString());
                 }
 
-                writer.WriteElementString("ram", "ApplicablePercent", _formatDecimal(tax.Percent));
+                writer.WriteElementString("ram", "ApplicablePercent", _formatAdaptiveDecimal(tax.Percent));
                 writer.WriteEndElement(); // !ApplicableTradeTax
             }
         } // !_writeOptionalTaxes()
