@@ -56,8 +56,8 @@ namespace ZUGFeRD.PDF
         /// Maximum total decoded size in bytes of all FlateDecode streams in a PDF passed to the LoadFromPdf
         /// methods (default 100 MiB). PDFsharp decodes object streams completely while opening a document, so the
         /// LoadFromPdf methods check this limit on the raw bytes first and throw an <see cref="InvalidDataException"/>
-        /// when it is exceeded; they also reject encrypted PDFs and LZWDecode streams with a
-        /// <see cref="NotSupportedException"/>, because those cannot be checked (PDF/A-3 forbids both).
+        /// when it is exceeded; they also reject encrypted PDFs and LZWDecode, ASCIIHexDecode and
+        /// ASCII85Decode filters with a <see cref="NotSupportedException"/>, because those streams cannot be checked.
         /// Peak memory while loading can still be a few times this value, so run untrusted PDFs in a
         /// memory-limited process if that matters.
         /// </summary>

@@ -87,11 +87,55 @@ namespace ZUGFeRD.PDF.Test
         } // !LoadPdfWithObjectStreamBombIsRejected()
 
 
+        [TestMethod]
+        [DataRow("stream   \r\n")]
+        [DataRow("stream   ")] // PDFsharp needs no end of line after the keyword
+        public void LoadPdfWithObjectStreamBombAfterWhiteSpaceIsRejected(string streamKeyword)
+        {
+            byte[] pdf = _CreatePdfWithObjectStream(InvoicePdfProcessor.MaxDecodedPdfSize + 1, 1, streamKeyword);
+
+            Assert.ThrowsException<InvalidDataException>(() => InvoicePdfProcessor.LoadFromPdf(new MemoryStream(pdf)));
+        } // !LoadPdfWithObjectStreamBombAfterWhiteSpaceIsRejected()
+
+
+        [TestMethod]
+        public void LoadPdfWithAsciiHexEncodedObjectStreamBombIsRejected()
+        {
+            // [/AHx /FlateDecode]: the raw bytes start with hex digits, not with a zlib header
+            byte[] pdf = _CreatePdfWithObjectStream(InvoicePdfProcessor.MaxDecodedPdfSize + 1, 1, asciiHex: true);
+
+            var ex = Assert.ThrowsException<NotSupportedException>(() => InvoicePdfProcessor.LoadFromPdf(new MemoryStream(pdf)));
+            Assert.AreEqual("PDFs with AHx filters are not supported.", ex.Message);
+        } // !LoadPdfWithAsciiHexEncodedObjectStreamBombIsRejected()
+
+
+        [TestMethod]
+        public void LoadPdfWithOverlappingZlibStreamsIsRejected()
+        {
+            // one zlib stream of 2000 stored blocks; each block holds a stream keyword and a zlib header, so every
+            // candidate inflates all following blocks again: 28 KB of input, 28 MB read, 18 MB decoded
+            const int blocks = 2000;
+            byte[] payload = Encoding.ASCII.GetBytes("stream\n\u0078\u0001");
+            using MemoryStream pdf = new MemoryStream();
+            pdf.Write(Encoding.ASCII.GetBytes("%PDF-1.5\nstream\n\u0078\u0001"));
+            for (int i = 0; i < blocks; i++)
+            {
+                pdf.WriteByte(0); // stored block, not final
+                pdf.Write(new byte[] { (byte)payload.Length, 0, (byte)~payload.Length, 0xFF });
+                pdf.Write(payload);
+            }
+            pdf.Write(new byte[] { 1, 0, 0, 0xFF, 0xFF }); // empty final block
+
+            var ex = Assert.ThrowsException<InvalidDataException>(() => InvoicePdfProcessor.LoadFromPdf(new MemoryStream(pdf.ToArray())));
+            StringAssert.Contains(ex.Message, "read limit");
+        } // !LoadPdfWithOverlappingZlibStreamsIsRejected()
+
+
         /// <summary>
         /// A minimal PDF 1.5 whose only compressed object (5 0) is padded with spaces to decodedSize bytes
         /// and stored in an object stream that is referenced from a cross-reference stream.
         /// </summary>
-        private static byte[] _CreatePdfWithObjectStream(long decodedSize, int flateLayers)
+        private static byte[] _CreatePdfWithObjectStream(long decodedSize, int flateLayers, string streamKeyword = "stream\n", bool asciiHex = false)
         {
             byte[] header = Encoding.ASCII.GetBytes("5 0 << /Foo 1 >>");
             byte[] spaces = new byte[1024 * 1024];
@@ -111,6 +155,11 @@ namespace ZUGFeRD.PDF.Test
                 data = Filtering.FlateDecode.Encode(data);
             }
             string filter = flateLayers == 1 ? "/FlateDecode" : "[" + string.Join(" ", Enumerable.Repeat("/FlateDecode", flateLayers)) + "]";
+            if (asciiHex)
+            {
+                data = Encoding.ASCII.GetBytes(Convert.ToHexString(data) + ">");
+                filter = "[/AHx " + filter.Trim('[', ']') + "]";
+            }
 
             using MemoryStream pdf = new MemoryStream();
             List<long> offsets = new List<long>();
@@ -121,7 +170,7 @@ namespace ZUGFeRD.PDF.Test
             Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
             Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] >>");
             offsets.Add(pdf.Position);
-            Write($"4 0 obj\n<< /Type /ObjStm /N 1 /First 4 /Filter {filter} /Length {data.Length} >>\nstream\n");
+            Write($"4 0 obj\n<< /Type /ObjStm /N 1 /First 4 /Filter {filter} /Length {data.Length} >>\n{streamKeyword}");
             pdf.Write(data);
             Write("\nendstream\nendobj\n");
             long xref = pdf.Position;

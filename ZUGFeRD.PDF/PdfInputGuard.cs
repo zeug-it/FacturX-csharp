@@ -37,7 +37,7 @@ namespace ZUGFeRD.PDF
         /// <summary>
         /// Reads the PDF (at most <see cref="InvoicePdfProcessor.MaxPdfSize"/> bytes) and rejects it when the
         /// zlib streams in it inflate to more than <see cref="InvoicePdfProcessor.MaxDecodedPdfSize"/> bytes in total,
-        /// when it is encrypted or when it uses LZWDecode.
+        /// when it is encrypted or when it uses LZWDecode, ASCIIHexDecode or ASCII85Decode.
         /// </summary>
         internal static byte[] ReadChecked(Stream pdfStream)
         {
@@ -63,46 +63,63 @@ namespace ZUGFeRD.PDF
         /// PDFsharp finds objects by offset and a sequential parser could be led astray.
         /// Stream dictionaries are never compressed (streams cannot live in object streams), and PDFsharp
         /// ignores indirect /Filter values and raw deflate data without zlib header, so every stream PDFsharp
-        /// inflates starts with a zlib header right after a visible stream keyword.
+        /// inflates starts with a zlib header after a stream keyword and optional white-space.
+        /// The compressed bytes read for all candidates together are limited to twice the PDF size plus 1 MiB,
+        /// because candidates may overlap and deflate data can consume input without producing output.
         /// </summary>
         internal static void Check(byte[] pdf, long maxDecodedSize)
         {
             long remaining = maxDecodedSize;
-            for (int i = 0; i < pdf.Length; i++)
+            long maxCompressedRead = 2L * pdf.Length + 1024 * 1024;
+            using (var input = new BudgetedInput(pdf, maxCompressedRead))
             {
-                if (pdf[i] == '/')
+                for (int i = 0; i < pdf.Length; i++)
                 {
-                    string name = _ReadName(pdf, i + 1);
-                    if (name == "Encrypt")
+                    if (pdf[i] == '/')
                     {
-                        // encrypted streams cannot be checked here, and PDF/A-3 forbids encryption anyway
-                        throw new NotSupportedException("Encrypted PDFs are not supported.");
+                        _CheckName(_ReadName(pdf, i + 1));
                     }
-                    if (name == "LZWDecode" || name == "LZW")
+                    else if (_IsStreamKeyword(pdf, i, out int dataStart) &&
+                             pdf.Length - dataStart >= 2 && IsZlibHeader(pdf[dataStart], pdf[dataStart + 1]))
                     {
-                        // cannot be checked here either (no LZW decoder in the framework); PDF/A-2 and PDF/A-3 forbid it
-                        throw new NotSupportedException("PDFs with LZWDecode streams are not supported.");
-                    }
-                }
-                else if (_IsStreamKeyword(pdf, i, out int dataStart) &&
-                         pdf.Length - dataStart >= 2 && IsZlibHeader(pdf[dataStart], pdf[dataStart + 1]))
-                {
-                    try
-                    {
-                        _Inflate(new MemoryStream(pdf, dataStart + 2, pdf.Length - dataStart - 2, writable: false), 1, ref remaining);
-                    }
-                    catch (InvalidDataException)
-                    {
-                        // corrupt or ended data; the bytes inflated so far are already counted
-                    }
+                        input.Position = dataStart + 2;
+                        try
+                        {
+                            _Inflate(input, 1, ref remaining);
+                        }
+                        catch (InvalidDataException)
+                        {
+                            // corrupt or ended data; the bytes inflated so far are already counted
+                        }
 
-                    if (remaining < 0)
-                    {
-                        throw new InvalidDataException($"The streams in the PDF exceed the maximum decoded size of {maxDecodedSize} bytes.");
+                        if (input.Remaining < 0)
+                        {
+                            throw new InvalidDataException($"The compressed streams in the PDF exceed the read limit of {maxCompressedRead} bytes (overlapping streams).");
+                        }
+                        if (remaining < 0)
+                        {
+                            throw new InvalidDataException($"The streams in the PDF exceed the maximum decoded size of {maxDecodedSize} bytes.");
+                        }
                     }
                 }
             }
         } // !Check()
+
+
+        private static void _CheckName(string name)
+        {
+            switch (name)
+            {
+                case "Encrypt":
+                    // encrypted streams cannot be checked here, and PDF/A-3 forbids encryption anyway
+                    throw new NotSupportedException("Encrypted PDFs are not supported.");
+                case "LZWDecode": case "LZW": // no LZW decoder in the framework; PDF/A-2 and PDF/A-3 forbid it
+                case "ASCIIHexDecode": case "AHx": // ASCII filters in front of FlateDecode hide the zlib header from this scan
+                case "ASCII85Decode": case "A85":
+                    // RunLengthDecode is not listed: PDFsharp 1.3.0 does not implement it, and "/RL" occurs by chance in binary data
+                    throw new NotSupportedException($"PDFs with {name} filters are not supported.");
+            }
+        } // !_CheckName()
 
 
         /// <summary>
@@ -136,7 +153,7 @@ namespace ZUGFeRD.PDF
 
         private static void _Inflate(Stream deflateData, int layer, ref long remaining)
         {
-            using (var inflated = new DeflateStream(deflateData, CompressionMode.Decompress))
+            using (var inflated = new DeflateStream(deflateData, CompressionMode.Decompress, leaveOpen: true))
             {
                 byte[] head = new byte[2];
                 int read = inflated.Read(head, 0, 2);
@@ -190,7 +207,7 @@ namespace ZUGFeRD.PDF
         {
             dataStart = 0;
             const string keyword = "stream";
-            if (i + keyword.Length >= pdf.Length || (i > 0 && _IsRegular(pdf[i - 1])))
+            if (i + keyword.Length > pdf.Length)
             {
                 return false;
             }
@@ -202,29 +219,31 @@ namespace ZUGFeRD.PDF
                 }
             }
 
-            int eol = i + keyword.Length;
-            if (pdf[eol] == '\r')
+            // PDFsharp also accepts white-space other than an end of line; extra candidates are harmless,
+            // because no white-space byte can start a zlib header
+            dataStart = i + keyword.Length;
+            while (dataStart < pdf.Length && _IsWhiteSpace(pdf[dataStart]))
             {
-                eol++;
+                dataStart++;
             }
-            if (eol < pdf.Length && pdf[eol] == '\n')
-            {
-                eol++;
-            }
-            if (eol == i + keyword.Length)
-            {
-                return false; // no end of line, so not a stream keyword
-            }
-            dataStart = eol;
             return true;
         } // !_IsStreamKeyword()
 
 
+        private static bool _IsWhiteSpace(byte b)
+        {
+            return b == 0 || b == 9 || b == 10 || b == 12 || b == 13 || b == 32;
+        } // !_IsWhiteSpace()
+
+
         private static bool _IsRegular(byte b)
         {
+            if (_IsWhiteSpace(b))
+            {
+                return false;
+            }
             switch (b)
             {
-                case 0: case 9: case 10: case 12: case 13: case 32: // white-space
                 case (byte)'(': case (byte)')': case (byte)'<': case (byte)'>': case (byte)'[': case (byte)']':
                 case (byte)'{': case (byte)'}': case (byte)'/': case (byte)'%':
                     return false;
@@ -241,5 +260,35 @@ namespace ZUGFeRD.PDF
             if (b >= 'A' && b <= 'F') return b - 'A' + 10;
             return -1;
         } // !_HexValue()
+
+
+        /// <summary>
+        /// The PDF as one stream for all candidates, counting the bytes read. Each read returns at most 64 bytes,
+        /// so DeflateStream reads at most that much beyond the end of a zlib stream. After the limit is exceeded,
+        /// reads return 0 (end of stream).
+        /// </summary>
+        private sealed class BudgetedInput : MemoryStream
+        {
+            private const int MaxRead = 64;
+
+            internal long Remaining { get; private set; }
+
+            internal BudgetedInput(byte[] pdf, long limit) : base(pdf, writable: false)
+            {
+                Remaining = limit;
+            }
+
+            // MemoryStream routes Read(Span<byte>) of derived types to this overload
+            public override int Read(byte[] buffer, int offset, int count)
+            {
+                if (Remaining < 0)
+                {
+                    return 0;
+                }
+                int read = base.Read(buffer, offset, Math.Min(count, MaxRead));
+                Remaining -= read;
+                return read;
+            }
+        }
     }
 }
