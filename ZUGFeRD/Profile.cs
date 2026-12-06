@@ -148,6 +148,16 @@ namespace ZUGFeRD
 
         internal static string EnumToString(this Profile profile, ZUGFeRDVersion version)
         {
+            return profile.ToGuidelineId(version)
+                ?? throw new UnsupportedException($"Profile {profile} is not supported for ZUGFeRD {version.EnumToString()}.");
+        } // !EnumToString()
+
+
+        /// <summary>
+        /// Returns the guideline ID (BT-24) of the profile in the given version, or null when the version has no such profile.
+        /// </summary>
+        internal static string ToGuidelineId(this Profile profile, ZUGFeRDVersion version)
+        {
             switch (version)
             {
                 case ZUGFeRDVersion.Version1:
@@ -156,7 +166,7 @@ namespace ZUGFeRD
                         case Profile.Basic: return "urn:ferd:CrossIndustryDocument:invoice:1p0:basic";
                         case Profile.Comfort: return "urn:ferd:CrossIndustryDocument:invoice:1p0:comfort";
                         case Profile.Extended: return "urn:ferd:CrossIndustryDocument:invoice:1p0:extended";
-                        default: throw new Exception("Unsupported profile for ZUGFeRD version 1");
+                        default: return null;
                     }
                 case ZUGFeRDVersion.Version20:
                     switch (profile)
@@ -166,7 +176,7 @@ namespace ZUGFeRD
                         case Profile.BasicWL: return "urn:zugferd.de:2p0:basicwl";
                         case Profile.Comfort: return "urn:cen.eu:en16931:2017";
                         case Profile.Extended: return "urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended";
-                        default: throw new Exception("Unsupported profile for ZUGFeRD version 20");
+                        default: return null;
                     }
                 case ZUGFeRDVersion.Version23:
                     switch (profile)
@@ -179,13 +189,13 @@ namespace ZUGFeRD
                         case Profile.XRechnung1: return "urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_1.2";
                         case Profile.XRechnung: return "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0";
                         case Profile.EReporting: return "urn.cpro.gouv.fr:1p0:ereporting";
-                        default: throw new Exception("Unsupported profile for ZUGFeRD version 21");
+                        default: return null;
                     }
                 default:
                     // return "";
                     throw new UnsupportedException("New ZUGFeRDVersion '" + version + "' defined but not implemented!");
             }
-        } // !EnumToString()
+        } // !ToGuidelineId()
 
 
         public static string GetXMPName(this Profile profile)

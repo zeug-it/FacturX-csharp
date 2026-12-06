@@ -65,5 +65,32 @@ namespace ZUGFeRD.Render.Test
             Assert.Contains("12.50", html);
             Assert.Contains("<p>Parts &amp; labor</p>", html);
         }
+
+        [TestMethod]
+        public async Task RenderAsyncRendersMoreLinesThanScribansDefaultLoopLimit()
+        {
+            var invoice = InvoiceDescriptor.CreateInvoice("INV-BIG", new DateTime(2026, 1, 15), CurrencyCodes.EUR);
+            for (int i = 1; i <= 1001; i++) // Scriban's default LoopLimit is 1000
+            {
+                invoice.AddTradeLineItem($"Item {i}", 1m, QuantityCodes.H87);
+            }
+
+            var html = await InvoiceDescriptorHtmlRenderer.RenderAsync(invoice);
+
+            Assert.Contains("Item 1001", html);
+        }
+
+        [TestMethod]
+        public async Task RenderAsyncLoadsNoExternalResources()
+        {
+            var invoice = InvoiceDescriptor.CreateInvoice("INV-1", new DateTime(2026, 1, 15), CurrencyCodes.EUR);
+
+            var html = await InvoiceDescriptorHtmlRenderer.RenderAsync(invoice);
+
+            Assert.DoesNotContain("http://", html);
+            Assert.DoesNotContain("https://", html);
+            Assert.DoesNotContain("<script", html);
+            Assert.Contains("<style>", html);
+        }
     }
 }

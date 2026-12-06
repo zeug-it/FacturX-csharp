@@ -20,7 +20,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Xml;
 using System.Xml.XPath;
 
@@ -30,7 +29,7 @@ namespace ZUGFeRD
     {
         protected Dictionary<string, string> _Namespaces = new Dictionary<string, string>();
         public abstract InvoiceDescriptor Load(Stream stream);
-        public abstract bool IsReadableByThisReaderVersion(Stream stream);
+        public abstract bool IsReadableByThisReaderVersion(RootInfo root);
 
 
         /// <summary>
@@ -126,6 +125,28 @@ namespace ZUGFeRD
                 }
             }
         } // !_ReadSpecifiedLineAllowanceCharges()
+
+
+        /// <summary>
+        /// Reads a CII D16B referenced document (ZUGFeRD 2.x AdditionalReferencedDocument, BG-24 and line level),
+        /// including the external location (BT-124).
+        /// </summary>
+        protected static AdditionalReferencedDocument _ReadCiiAdditionalReferencedDocument(XmlNode node, XmlNamespaceManager nsmgr)
+        {
+            string strBase64BinaryData = XmlUtils.NodeAsString(node, "ram:AttachmentBinaryObject", nsmgr);
+            return new AdditionalReferencedDocument
+            {
+                ID = XmlUtils.NodeAsString(node, "ram:IssuerAssignedID", nsmgr),
+                TypeCode = EnumExtensions.StringToNullableEnum<AdditionalReferencedDocumentTypeCode>(XmlUtils.NodeAsString(node, "ram:TypeCode", nsmgr)),
+                Name = XmlUtils.NodeAsString(node, "ram:Name", nsmgr),
+                IssueDateTime = DataTypeReader.ReadFormattedIssueDateTime(node, "ram:FormattedIssueDateTime", nsmgr),
+                AttachmentBinaryObject = DataTypeReader.ReadBinaryObject(strBase64BinaryData),
+                Filename = XmlUtils.NodeAsString(node, "ram:AttachmentBinaryObject/@filename", nsmgr),
+                ReferenceTypeCode = EnumExtensions.StringToNullableEnum<ReferenceTypeCodes>(XmlUtils.NodeAsString(node, "ram:ReferenceTypeCode", nsmgr)),
+                URIID = XmlUtils.NodeAsString(node, "ram:URIID", nsmgr, null),
+                LineID = XmlUtils.NodeAsString(node, "ram:LineID", nsmgr, null)
+            };
+        } // !_ReadCiiAdditionalReferencedDocument()
 
 
         /*
@@ -277,11 +298,65 @@ namespace ZUGFeRD
 
 
         /// <summary>
+        /// Reads a CII D16B trade party (ZUGFeRD 2.x), including its legal organization (BT-30, BT-47, BT-61).
+        /// </summary>
+        protected static Party _ReadCiiParty(XmlNode baseNode, string xpath, XmlNamespaceManager nsmgr = null)
+        {
+            if (baseNode == null)
+            {
+                return null;
+            }
+
+            XmlNode node = baseNode.SelectSingleNode(xpath, nsmgr);
+            if (node == null)
+            {
+                return null;
+            }
+
+            Party retval = new Party()
+            {
+                ID = _ReadGlobalID(node, "./ram:ID", nsmgr),
+                GlobalID = _ReadGlobalID(node, "./ram:GlobalID", nsmgr),
+                Name = XmlUtils.NodeAsString(node, "./ram:Name", nsmgr),
+                Description = XmlUtils.NodeAsString(node, "./ram:Description", nsmgr), // BT-33 Seller only
+                Postcode = XmlUtils.NodeAsString(node, "./ram:PostalTradeAddress/ram:PostcodeCode", nsmgr),
+                City = XmlUtils.NodeAsString(node, "./ram:PostalTradeAddress/ram:CityName", nsmgr),
+                Country = EnumExtensions.StringToNullableEnum<CountryCodes>(XmlUtils.NodeAsString(node, "./ram:PostalTradeAddress/ram:CountryID", nsmgr)),
+                SpecifiedLegalOrganization = _ReadCiiLegalOrganization(node, "./ram:SpecifiedLegalOrganization", nsmgr),
+            };
+
+            retval.Street = XmlUtils.NodeAsString(node, "./ram:PostalTradeAddress/ram:LineOne", nsmgr); // BT-35
+            retval.Street2 = XmlUtils.NodeAsString(node, "./ram:PostalTradeAddress/ram:LineTwo", nsmgr); // BT-36
+
+            retval.AddressLine3 = XmlUtils.NodeAsString(node, "./ram:PostalTradeAddress/ram:LineThree", nsmgr);
+            retval.CountrySubdivisionName = XmlUtils.NodeAsString(node, "./ram:PostalTradeAddress/ram:CountrySubDivisionName", nsmgr);
+
+            return retval;
+        } // !_ReadCiiParty()
+
+
+        private static LegalOrganization _ReadCiiLegalOrganization(XmlNode baseNode, string xpath, XmlNamespaceManager nsmgr)
+        {
+            XmlNode node = baseNode.SelectSingleNode(xpath, nsmgr);
+            if (node == null)
+            {
+                return null;
+            }
+
+            return new LegalOrganization()
+            {
+                ID = _ReadGlobalID(node, "ram:ID", nsmgr),
+                TradingBusinessName = XmlUtils.NodeAsString(node, "ram:TradingBusinessName", nsmgr),
+            };
+        } // !_ReadCiiLegalOrganization()
+
+
+        /// <summary>
         /// Parses untrusted invoice XML: rejects any DTD (internal or external entities), never resolves external
-        /// resources and enforces <see cref="InvoiceDescriptor.MaxXmlSizeInBytes"/>.
+        /// resources and enforces <see cref="InvoiceDescriptor.XmlSizeLimitInBytes"/>.
         /// The stream is not closed.
         /// </summary>
-        /// <exception cref="IllegalStreamException">The stream is larger than <see cref="InvoiceDescriptor.MaxXmlSizeInBytes"/>.</exception>
+        /// <exception cref="IllegalStreamException">The stream is larger than <see cref="InvoiceDescriptor.XmlSizeLimitInBytes"/>.</exception>
         /// <exception cref="XmlException">The document is malformed or contains a DTD.</exception>
         protected static XmlDocument _LoadXmlDocument(Stream stream)
         {
@@ -301,12 +376,12 @@ namespace ZUGFeRD
 
 
         /// <summary>
-        /// Rejects streams larger than <see cref="InvoiceDescriptor.MaxXmlSizeInBytes"/> before any full read.
+        /// Rejects streams larger than <see cref="InvoiceDescriptor.XmlSizeLimitInBytes"/> before any full read.
         /// </summary>
         protected static void _EnsureWithinSizeLimit(Stream stream)
         {
             // Only seekable streams can be checked up front; the public entry points buffer any input with _BufferInput.
-            if (stream.CanSeek && stream.Length > InvoiceDescriptor.MaxXmlSizeInBytes)
+            if (stream.CanSeek && stream.Length > InvoiceDescriptor.XmlSizeLimitInBytes)
             {
                 throw _TooLarge();
             }
@@ -318,7 +393,7 @@ namespace ZUGFeRD
         /// so that detection and parsing do not read the caller's stream again. Works for non-seekable streams.
         /// The caller's stream is not closed.
         /// </summary>
-        /// <exception cref="IllegalStreamException">The stream is not readable (e.g. disposed) or larger than <see cref="InvoiceDescriptor.MaxXmlSizeInBytes"/>.</exception>
+        /// <exception cref="IllegalStreamException">The stream is not readable (e.g. disposed) or larger than <see cref="InvoiceDescriptor.XmlSizeLimitInBytes"/>.</exception>
         internal static MemoryStream _BufferInput(Stream stream)
         {
             if (stream == null)
@@ -336,13 +411,14 @@ namespace ZUGFeRD
                 stream.Position = 0;
             }
 
+            long limit = InvoiceDescriptor.XmlSizeLimitInBytes;
             MemoryStream buffer = new MemoryStream();
             byte[] chunk = new byte[81920];
             int read;
             while ((read = stream.Read(chunk, 0, chunk.Length)) > 0)
             {
                 buffer.Write(chunk, 0, read);
-                if (buffer.Length > InvoiceDescriptor.MaxXmlSizeInBytes)
+                if (buffer.Length > limit)
                 {
                     throw _TooLarge();
                 }
@@ -355,7 +431,7 @@ namespace ZUGFeRD
 
         private static IllegalStreamException _TooLarge()
         {
-            return new IllegalStreamException(String.Format("Invoice XML is larger than the maximum of {0} bytes", InvoiceDescriptor.MaxXmlSizeInBytes));
+            return new IllegalStreamException(String.Format("Invoice XML is larger than the maximum of {0} bytes", InvoiceDescriptor.XmlSizeLimitInBytes));
         } // !_TooLarge()
 
 
@@ -391,27 +467,87 @@ namespace ZUGFeRD
         } // !_ReadProductCharacteristicsAndIncludedProducts()
 
 
-        protected bool _IsReadableByThisReaderVersion(Stream stream, IList<string> validURIs)
+        /// <summary>
+        /// Root element of an invoice and, for CII, its trimmed guideline ID (BT-24); the input for format detection.
+        /// </summary>
+        internal sealed class RootInfo
         {
-            _EnsureWithinSizeLimit(stream);
-            long oldStreamPosition = stream.Position;
-            stream.Position = 0;
-            using (StreamReader reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true))
+            internal string NamespaceURI;
+            internal string LocalName;
+            internal string GuidelineID;
+        }
+
+
+        /// <summary>
+        /// Reads the root element and the guideline ID of the document context (the root's first child in CII) with a
+        /// streaming reader and the same safe settings as <see cref="_LoadXmlDocument"/>; the rest of the document is not read.
+        /// The stream position is restored.
+        /// </summary>
+        /// <exception cref="XmlException">The start of the document is malformed or contains a DTD.</exception>
+        internal static RootInfo _ReadRootInfo(Stream stream)
+        {
+            long position = stream.Position;
+            XmlReaderSettings settings = new XmlReaderSettings
             {
-                // Pretty-printed guideline IDs may contain newlines or tabs; URNs never contain whitespace.
-                string data = new string(reader.ReadToEnd().Where(c => !char.IsWhiteSpace(c)).ToArray());
-                foreach (string validURI in validURIs)
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null,
+                CloseInput = false,
+                IgnoreComments = true,
+                IgnoreProcessingInstructions = true,
+                IgnoreWhitespace = true
+            };
+
+            try
+            {
+                using (XmlReader reader = XmlReader.Create(stream, settings))
                 {
-                    if (data.IndexOf(String.Format(">{0}<", validURI), StringComparison.OrdinalIgnoreCase) >= 0)
+                    reader.MoveToContent();
+                    RootInfo root = new RootInfo { NamespaceURI = reader.NamespaceURI, LocalName = reader.LocalName };
+                    if (reader.IsEmptyElement || !reader.Read() || reader.MoveToContent() != XmlNodeType.Element)
                     {
-                        stream.Position = oldStreamPosition;
-                        return true;
+                        return root;
                     }
+
+                    // depth 0: document context, 1: its parameters, 2: their ID; BusinessProcess (BT-23) also has an ID
+                    using (XmlReader context = reader.ReadSubtree())
+                    {
+                        bool inGuideline = false;
+                        while (context.Read())
+                        {
+                            if (context.NodeType != XmlNodeType.Element)
+                            {
+                                continue;
+                            }
+                            if (context.Depth == 1)
+                            {
+                                inGuideline = context.LocalName == "GuidelineSpecifiedDocumentContextParameter";
+                            }
+                            else if (inGuideline && context.Depth == 2 && context.LocalName == "ID")
+                            {
+                                root.GuidelineID = context.ReadElementContentAsString().Trim();
+                                break;
+                            }
+                        }
+                    }
+
+                    return root;
                 }
             }
+            finally
+            {
+                stream.Position = position;
+            }
+        } // !_ReadRootInfo()
 
-            stream.Position = oldStreamPosition;
-            return false;
+
+        /// <summary>
+        /// True if the root element has the given name and namespace and the guideline ID is one of validURIs (case-insensitive).
+        /// </summary>
+        protected static bool _IsReadableByThisReaderVersion(RootInfo root, string rootLocalName, string rootNamespace, IList<string> validURIs)
+        {
+            return root.LocalName == rootLocalName
+                && root.NamespaceURI == rootNamespace
+                && validURIs.Contains(root.GuidelineID, StringComparer.OrdinalIgnoreCase);
         } // !_IsReadableByThisReaderVersion()
 
 

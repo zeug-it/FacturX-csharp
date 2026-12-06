@@ -108,7 +108,7 @@ namespace ZUGFeRD
             }
 
             string temp = NodeAsString(node, xpath, nsmgr, "");
-            if (Int32.TryParse(temp, out int retval))
+            if (Int32.TryParse(temp, NumberStyles.Integer, CultureInfo.InvariantCulture, out int retval))
             {
                 return retval;
             }
@@ -188,7 +188,7 @@ namespace ZUGFeRD
 
             if (String.IsNullOrWhiteSpace(rawValue)) // we have to deal with real-life ZUGFeRD files :(
             {
-                return null;
+                return defaultValue;
             }
 
             // to protect from space and /r /n characters

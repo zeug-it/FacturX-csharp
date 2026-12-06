@@ -28,7 +28,6 @@ namespace ZUGFeRD
     internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
     {
         private ProfileAwareXmlTextWriter _Writer;
-        private InvoiceDescriptor _Descriptor;
         private readonly Profile PROFILE_COMFORT_EXTENDED_XRECHNUNG = Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung;
 
 
@@ -62,12 +61,6 @@ namespace ZUGFeRD
             if (format == ZUGFeRDFormats.UBL)
             {
                 throw new UnsupportedException("UBL format is not supported for ZUGFeRD 1");
-            }
-
-            // validate data
-            if ((descriptor.Profile == Profile.BasicWL) || (descriptor.Profile == Profile.Minimum))
-            {
-                throw new UnsupportedException("Invalid profile used for ZUGFeRD 1.x invoice.");
             }
 
             // write data
@@ -375,7 +368,7 @@ namespace ZUGFeRD
                         _Writer.WriteElementString("ram", "CategoryCode", serviceCharge.Tax.CategoryCode.EnumToString(), Profile.Comfort | Profile.Extended);
                     }
                     
-                    _Writer.WriteElementString("ram", "ApplicablePercent", _formatDecimal(serviceCharge.Tax.Percent), Profile.Comfort | Profile.Extended);
+                    _Writer.WriteElementString("ram", "ApplicablePercent", _formatAdaptiveDecimal(serviceCharge.Tax.Percent), Profile.Comfort | Profile.Extended);
                     _Writer.WriteEndElement();
                 }
                 _Writer.WriteEndElement();
@@ -406,7 +399,7 @@ namespace ZUGFeRD
                                 _Writer.WriteStartElement("ram", "ApplicableTradePaymentDiscountTerms");
                                 _writePaymentTermsBasis(_Writer, paymentTerms);
                                 _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount);
-                                _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatDecimal(paymentTerms.Percentage));
+                                _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatAdaptiveDecimal(paymentTerms.Percentage));
                                 _writeOptionalAmount(_Writer, "ram", "ActualDiscountAmount", paymentTerms.ActualAmount);
                                 _Writer.WriteEndElement(); // !ram:ApplicableTradePaymentDiscountTerms
                             }
@@ -415,7 +408,7 @@ namespace ZUGFeRD
                                 _Writer.WriteStartElement("ram", "ApplicableTradePaymentPenaltyTerms");
                                 _writePaymentTermsBasis(_Writer, paymentTerms);
                                 _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount);
-                                _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatDecimal(paymentTerms.Percentage));
+                                _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatAdaptiveDecimal(paymentTerms.Percentage));
                                 _writeOptionalAmount(_Writer, "ram", "ActualPenaltyAmount", paymentTerms.ActualAmount);
                                 _Writer.WriteEndElement(); // !ram:ApplicableTradePaymentPenaltyTerms
                             }
@@ -557,7 +550,7 @@ namespace ZUGFeRD
                         _Writer.WriteElementString("udt", "Indicator", tradeAllowanceCharge.ChargeIndicator ? "true" : "false");
                         _Writer.WriteEndElement(); // !ram:ChargeIndicator
 
-                        _writeOptionalAmount(_Writer, "ram", "CalculationPercent", tradeAllowanceCharge.ChargePercentage);
+                        _writeOptionalAdaptiveAmount(_Writer, "ram", "CalculationPercent", tradeAllowanceCharge.ChargePercentage); // udt:PercentType has no currencyID
 
                         if (tradeAllowanceCharge.BasisAmount.HasValue)
                         {
@@ -652,7 +645,7 @@ namespace ZUGFeRD
                         _Writer.WriteElementString("ram", "CategoryCode", tradeLineItem.TaxCategoryCode.EnumToString());
                     }
                     
-                    _Writer.WriteElementString("ram", "ApplicablePercent", _formatDecimal(tradeLineItem.TaxPercent));
+                    _Writer.WriteElementString("ram", "ApplicablePercent", _formatAdaptiveDecimal(tradeLineItem.TaxPercent));
                     _Writer.WriteEndElement(); // !ram:ApplicableTradeTax
                 }
 
@@ -760,7 +753,7 @@ namespace ZUGFeRD
                     _Writer.WriteElementString("ram", "CategoryCode", tradeAllowanceCharge.Tax.CategoryCode.EnumToString(), Profile.Comfort | Profile.Extended);
                 }
                 
-                _Writer.WriteElementString("ram", "ApplicablePercent", _formatDecimal(tradeAllowanceCharge.Tax.Percent), Profile.Comfort | Profile.Extended);
+                _Writer.WriteElementString("ram", "ApplicablePercent", _formatAdaptiveDecimal(tradeAllowanceCharge.Tax.Percent), Profile.Comfort | Profile.Extended);
                 _Writer.WriteEndElement();
             }
             _Writer.WriteEndElement();
@@ -769,12 +762,8 @@ namespace ZUGFeRD
 
         internal override bool Validate(InvoiceDescriptor descriptor, bool throwExceptions = true)
         {
-            if (descriptor.Profile == Profile.BasicWL)
+            if (!_ValidateProfile(descriptor, ZUGFeRDVersion.Version1, throwExceptions))
             {
-                if (throwExceptions)
-                {
-                    throw new UnsupportedException("Invalid profile used for ZUGFeRD 1.0 invoice.");
-                }
                 return false;
             }
 
@@ -801,33 +790,6 @@ namespace ZUGFeRD
                 writer.WriteEndElement(); // !tagName
             }
         } // !_writeOptionalAmount()
-
-
-        private void _writeOptionalAdaptiveAmount(ProfileAwareXmlTextWriter writer, string prefix, string tagName, decimal? value, int numDecimals = 2, int maxNumDecimals = 4, bool forceCurrency = false, Profile profile = Profile.Unknown)
-        {
-            if (!value.HasValue)
-            {
-                return;
-            }
-
-            writer.WriteStartElement(prefix, tagName, profile);
-            if (forceCurrency)
-            {
-                writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
-            }
-
-            decimal rounded = Math.Round(value.Value, numDecimals, MidpointRounding.AwayFromZero);
-            if (value == rounded)
-            {
-                writer.WriteValue(_formatDecimal(value.Value, numDecimals));
-            }
-            else
-            {
-                writer.WriteValue(_formatDecimal(value.Value, maxNumDecimals));
-            }
-
-            writer.WriteEndElement(); // !tagName
-        } // !_writeOptionalAdaptiveAmount()
 
 
         private void _writeElementWithAttribute(ProfileAwareXmlTextWriter writer, string prefix, string tagName, string attributeName, string attributeValue, string nodeValue)
@@ -880,7 +842,7 @@ namespace ZUGFeRD
                     writer.WriteElementString("ram", "CategoryCode", tax.CategoryCode.EnumToString());
                 }
 
-                writer.WriteElementString("ram", "ApplicablePercent", _formatDecimal(tax.Percent));
+                writer.WriteElementString("ram", "ApplicablePercent", _formatAdaptiveDecimal(tax.Percent));
                 writer.WriteEndElement(); // !ApplicableTradeTax
             }
         } // !_writeOptionalTaxes()

@@ -53,13 +53,14 @@ namespace ZUGFeRD
             {
                 writer = new InvoiceDescriptor23CIIWriter();
             }
-            else if ((format == ZUGFeRDFormats.UBL) && (descriptor.Profile == Profile.XRechnung))
+            // UBL carries EN 16931 (Comfort, also the profile of Peppol UBL read back) and its XRechnung CIUS
+            else if ((format == ZUGFeRDFormats.UBL) && ((descriptor.Profile == Profile.XRechnung) || (descriptor.Profile == Profile.Comfort)))
             {
                 writer = new InvoiceDescriptor22UBLWriter();
             }
-            if ((format == ZUGFeRDFormats.UBL) && (descriptor.Profile != Profile.XRechnung) && writer == null)
+            if ((format == ZUGFeRDFormats.UBL) && writer == null)
             {
-                throw new UnsupportedException($"Format {ZUGFeRDFormats.UBL.ToString()} is only allowed with Profile {Profile.XRechnung.ToString()}");
+                throw new UnsupportedException($"Format {ZUGFeRDFormats.UBL.ToString()} is only allowed with Profile {Profile.XRechnung.ToString()} or {Profile.Comfort.ToString()}");
             }
             if (writer == null)
             {                
@@ -72,6 +73,11 @@ namespace ZUGFeRD
 
         internal override bool Validate(InvoiceDescriptor descriptor, bool throwExceptions = true)
         {
+            if (!_ValidateProfile(descriptor, ZUGFeRDVersion.Version23, throwExceptions))
+            {
+                return false;
+            }
+
             if (descriptor.Profile == Profile.EReporting) // Save validates before writing to the stream or creating the file
             {
                 if (throwExceptions) { throw new UnsupportedException(EREPORTING_NOT_SUPPORTED); }

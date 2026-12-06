@@ -20,7 +20,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
@@ -62,11 +61,11 @@ namespace ZUGFeRD
             // Decide by the parsed root element, never by text: any namespace prefix is legal XML.
             // A root without namespace is tolerated as before.
             bool isInvoice;
-            if (_IsUblRoot(baseNode, "Invoice", InvoiceNamespace))
+            if (_IsUblRoot(baseNode.LocalName, baseNode.NamespaceURI, "Invoice", InvoiceNamespace))
             {
                 isInvoice = true;
             }
-            else if (_IsUblRoot(baseNode, "CreditNote", CreditNoteNamespace))
+            else if (_IsUblRoot(baseNode.LocalName, baseNode.NamespaceURI, "CreditNote", CreditNoteNamespace))
             {
                 isInvoice = false;
             }
@@ -490,45 +489,17 @@ namespace ZUGFeRD
         } // !Load()
 
 
-        public override bool IsReadableByThisReaderVersion(Stream stream)
+        public override bool IsReadableByThisReaderVersion(RootInfo root)
         {
-            List<string> validURIs = new List<string>()
-                {
-                  "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2",
-                  "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2",
-                  "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2",
-                };
-
-            return _IsReadableByThisReaderVersion(stream, validURIs);
+            return _IsUblRoot(root.LocalName, root.NamespaceURI, "Invoice", InvoiceNamespace)
+                || _IsUblRoot(root.LocalName, root.NamespaceURI, "CreditNote", CreditNoteNamespace);
         } // !IsReadableByThisReaderVersion()
 
-        private new bool _IsReadableByThisReaderVersion(Stream stream, IList<string> validURIs)
-        {
-            _EnsureWithinSizeLimit(stream);
-            long oldStreamPosition = stream.Position;
-            stream.Position = 0;
-            using (StreamReader reader = new StreamReader(stream, Encoding.UTF8, true, 1024, true))
-            {
-                string data = reader.ReadToEnd().Replace(" ", String.Empty).ToLower();
-                foreach (string validURI in validURIs)
-                {
-                    if (data.Contains(string.Format("=\"{0}\"", validURI.ToLower())))
-                    {
-                        stream.Position = oldStreamPosition;
-                        return true;
-                    }
-                }
-            }
 
-            stream.Position = oldStreamPosition;
-            return false;
-        }
-
-        private static bool _IsUblRoot(XmlNode root, string localName, string namespaceUri)
+        private static bool _IsUblRoot(string rootLocalName, string rootNamespace, string localName, string namespaceUri)
         {
-            return root != null
-                && root.LocalName == localName
-                && (root.NamespaceURI == namespaceUri || root.NamespaceURI.Length == 0);
+            return rootLocalName == localName
+                && (rootNamespace == namespaceUri || rootNamespace.Length == 0);
         } // !_IsUblRoot()
 
 

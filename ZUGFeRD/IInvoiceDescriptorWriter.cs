@@ -28,6 +28,7 @@ namespace ZUGFeRD
     internal abstract class IInvoiceDescriptorWriter
     {
         protected Dictionary<string, string> _Namespaces = new Dictionary<string, string>();
+        protected InvoiceDescriptor _Descriptor;
         public abstract void Save(InvoiceDescriptor descriptor, Stream stream, ZUGFeRDFormats format = ZUGFeRDFormats.CII, InvoiceFormatOptions options = null);
 
 
@@ -63,6 +64,21 @@ namespace ZUGFeRD
         {
             return true;
         } // !Validate()
+
+
+        /// <summary>
+        /// Rejects a profile that the target version cannot write (no guideline ID), before anything is written.
+        /// </summary>
+        protected static bool _ValidateProfile(InvoiceDescriptor descriptor, ZUGFeRDVersion version, bool throwExceptions)
+        {
+            if (throwExceptions)
+            {
+                _ = descriptor.Profile.EnumToString(version); // throws UnsupportedException when the version has no such profile
+                return true;
+            }
+
+            return descriptor.Profile.ToGuidelineId(version) != null;
+        } // !_ValidateProfile()
 
 
         protected void _WriteHeaderComments(ProfileAwareXmlTextWriter writer, InvoiceFormatOptions options)
@@ -127,6 +143,28 @@ namespace ZUGFeRD
 
             return _formatDecimal(value, RoundAmount(value.Value, numDecimals) == value.Value ? numDecimals : maxNumDecimals);
         } // !_formatAdaptiveDecimal()
+
+
+        /// <summary>
+        /// Writes an element with the value formatted by <see cref="_formatAdaptiveDecimal"/>, with forceCurrency in the
+        /// currency of the invoice. Does nothing when value is null.
+        /// </summary>
+        protected void _writeOptionalAdaptiveAmount(ProfileAwareXmlTextWriter writer, string prefix, string tagName, decimal? value, int numDecimals = 2, int maxNumDecimals = 4, bool forceCurrency = false, Profile profile = Profile.Unknown)
+        {
+            if (!value.HasValue)
+            {
+                return;
+            }
+
+            writer.WriteStartElement(prefix, tagName, profile);
+            if (forceCurrency)
+            {
+                writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
+            }
+
+            writer.WriteValue(_formatAdaptiveDecimal(value, numDecimals, maxNumDecimals));
+            writer.WriteEndElement(); // !tagName
+        } // !_writeOptionalAdaptiveAmount()
 
 
         internal static decimal RoundAmount(decimal value, int numDecimals = 2)

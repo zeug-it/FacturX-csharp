@@ -87,13 +87,19 @@ namespace ZUGFeRD.PDF
                 throw new ArgumentNullException("Invalid invoiceDescriptor");
             }
 
-            using (FileStream pdfSourceStream = File.OpenRead(pdfSourcePath))
             using (MemoryStream targetStream = new MemoryStream())
             {
-                await SaveAsync(targetStream, version, profile, format, pdfSourceStream, descriptor, password);
-                targetStream.Seek(0, SeekOrigin.Begin);
-                System.IO.File.WriteAllBytes(targetPath, targetStream.ToArray());
-            }            
+                using (FileStream pdfSourceStream = File.OpenRead(pdfSourcePath))
+                {
+                    await SaveAsync(targetStream, version, profile, format, pdfSourceStream, descriptor, password);
+                }
+
+                // the source is closed first, so the target may be the source file itself (written in place like IInvoiceDescriptorWriter.Save)
+                using (FileStream fs = new FileStream(targetPath, FileMode.Create, FileAccess.Write))
+                {
+                    targetStream.WriteTo(fs);
+                }
+            }
         } // !SaveAsync()
 
 
@@ -420,6 +426,12 @@ namespace ZUGFeRD.PDF
                     if (match == null || !File.Exists(match.FilePath))
                     {
                         Debug.WriteLine("Could not find installed font file for '" + baseFont + "' (family: '" + fontFamily + "').");
+                        continue;
+                    }
+
+                    if (!match.IsEmbeddable)
+                    {
+                        Debug.WriteLine("Font '" + match.FamilyName + "' from '" + match.FilePath + "' forbids embedding (OS/2 fsType); not embedded.");
                         continue;
                     }
 

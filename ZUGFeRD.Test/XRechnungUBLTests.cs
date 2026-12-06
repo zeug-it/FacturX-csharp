@@ -400,6 +400,35 @@ namespace ZUGFeRD.Test
 
 
         /// <summary>
+        /// A Peppol UBL invoice is read as Profile.Comfort; saving it again as UBL must not throw and states EN 16931.
+        /// </summary>
+        [TestMethod]
+        public void TestPeppolUblCanBeSavedAgainAsUbl()
+        {
+            XDocument document = _SaveUblDocument(this._InvoiceProvider.CreateInvoice());
+            document.Root!.Element(Cbc + "CustomizationID")!.Value = "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0";
+            using MemoryStream input = new MemoryStream();
+            document.Save(input);
+            input.Position = 0;
+            InvoiceDescriptor peppol = InvoiceDescriptor.Load(input);
+            Assert.AreEqual(Profile.Comfort, peppol.Profile);
+
+            using MemoryStream output = new MemoryStream();
+            peppol.Save(output, _Version, null, ZUGFeRDFormats.UBL);
+            output.Position = 0;
+            XDocument saved = XDocument.Load(output);
+
+            Assert.AreEqual("urn:cen.eu:en16931:2017", saved.Root!.Element(Cbc + "CustomizationID")!.Value);
+            _AssertUblSchemaValid(saved);
+            output.Position = 0;
+            InvoiceDescriptor reloaded = InvoiceDescriptor.Load(output);
+            Assert.AreEqual(Profile.Comfort, reloaded.Profile);
+            Assert.AreEqual(peppol.InvoiceNo, reloaded.InvoiceNo);
+            Assert.HasCount(peppol.TradeLineItems.Count, reloaded.TradeLineItems);
+        } // !TestPeppolUblCanBeSavedAgainAsUbl()
+
+
+        /// <summary>
         /// BT-3 references, BT-7, BT-9 (credit note), BT-17, BT-59, BT-62/63 and BT-124 are read (issue #40).
         /// </summary>
         [TestMethod]
