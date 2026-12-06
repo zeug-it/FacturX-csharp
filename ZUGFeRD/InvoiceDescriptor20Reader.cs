@@ -128,7 +128,7 @@ namespace ZUGFeRD
             XmlNodeList referencedDocNodes = doc.SelectNodes(".//ram:ApplicableHeaderTradeAgreement/ram:AdditionalReferencedDocument", nsmgr);
             foreach (XmlNode referenceNode in referencedDocNodes)
             {
-                retval.AdditionalReferencedDocuments.Add(_getAdditionalReferencedDocument(referenceNode, nsmgr));
+                retval.AdditionalReferencedDocuments.Add(_ReadCiiAdditionalReferencedDocument(referenceNode, nsmgr));
             }
 
             //Read TransportModeCodes --> BT-X-152
@@ -548,7 +548,7 @@ namespace ZUGFeRD
             XmlNodeList referenceNodes = tradeLineItem.SelectNodes(".//ram:SpecifiedLineTradeAgreement/ram:AdditionalReferencedDocument", nsmgr);
             foreach (XmlNode referenceNode in referenceNodes)
             {
-                item.AdditionalReferencedDocuments.Add(_getAdditionalReferencedDocument(referenceNode, nsmgr));
+                item.AdditionalReferencedDocuments.Add(_ReadCiiAdditionalReferencedDocument(referenceNode, nsmgr));
             }
 
             _ReadSpecifiedLineAllowanceCharges(item, tradeLineItem, nsmgr, invoiceCurrency);
@@ -563,22 +563,5 @@ namespace ZUGFeRD
 
             return item;
         } // !_parseTradeLineItem()
-
-
-        private static AdditionalReferencedDocument _getAdditionalReferencedDocument(XmlNode node, XmlNamespaceManager nsmgr)
-        {
-            string strBase64BinaryData = XmlUtils.NodeAsString(node, "ram:AttachmentBinaryObject", nsmgr);
-            return new AdditionalReferencedDocument
-            {
-                ID = XmlUtils.NodeAsString(node, "ram:IssuerAssignedID", nsmgr),
-                TypeCode = EnumExtensions.StringToNullableEnum<AdditionalReferencedDocumentTypeCode>(XmlUtils.NodeAsString(node, "ram:TypeCode", nsmgr)),
-                Name = XmlUtils.NodeAsString(node, "ram:Name", nsmgr),
-                IssueDateTime = DataTypeReader.ReadFormattedIssueDateTime(node, "ram:FormattedIssueDateTime", nsmgr),
-                AttachmentBinaryObject = DataTypeReader.ReadBinaryObject(strBase64BinaryData),
-                Filename = XmlUtils.NodeAsString(node, "ram:AttachmentBinaryObject/@filename", nsmgr),
-                ReferenceTypeCode = EnumExtensions.StringToNullableEnum<ReferenceTypeCodes>(XmlUtils.NodeAsString(node, "ram:ReferenceTypeCode", nsmgr))
-            };
-        }
-
     }
 }

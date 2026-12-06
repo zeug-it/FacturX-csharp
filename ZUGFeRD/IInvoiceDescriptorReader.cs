@@ -128,6 +128,28 @@ namespace ZUGFeRD
         } // !_ReadSpecifiedLineAllowanceCharges()
 
 
+        /// <summary>
+        /// Reads a CII D16B referenced document (ZUGFeRD 2.x AdditionalReferencedDocument, BG-24 and line level),
+        /// including the external location (BT-124).
+        /// </summary>
+        protected static AdditionalReferencedDocument _ReadCiiAdditionalReferencedDocument(XmlNode node, XmlNamespaceManager nsmgr)
+        {
+            string strBase64BinaryData = XmlUtils.NodeAsString(node, "ram:AttachmentBinaryObject", nsmgr);
+            return new AdditionalReferencedDocument
+            {
+                ID = XmlUtils.NodeAsString(node, "ram:IssuerAssignedID", nsmgr),
+                TypeCode = EnumExtensions.StringToNullableEnum<AdditionalReferencedDocumentTypeCode>(XmlUtils.NodeAsString(node, "ram:TypeCode", nsmgr)),
+                Name = XmlUtils.NodeAsString(node, "ram:Name", nsmgr),
+                IssueDateTime = DataTypeReader.ReadFormattedIssueDateTime(node, "ram:FormattedIssueDateTime", nsmgr),
+                AttachmentBinaryObject = DataTypeReader.ReadBinaryObject(strBase64BinaryData),
+                Filename = XmlUtils.NodeAsString(node, "ram:AttachmentBinaryObject/@filename", nsmgr),
+                ReferenceTypeCode = EnumExtensions.StringToNullableEnum<ReferenceTypeCodes>(XmlUtils.NodeAsString(node, "ram:ReferenceTypeCode", nsmgr)),
+                URIID = XmlUtils.NodeAsString(node, "ram:URIID", nsmgr, null),
+                LineID = XmlUtils.NodeAsString(node, "ram:LineID", nsmgr, null)
+            };
+        } // !_ReadCiiAdditionalReferencedDocument()
+
+
         /*
         protected XmlNamespaceManager _GenerateNamespaceManagerFromNode(XmlNode node)
         {

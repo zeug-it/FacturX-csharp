@@ -980,5 +980,29 @@ namespace ZUGFeRD.Test
             Assert.AreEqual("L-ACC", loadedLine.ReceivableSpecifiedTradeAccountingAccounts.Single().TradeAccountID);
             Assert.AreEqual(CountryCodes.FR, loadedLine.OriginTradeCountry);
         } // !TestReaderReadsCiiD16BElementsOf20Extended()
+
+
+        /// <summary>
+        /// The 2.0 reader shares the 2.3 readers for referenced documents and contacts, so BT-124 and the line ID are kept.
+        /// </summary>
+        [TestMethod]
+        public void TestReaderReadsReferencedDocumentUriAndContactsOf20Extended()
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.AddAdditionalReferencedDocument("DOC-1", AdditionalReferencedDocumentTypeCode.ReferenceDocument, uriID: "https://example.com/doc-1");
+            desc.InvoicerContact = new Contact { Name = "Invoicer Contact", EmailAddress = "invoicer@example.org" };
+            desc.Invoicer = new Party { Name = "Invoicer GmbH" };
+
+            using MemoryStream output = new();
+            desc.Save(output, ZUGFeRDVersion.Version23, Profile.Extended);
+            string xml = Encoding.UTF8.GetString(output.ToArray())
+                .Replace("urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended", "urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended");
+            InvoiceDescriptor loaded = _LoadFromString(xml);
+
+            Assert.AreEqual("https://example.com/doc-1", loaded.AdditionalReferencedDocuments.Single(d => d.ID == "DOC-1").URIID);
+            Assert.AreEqual(desc.SellerContact.Name, loaded.SellerContact?.Name);
+            Assert.AreEqual(desc.SellerContact.EmailAddress, loaded.SellerContact?.EmailAddress);
+            Assert.AreEqual("invoicer@example.org", loaded.InvoicerContact?.EmailAddress);
+        } // !TestReaderReadsReferencedDocumentUriAndContactsOf20Extended()
     }
 }
