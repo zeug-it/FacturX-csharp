@@ -65,6 +65,21 @@ namespace ZUGFeRD
         } // !Validate()
 
 
+        /// <summary>
+        /// Rejects a profile that the target version cannot write (no guideline ID), before anything is written.
+        /// </summary>
+        protected static bool _ValidateProfile(InvoiceDescriptor descriptor, ZUGFeRDVersion version, bool throwExceptions)
+        {
+            if (throwExceptions)
+            {
+                _ = descriptor.Profile.EnumToString(version); // throws UnsupportedException when the version has no such profile
+                return true;
+            }
+
+            return descriptor.Profile.ToGuidelineId(version) != null;
+        } // !_ValidateProfile()
+
+
         protected void _WriteHeaderComments(ProfileAwareXmlTextWriter writer, InvoiceFormatOptions options)
         {
             if (options == null || writer == null)

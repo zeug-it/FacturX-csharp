@@ -72,6 +72,11 @@ namespace ZUGFeRD
 
         internal override bool Validate(InvoiceDescriptor descriptor, bool throwExceptions = true)
         {
+            if (!_ValidateProfile(descriptor, ZUGFeRDVersion.Version23, throwExceptions))
+            {
+                return false;
+            }
+
             if (descriptor.Profile == Profile.EReporting) // Save validates before writing to the stream or creating the file
             {
                 if (throwExceptions) { throw new UnsupportedException(EREPORTING_NOT_SUPPORTED); }
