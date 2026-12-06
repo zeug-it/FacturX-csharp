@@ -687,7 +687,14 @@ namespace FacturX
             _writeOptionalParty(_Writer, PartyTypes.BuyerTradeParty, this._Descriptor.Buyer, ALL_PROFILES, this._Descriptor.BuyerContact, this._Descriptor.BuyerElectronicAddress, this._Descriptor.BuyerTaxRegistration);
             #endregion
 
+            #region SellerTaxRepresentativeTradeParty
+            // BT-63: the tax taxRegistration of the SellerTaxRepresentativeTradeParty
+            // BG-11 (SellerTaxRepresentativeTradeParty)
+            _writeOptionalParty(_Writer, PartyTypes.SellerTaxRepresentativeTradeParty, this._Descriptor.SellerTaxRepresentative, ALL_PROFILES ^ Profile.Minimum, null, null, this._Descriptor.SellerTaxRepresentativeTaxRegistration);
+            #endregion
+
             #region ApplicableTradeDeliveryTerms
+            // XSD order: SellerTaxRepresentativeTradeParty, ProductEndUserTradeParty, ApplicableTradeDeliveryTerms
             if (_Descriptor.ApplicableTradeDeliveryTermsCode.HasValue)
             {
                 // BG-X-22, BT-X-145
@@ -695,12 +702,6 @@ namespace FacturX
                 _Writer.WriteElementString("ram", "DeliveryTypeCode", EnumExtensions.EnumToString<TradeDeliveryTermCodes>(this._Descriptor.ApplicableTradeDeliveryTermsCode));
                 _Writer.WriteEndElement(); // !ApplicableTradeDeliveryTerms
             }
-            #endregion
-
-            #region SellerTaxRepresentativeTradeParty
-            // BT-63: the tax taxRegistration of the SellerTaxRepresentativeTradeParty
-            // BG-11 (SellerTaxRepresentativeTradeParty)
-            _writeOptionalParty(_Writer, PartyTypes.SellerTaxRepresentativeTradeParty, this._Descriptor.SellerTaxRepresentative, ALL_PROFILES ^ Profile.Minimum, null, null, this._Descriptor.SellerTaxRepresentativeTaxRegistration);
             #endregion
 
             #region 1. SellerOrderReferencedDocument (BT-14-00: Comfort+)
@@ -1628,16 +1629,6 @@ namespace FacturX
                 _Writer.WriteElementString("ram", "TypeCode", EnumExtensions.EnumToString<AdditionalReferencedDocumentTypeCode>(document.TypeCode.Value));
             }
 
-            if (document.ReferenceTypeCode.HasValue)
-            {
-                // CII-DT-024: ReferenceTypeCode is only allowed in BT-18-00 and BT-128-00 for InvoiceDataSheet
-                if (((parentElement == "BT-18-00" || parentElement == "BT-128-00") && document.TypeCode == AdditionalReferencedDocumentTypeCode.InvoiceDataSheet)
-                    || parentElement == "BG-X-3")
-                {
-                    _Writer.WriteOptionalElementString("ram", "ReferenceTypeCode", document.ReferenceTypeCode.Value.EnumToString()); // BT-128-1, BT-18-1, BT-X-32
-                }
-            }
-
             if (parentElement == "BG-24" || parentElement == "BG-X-3")
             {
                 _Writer.WriteOptionalElementString("ram", "Name", document.Name, subProfile); // BT-123, BT-X-299
@@ -1650,6 +1641,17 @@ namespace FacturX
                 _Writer.WriteAttributeString("mimeCode", MimeTypeMapper.GetMimeType(document.Filename));
                 _Writer.WriteValue(Convert.ToBase64String(document.AttachmentBinaryObject));
                 _Writer.WriteEndElement(); // !AttachmentBinaryObject()
+            }
+
+            // XSD order: Name, AttachmentBinaryObject, ReferenceTypeCode, FormattedIssueDateTime
+            if (document.ReferenceTypeCode.HasValue)
+            {
+                // CII-DT-024: ReferenceTypeCode is only allowed in BT-18-00 and BT-128-00 for InvoiceDataSheet
+                if (((parentElement == "BT-18-00" || parentElement == "BT-128-00") && document.TypeCode == AdditionalReferencedDocumentTypeCode.InvoiceDataSheet)
+                    || parentElement == "BG-X-3")
+                {
+                    _Writer.WriteOptionalElementString("ram", "ReferenceTypeCode", document.ReferenceTypeCode.Value.EnumToString()); // BT-128-1, BT-18-1, BT-X-32
+                }
             }
 
             if (document.IssueDateTime.HasValue)

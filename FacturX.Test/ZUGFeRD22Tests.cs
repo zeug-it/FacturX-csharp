@@ -2098,6 +2098,36 @@ namespace FacturX.Test
         } // !TestAdditionalReferencedDocument()
 
 
+        /// <summary>
+        /// Tax representative before delivery terms, and Name/AttachmentBinaryObject before ReferenceTypeCode, as the XSD requires (issue 13).
+        /// </summary>
+        [TestMethod]
+        [DataRow(Profile.Comfort, @"3. Factur-X_1.07.2_EN16931\Factur-X_1.07.2_EN16931.xsd")]
+        [DataRow(Profile.Extended, @"4. Factur-X_1.07.2_EXTENDED\Factur-X_1.07.2_EXTENDED.xsd")]
+        public void TestHeaderElementOrderValidatesAgainstSchema(Profile profile, string schema)
+        {
+            InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
+            desc.SellerTaxRepresentative = new Party { Name = "Rep", Country = CountryCodes.DE };
+            desc.AddSellerTaxRepresentativeTaxRegistration("DE123456789", TaxRegistrationSchemeID.VA);
+            desc.ApplicableTradeDeliveryTermsCode = TradeDeliveryTermCodes.EXW;
+            desc.AddAdditionalReferencedDocument("ID1", AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, name: "Sheet",
+                referenceTypeCode: ReferenceTypeCodes.AAB, attachmentBinaryObject: new byte[] { 1 }, filename: "a.pdf");
+            desc.AddAdditionalReferencedDocument("ID2", AdditionalReferencedDocumentTypeCode.ReferenceDocument, name: "Sheet",
+                attachmentBinaryObject: new byte[] { 1 }, filename: "a.pdf");
+
+            using MemoryStream stream = new MemoryStream();
+            desc.Save(stream, FacturXVersion.Version23, profile);
+            stream.Position = 0;
+            XmlDocument document = new XmlDocument();
+            document.Load(stream);
+
+            List<string> validationErrors = _validateAgainstSchema(document, _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\FacturX23de\Schema\" + schema));
+            Assert.IsEmpty(validationErrors, String.Join(Environment.NewLine, validationErrors));
+            Assert.AreEqual(profile == Profile.Extended, document.OuterXml.Contains("ApplicableTradeDeliveryTerms"));
+            StringAssert.Contains(document.OuterXml, "<ram:ReferenceTypeCode>AAB</ram:ReferenceTypeCode>");
+        } // !TestHeaderElementOrderValidatesAgainstSchema()
+
+
         [TestMethod]
         public void TestPartyExtensions()
         {
