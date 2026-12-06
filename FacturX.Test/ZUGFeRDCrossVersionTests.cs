@@ -2201,6 +2201,35 @@ namespace FacturX.Test
 
 
         /// <summary>
+        /// VAT category O: no rate on lines and document allowances/charges (BR-O-05/06/07), no invented exemption reason (issue 19).
+        /// </summary>
+        [TestMethod]
+        public void TestCategoryOWritesNoRateAndNoInventedExemptionReason()
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.TradeLineItems.Clear();
+            desc.TradeAllowanceCharges.Clear();
+            desc.AddTradeLineItem(name: "A", netUnitPrice: 100m, unitCode: QuantityCodes.H87, billedQuantity: 1,
+                                  taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.O, taxPercent: 0m);
+            desc.AddTradeAllowance(100m, CurrencyCodes.EUR, 10m, "Rabatt", TaxTypes.VAT, TaxCategoryCodes.O, 0m);
+
+            foreach (Profile profile in new[] { Profile.Comfort, Profile.Extended })
+            {
+                XmlDocument cii = new();
+                cii.LoadXml(_saveToString(desc, FacturXVersion.Version23, profile));
+                Assert.IsNull(cii.SelectSingleNode("//*[local-name()='IncludedSupplyChainTradeLineItem']//*[local-name()='RateApplicablePercent']"), profile.ToString());
+                Assert.IsNull(cii.SelectSingleNode("//*[local-name()='CategoryTradeTax']/*[local-name()='RateApplicablePercent']"), profile.ToString());
+                Assert.IsNull(cii.SelectSingleNode("//*[local-name()='IncludedSupplyChainTradeLineItem']//*[local-name()='ExemptionReason']"), profile.ToString());
+            }
+
+            XmlDocument ubl = new();
+            ubl.LoadXml(_saveToString(desc, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL));
+            Assert.IsNull(ubl.SelectSingleNode("//*[local-name()='ClassifiedTaxCategory']/*[local-name()='Percent']"));
+            Assert.IsNull(ubl.SelectSingleNode("//*[local-name()='AllowanceCharge']/*[local-name()='TaxCategory']/*[local-name()='Percent']"));
+        } // !TestCategoryOWritesNoRateAndNoInventedExemptionReason()
+
+
+        /// <summary>
         /// Pretty-printed guideline IDs and the XRechnung extension URN are detected and mapped (issue #47).
         /// </summary>
         [TestMethod]
