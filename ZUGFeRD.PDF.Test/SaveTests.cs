@@ -231,6 +231,27 @@ namespace ZUGFeRD.PDF.Test
 
 
         [TestMethod]
+        public async Task SaveToSourcePathConvertsTheFileInPlace()
+        {
+            string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".pdf");
+            File.Copy(_makeSurePathIsCrossPlatformCompatible(@"..\..\..\dummy.pdf"), path);
+            try
+            {
+                InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
+
+                // failed on Windows with a sharing violation while the source was still open
+                await InvoicePdfProcessor.SaveToPdfAsync(path, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, path, descriptor);
+
+                Assert.AreEqual(descriptor.InvoiceNo, InvoicePdfProcessor.LoadFromPdf(path).InvoiceNo);
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        } // !SaveToSourcePathConvertsTheFileInPlace()
+
+
+        [TestMethod]
         public async Task BasicSaveFromNonExistingPdfFile()
         {
             string sourcePath = @"doesnotexist.pdf";
