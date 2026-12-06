@@ -2172,6 +2172,41 @@ namespace ZUGFeRD.Test
 
 
         /// <summary>
+        /// The 1.0 and 2.0 writers keep up to 4 decimals for rates and CalculationPercent as well
+        /// (https://github.com/zeug-it/zugferd-dotnet/issues/132); the 1.0 PercentType has no currencyID
+        /// (https://github.com/zeug-it/zugferd-dotnet/issues/134).
+        /// </summary>
+        [TestMethod]
+        [DataRow(ZUGFeRDVersion.Version1, "ApplicablePercent")]
+        [DataRow(ZUGFeRDVersion.Version20, "RateApplicablePercent")]
+        public void TestPercentagesKeepFourDecimalsInVersion1And20(ZUGFeRDVersion version, string rateElement)
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.TradeLineItems[0].TaxPercent = 2.125m;
+            desc.TradeLineItems[0].AddTradeAllowance(CurrencyCodes.EUR, 100m, 2.125m, 2.125m, "Rabatt");
+            desc.AddTradeAllowance(100m, CurrencyCodes.EUR, 2.125m, 2.125m, "Rabatt", TaxTypes.VAT, TaxCategoryCodes.S, 2.125m);
+            desc.AddApplicableTradeTax(100m, 2.125m, 2.125m, TaxTypes.VAT, TaxCategoryCodes.S);
+            desc.AddTradePaymentTerms("Skonto", paymentTermsType: PaymentTermsType.Skonto, dueDays: 10, percentage: 2.125m);
+
+            string xml = _saveToString(desc, version, Profile.Extended);
+            XmlDocument doc = new();
+            doc.LoadXml(xml);
+            XmlNodeList rates = doc.SelectNodes($"//*[local-name()='{rateElement}']")!;
+            XmlNodeList calculationPercents = doc.SelectNodes("//*[local-name()='CalculationPercent']")!;
+
+            Assert.IsGreaterThanOrEqualTo(4, rates.Count, xml); // line, document allowance, two VAT breakdowns
+            Assert.IsTrue(rates.Cast<XmlNode>().Any(n => n.InnerText == "19.00"), xml);
+            Assert.IsGreaterThanOrEqualTo(3, rates.Cast<XmlNode>().Count(n => n.InnerText == "2.1250"), xml);
+            Assert.IsGreaterThanOrEqualTo(2, calculationPercents.Count, xml); // line allowance, payment terms (and document allowance in 2.0)
+            foreach (XmlElement percent in calculationPercents)
+            {
+                Assert.AreEqual("2.1250", percent.InnerText, xml);
+                Assert.IsFalse(percent.HasAttributes, xml);
+            }
+        } // !TestPercentagesKeepFourDecimalsInVersion1And20()
+
+
+        /// <summary>
         /// BT-131 subtracts line allowances when LineTotalAmount is not set, and a missing BT-106 is computed from the lines by every writer (issue 12).
         /// </summary>
         [TestMethod]

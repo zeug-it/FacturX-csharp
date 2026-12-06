@@ -556,7 +556,7 @@ namespace ZUGFeRD
                         _Writer.WriteElementString("udt", "Indicator", tradeAllowanceCharge.ChargeIndicator ? "true" : "false");
                         _Writer.WriteEndElement(); // !ram:ChargeIndicator
 
-                        _writeOptionalAmount(_Writer, "ram", "CalculationPercent", tradeAllowanceCharge.ChargePercentage);
+                        _writeOptionalAdaptiveAmount(_Writer, "ram", "CalculationPercent", tradeAllowanceCharge.ChargePercentage); // udt:PercentType has no currencyID
 
                         if (tradeAllowanceCharge.BasisAmount.HasValue)
                         {
