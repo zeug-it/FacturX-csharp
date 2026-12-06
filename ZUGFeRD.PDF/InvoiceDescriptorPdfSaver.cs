@@ -423,6 +423,12 @@ namespace ZUGFeRD.PDF
                         continue;
                     }
 
+                    if (!match.IsEmbeddable)
+                    {
+                        Debug.WriteLine("Font '" + match.FamilyName + "' from '" + match.FilePath + "' forbids embedding (OS/2 fsType); not embedded.");
+                        continue;
+                    }
+
                     try
                     {
                         byte[] fontFileBytes = File.ReadAllBytes(match.FilePath);
