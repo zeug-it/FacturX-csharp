@@ -1365,14 +1365,15 @@ namespace FacturX.Test
         {
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
 
-            MemoryStream ms = new MemoryStream();
+            // the writer produced a document without seller and lines; it now refuses the profile
+            using MemoryStream ms = new MemoryStream();
+            Assert.ThrowsExactly<UnsupportedException>(() => desc.Save(ms, FacturXVersion.Version23, Profile.EReporting));
+            Assert.AreEqual(0, ms.Length);
+            Assert.AreEqual(Profile.Basic, desc.Profile); // Save does not change Profile, also when it fails
 
-            desc.Save(ms, FacturXVersion.Version23, Profile.EReporting);
-            Assert.AreEqual(Profile.Basic, desc.Profile); // Save does not change Profile
-
-            ms.Seek(0, SeekOrigin.Begin);
-            InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
-            Assert.AreEqual(loadedInvoice.Profile, Profile.EReporting);
+            string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xml");
+            Assert.ThrowsExactly<UnsupportedException>(() => desc.Save(path, FacturXVersion.Version23, Profile.EReporting));
+            Assert.IsFalse(File.Exists(path));
         } // !TestCreateInvoice_WithProfileEReporting()
 
 
