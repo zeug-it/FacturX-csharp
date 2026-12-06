@@ -2,12 +2,12 @@
 
   <PropertyGroup>
     <TargetFrameworks>netstandard2.0;netstandard2.1;net462;net480;net8.0</TargetFrameworks>
-    <Authors>FacturX-CSharp Contributors</Authors>
+    <Authors>zugferd-dotnet Contributors</Authors>
     <Company></Company>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-    <PackageId>FacturX.PDF-csharp</PackageId>
+    <PackageId>ZeugIT.ZUGFeRD.PDF</PackageId>
     <PackageReadmeFile></PackageReadmeFile>
-    <RepositoryUrl>https://github.com/zeug-it/FacturX-csharp/</RepositoryUrl>
+    <RepositoryUrl>https://github.com/zeug-it/zugferd-dotnet</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <IncludeSymbols>True</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
@@ -15,17 +15,18 @@
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
     <RootNamespace>ZUGFeRD.PDF</RootNamespace>
-    <Version>1.0.0</Version>
-    <PackageReleaseNotes>1.0.0
-* Fork of ZUGFeRD-csharp as FacturX-CSharp - fully open-source under Apache-2.0</PackageReleaseNotes>
+    <Version>2.0.0-preview.1</Version>
+    <PackageReleaseNotes>2.0.0-preview.1
+* Package renamed (formerly FacturX-csharp / FacturX.PDF-csharp): package IDs ZeugIT.ZUGFeRD and ZeugIT.ZUGFeRD.PDF, namespaces and assemblies ZUGFeRD and ZUGFeRD.PDF, types ZUGFeRDVersion and ZUGFeRDFormats
+* New strong-name keys</PackageReleaseNotes>
     <AssemblyName>ZUGFeRD.PDF</AssemblyName>
-    <AssemblyVersion>1.0.0</AssemblyVersion>
-    <Description>FacturX-CSharp is an open-source C# library for reading, creating and processing ZUGFeRD / Factur-X / XRechnung electronic invoices.
+    <AssemblyVersion>2.0.0</AssemblyVersion>
+    <Description>zugferd-dotnet is an open-source C# library for reading, creating and processing ZUGFeRD / Factur-X / XRechnung electronic invoices.
 
-This library allows to load and create PDF/A files containing FacturX invoice data.
+This library allows to load and create PDF/A files containing ZUGFeRD / Factur-X invoice data.
     </Description>
     <Copyright>Apache-2.0 - Fork of ZUGFeRD-csharp by Stephan Stapel</Copyright>
-    <PackageProjectUrl>https://github.com/zeug-it/FacturX-csharp/</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/zeug-it/zugferd-dotnet</PackageProjectUrl>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <SignAssembly>True</SignAssembly>
     <AssemblyOriginatorKeyFile>ZUGFeRD.PDF.snk</AssemblyOriginatorKeyFile>
@@ -67,13 +68,13 @@ This library allows to load and create PDF/A files containing FacturX invoice da
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net8.0' Or '$(TargetFramework)' == 'netstandard2.1' Or '$(TargetFramework)' == 'netstandard2.0'">
-    <InternalsVisibleTo Include="ZUGFeRD.PDF.Test" PublicKey="002400000480000094000000060200000024000052534131000400000100010081c1f498ffd755d92e3d0514c50e62fc59ca4a448c7d718564117c51e406b92035e0b2651f3cdf29a1207fcd85ab8a6be0d66e1b0fe3d9a1cbd1882dd7569c8320e17752bd835e74ef6a13c79592b864fcfb8507de5de60f470ea3b0ed8bf49ab0f09bd5b4be081a5964ab16791dd1f3b46e78ef5a355e783998b9be92a938f3" />
+    <InternalsVisibleTo Include="ZUGFeRD.PDF.Test" PublicKey="0024000004800000940000000602000000240000525341310004000001000100679a2c838b0cbbabd97c786e56c2961d3f206caae18c2259e7861a51b824b530723ef1b8697de8ca92238ecd769725e584007a9b764570c91256b6c86cfdb34fb6ac627af998076535549e394c9f24d1ab6afa9efbb22ecf4e6a23f20ea1f6e61f2422598f005131facbe9f34ee95fdc8d3d6cfd837be2912622fed40389bcca" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net462' Or '$(TargetFramework)' == 'net480'">
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
       <_Parameter1>
-        ZUGFeRD.PDF.Test, PublicKey=002400000480000094000000060200000024000052534131000400000100010081c1f498ffd755d92e3d0514c50e62fc59ca4a448c7d718564117c51e406b92035e0b2651f3cdf29a1207fcd85ab8a6be0d66e1b0fe3d9a1cbd1882dd7569c8320e17752bd835e74ef6a13c79592b864fcfb8507de5de60f470ea3b0ed8bf49ab0f09bd5b4be081a5964ab16791dd1f3b46e78ef5a355e783998b9be92a938f3</_Parameter1>
+        ZUGFeRD.PDF.Test, PublicKey=0024000004800000940000000602000000240000525341310004000001000100679a2c838b0cbbabd97c786e56c2961d3f206caae18c2259e7861a51b824b530723ef1b8697de8ca92238ecd769725e584007a9b764570c91256b6c86cfdb34fb6ac627af998076535549e394c9f24d1ab6afa9efbb22ecf4e6a23f20ea1f6e61f2422598f005131facbe9f34ee95fdc8d3d6cfd837be2912622fed40389bcca</_Parameter1>
     </AssemblyAttribute>
   </ItemGroup>
 
