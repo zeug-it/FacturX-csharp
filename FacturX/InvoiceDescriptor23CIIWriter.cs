@@ -532,7 +532,7 @@ namespace FacturX
 
                 if (tradeLineItem.TaxCategoryCode.HasValue && (tradeLineItem.TaxCategoryCode.Value != TaxCategoryCodes.O)) // notwendig, damit die Validierung klappt
                 {
-                    _Writer.WriteElementString("ram", "RateApplicablePercent", _formatDecimal(tradeLineItem.TaxPercent)); // BT-152
+                    _Writer.WriteElementString("ram", "RateApplicablePercent", _formatAdaptiveDecimal(tradeLineItem.TaxPercent)); // BT-152
                 }
 
                 _Writer.WriteEndElement(); // !ram:ApplicableTradeTax(Basic|Comfort|Extended|XRechnung)
@@ -1095,7 +1095,7 @@ namespace FacturX
                         _Writer.WriteElementString("ram", "CategoryCode", serviceCharge.Tax.CategoryCode.EnumToString());
                     }
 
-                    _Writer.WriteElementString("ram", "RateApplicablePercent", _formatDecimal(serviceCharge.Tax.Percent));
+                    _Writer.WriteElementString("ram", "RateApplicablePercent", _formatAdaptiveDecimal(serviceCharge.Tax.Percent));
                     _Writer.WriteEndElement();
                 }
                 _Writer.WriteEndElement();
@@ -1201,7 +1201,7 @@ namespace FacturX
                                     _writeElementWithAttribute(_Writer, "ram", "BasisPeriodMeasure", "unitCode", "DAY", paymentTerms.DueDays.Value.ToString());
                                 }
                                 _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount, forceCurrency: false);
-                                _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatDecimal(paymentTerms.Percentage));
+                                _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatAdaptiveDecimal(paymentTerms.Percentage));
                                 _writeOptionalAmount(_Writer, "ram", "ActualDiscountAmount", paymentTerms.ActualAmount, forceCurrency: false);
                                 _Writer.WriteEndElement(); // !ram:ApplicableTradePaymentDiscountTerms
                             }
@@ -1219,7 +1219,7 @@ namespace FacturX
                                     _writeElementWithAttribute(_Writer, "ram", "BasisPeriodMeasure", "unitCode", "DAY", paymentTerms.DueDays.Value.ToString());
                                 }
                                 _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount, forceCurrency: false);
-                                _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatDecimal(paymentTerms.Percentage));
+                                _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatAdaptiveDecimal(paymentTerms.Percentage));
                                 _writeOptionalAmount(_Writer, "ram", "ActualPenaltyAmount", paymentTerms.ActualAmount, forceCurrency: false);
                                 _Writer.WriteEndElement(); // !ram:ApplicableTradePaymentPenaltyTerms
                             }
@@ -1359,7 +1359,7 @@ namespace FacturX
                         _Writer.WriteElementString("ram", "CalculatedAmount", _formatDecimal(includedTradeTax.TaxAmount));
                         _Writer.WriteElementString("ram", "TypeCode", includedTradeTax.TypeCode.EnumToString());
                         _Writer.WriteElementString("ram", "CategoryCode", includedTradeTax.CategoryCode.EnumToString());
-                        _Writer.WriteElementString("ram", "RateApplicablePercent", _formatDecimal(includedTradeTax.Percent));
+                        _Writer.WriteElementString("ram", "RateApplicablePercent", _formatAdaptiveDecimal(includedTradeTax.Percent));
                         _Writer.WriteEndElement(); // !ram:IncludedTradeTax
                     }
 
@@ -1437,7 +1437,7 @@ namespace FacturX
             if (tradeAllowanceCharge.ChargePercentage.HasValue)
             {
                 writer.WriteStartElement("ram", "CalculationPercent"); // allowance: BT-94, charge: BT-101
-                writer.WriteValue(_formatDecimal(tradeAllowanceCharge.ChargePercentage.Value));
+                writer.WriteValue(_formatAdaptiveDecimal(tradeAllowanceCharge.ChargePercentage.Value));
                 writer.WriteEndElement();
             }
 
@@ -1479,7 +1479,7 @@ namespace FacturX
                     writer.WriteElementString("ram", "CategoryCode", tradeAllowanceCharge.Tax.CategoryCode.EnumToString());
                 }
 
-                writer.WriteElementString("ram", "RateApplicablePercent", _formatDecimal(tradeAllowanceCharge.Tax.Percent));
+                writer.WriteElementString("ram", "RateApplicablePercent", _formatAdaptiveDecimal(tradeAllowanceCharge.Tax.Percent));
                 writer.WriteEndElement();
             }
             writer.WriteEndElement();
@@ -1504,7 +1504,7 @@ namespace FacturX
             if (specifiedTradeAllowanceCharge.ChargePercentage.HasValue)
             {
                 _Writer.WriteStartElement("ram", "CalculationPercent"); // allowance: BT-138, charge: BT-143
-                _Writer.WriteValue(_formatDecimal(specifiedTradeAllowanceCharge.ChargePercentage.Value, 2));
+                _Writer.WriteValue(_formatAdaptiveDecimal(specifiedTradeAllowanceCharge.ChargePercentage.Value));
                 _Writer.WriteEndElement();
             }
             #endregion
@@ -1673,15 +1673,7 @@ namespace FacturX
                 return;
             }
 
-            decimal rounded = Math.Round(value.Value, numDecimals, MidpointRounding.AwayFromZero);
-            if (value == rounded)
-            {
-                writer.WriteValue(_formatDecimal(value.Value, numDecimals));
-            }
-            else
-            {
-                writer.WriteValue(_formatDecimal(value.Value, maxNumDecimals));
-            }
+            writer.WriteValue(_formatAdaptiveDecimal(value, numDecimals, maxNumDecimals));
         } // !_writeOptionalAdaptiveValue()
 
 
@@ -1810,7 +1802,7 @@ namespace FacturX
                     _Writer.WriteElementString("ram", "DueDateTypeCode", tax.DueDateTypeCode?.EnumToString());
                 }
 
-                writer.WriteElementString("ram", "RateApplicablePercent", _formatDecimal(tax.Percent));
+                writer.WriteElementString("ram", "RateApplicablePercent", _formatAdaptiveDecimal(tax.Percent));
                 writer.WriteEndElement(); // !ApplicableTradeTax
             });
         } // !_writeOptionalTaxes()
