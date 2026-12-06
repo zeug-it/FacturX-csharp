@@ -31,14 +31,25 @@ namespace FacturX
         public abstract void Save(InvoiceDescriptor descriptor, Stream stream, FacturXFormats format = FacturXFormats.CII, InvoiceFormatOptions options = null);
 
 
+        /// <summary>
+        /// Renders into memory first and opens the target only after that succeeded, so a failed save leaves an existing
+        /// file unchanged and no handle open. The target is written in place, which keeps its permissions, ACLs and symlinks.
+        /// </summary>
         public void Save(InvoiceDescriptor descriptor, string filename, FacturXFormats format = FacturXFormats.CII, InvoiceFormatOptions options = null)
         {
-            if (Validate(descriptor, true))
+            if (!Validate(descriptor, true))
             {
-                FileStream fs = new FileStream(filename, FileMode.Create, FileAccess.Write);
-                Save(descriptor, fs, format, options);
-                fs.Flush();
-                fs.Close();
+                return;
+            }
+
+            using (MemoryStream buffer = new MemoryStream())
+            {
+                Save(descriptor, buffer, format, options);
+
+                using (FileStream fs = new FileStream(filename, FileMode.Create, FileAccess.Write))
+                {
+                    buffer.WriteTo(fs);
+                }
             }
         } // !Save()
 
