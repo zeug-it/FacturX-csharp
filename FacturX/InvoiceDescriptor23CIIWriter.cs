@@ -784,11 +784,6 @@ namespace FacturX
             #region ApplicableHeaderTradeDelivery
             _WriteComment(_Writer, options, InvoiceCommentConstants.ApplicableHeaderTradeDeliveryComment);
             _Writer.WriteStartElement("ram", "ApplicableHeaderTradeDelivery");
-            if (this._Descriptor.Profile == Profile.Minimum)
-            {
-                // Minimum requires an empty delivery element. Writing an empty value keeps it from being omitted.
-                _Writer.WriteValue(string.Empty);
-            }
 
             //RelatedSupplyChainConsignment --> SpecifiedLogisticsTransportMovement --> ModeCode // Only in extended profile
             if (this._Descriptor.TransportMode != null)
@@ -880,7 +875,7 @@ namespace FacturX
             }
             #endregion
 
-            _Writer.WriteEndElement(); // !ApplicableHeaderTradeDelivery
+            _Writer.WriteEndElement(writeWhenEmpty: true); // !ApplicableHeaderTradeDelivery, mandatory (1..1) in every profile
             #endregion
 
             #region ApplicableHeaderTradeSettlement            

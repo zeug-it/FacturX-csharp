@@ -208,6 +208,19 @@ namespace FacturX
             }
         } // !WriteEndElement()
 
+        /// <summary>
+        /// Ends the current element; with writeWhenEmpty a visible element is written even without content (mandatory containers).
+        /// </summary>
+        public void WriteEndElement(bool writeWhenEmpty)
+        {
+            if (writeWhenEmpty && (this.XmlStack.Count > 0) && this.XmlStack.Peek().IsVisible)
+            {
+                _FlushPendingStartElements();
+            }
+
+            WriteEndElement();
+        } // !WriteEndElement()
+
         public void WriteOptionalElementString(string prefix, string tagName, string value, Profile profile = Profile.Unknown)
         {
             if (String.IsNullOrWhiteSpace(value))
