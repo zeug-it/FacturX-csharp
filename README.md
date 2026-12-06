@@ -114,5 +114,5 @@ The [bundled reference material](documentation/) is large and may move out of th
 | --- | --- |
 | ZUGFeRD 1.0, 2.0 and 2.0.1 | [1.0](documentation/FacturX10/), [2.0](documentation/FacturX20/), [2.0.1](documentation/FacturXi201/) |
 | ZUGFeRD 2.1, 2.1.1 and 2.2 | [2.1 DE](documentation/FacturX21de/), [2.1.1 DE](documentation/FacturX211de/), [2.1.1 EN](documentation/FacturX211en/), [2.2 / Factur-X 1.0.06](documentation/FacturX22de/) |
-| ZUGFeRD 2.3 series and 2.4 | [2.3 DE](documentation/FacturX23de/), [2.3 EN](documentation/FacturX23en/) (2.3/2.3.2 and Factur-X 1.0.07/1.07.2 material), [2.3.3 / 1.07.3](documentation/FacturX233de/), [2.4 / 1.08 DE](documentation/FacturX240de/), [2.4 / 1.08 EN](documentation/FacturX240en/) |
+| ZUGFeRD 2.3 series, 2.4 and 2.5.2 | [2.3 DE](documentation/FacturX23de/), [2.3 EN](documentation/FacturX23en/) (2.3/2.3.2 and Factur-X 1.0.07/1.07.2 material), [2.3.3 / 1.07.3](documentation/FacturX233de/), [2.4 / 1.08 DE](documentation/FacturX240de/), [2.4 / 1.08 EN](documentation/FacturX240en/), [2.5.2 / 1.09.2 DE](documentation/FacturX252de/) |
 | XRechnung | [1.2, 2.0.0, 2.1.1, 2.2.0, 2.3.1 and 3.0.1](documentation/xRechnung/) |
