@@ -4411,6 +4411,38 @@ namespace ZUGFeRD.Test
             Assert.AreEqual(2m, desc.GetTradePaymentTerms().First().Percentage);
         } // !TestSpecifiedTradePaymentTermsCalculationPercent()
 
+
+        /// <summary>
+        /// Extended discount and penalty terms start with BasisDateTime and BasisPeriodMeasure
+        /// (https://github.com/zeug-it/zugferd-dotnet/issues/135).
+        /// </summary>
+        [TestMethod]
+        public void TestExtendedPaymentTermsBasisDateAndPeriod()
+        {
+            InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
+            desc.GetTradePaymentTerms().Clear();
+            desc.AddTradePaymentTerms("Skonto", paymentTermsType: PaymentTermsType.Skonto, dueDays: 10, percentage: 2m, maturityDate: new DateTime(2018, 3, 20));
+            desc.AddTradePaymentTerms("Verzug", paymentTermsType: PaymentTermsType.Verzug, dueDays: 30, percentage: 5m, maturityDate: new DateTime(2018, 4, 5));
+
+            using MemoryStream ms = new MemoryStream();
+            desc.Save(ms, ZUGFeRDVersion.Version23, Profile.Extended);
+            XmlDocument doc = new XmlDocument();
+            doc.LoadXml(Encoding.UTF8.GetString(ms.ToArray()));
+
+            foreach ((string terms, string date, string days) in new[] { ("ApplicableTradePaymentDiscountTerms", "20180320", "10"), ("ApplicableTradePaymentPenaltyTerms", "20180405", "30") })
+            {
+                XmlNode node = doc.SelectSingleNode($"//*[local-name()='{terms}']")!;
+                XmlElement basisDate = (XmlElement)node.ChildNodes[0]!;
+                XmlElement period = (XmlElement)node.ChildNodes[1]!;
+                Assert.AreEqual("BasisDateTime", basisDate.LocalName, terms);
+                Assert.AreEqual(date, basisDate.InnerText, terms);
+                Assert.AreEqual("102", ((XmlElement)basisDate.FirstChild!).GetAttribute("format"), terms);
+                Assert.AreEqual("BasisPeriodMeasure", period.LocalName, terms);
+                Assert.AreEqual(days, period.InnerText, terms);
+                Assert.AreEqual("DAY", period.GetAttribute("unitCode"), terms);
+            }
+        } // !TestExtendedPaymentTermsBasisDateAndPeriod()
+
         [TestMethod]
         public void TestTradeLineItemUnitChargeFreePackageQuantity()
         {

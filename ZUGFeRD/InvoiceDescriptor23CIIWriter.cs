@@ -18,7 +18,6 @@
  */
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -1183,16 +1182,7 @@ namespace ZUGFeRD
                             if (paymentTerms.PaymentTermsType == PaymentTermsType.Skonto)
                             {
                                 _Writer.WriteStartElement("ram", "ApplicableTradePaymentDiscountTerms");
-                                if (paymentTerms.MaturityDate.HasValue)
-                                {
-                                    _Writer.WriteStartElement("ram", "BasisDateTime");
-                                    _writeElementWithAttributeWithPrefix(_Writer, "udt", "DateTimeString", "format", "102", _formatDate(paymentTerms.MaturityDate.Value));
-                                    _Writer.WriteEndElement(); // !ram:BasisDateTime
-                                }
-                                if (paymentTerms.DueDays.HasValue)
-                                {
-                                    _writeElementWithAttribute(_Writer, "ram", "BasisPeriodMeasure", "unitCode", "DAY", paymentTerms.DueDays.Value.ToString(CultureInfo.InvariantCulture));
-                                }
+                                _writePaymentTermsBasis(_Writer, paymentTerms);
                                 _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount, forceCurrency: false);
                                 _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatAdaptiveDecimal(paymentTerms.Percentage));
                                 _writeOptionalAmount(_Writer, "ram", "ActualDiscountAmount", paymentTerms.ActualAmount, forceCurrency: false);
@@ -1201,16 +1191,7 @@ namespace ZUGFeRD
                             if (paymentTerms.PaymentTermsType == PaymentTermsType.Verzug)
                             {
                                 _Writer.WriteStartElement("ram", "ApplicableTradePaymentPenaltyTerms");
-                                if (paymentTerms.MaturityDate.HasValue)
-                                {
-                                    _Writer.WriteStartElement("ram", "BasisDateTime");
-                                    _writeElementWithAttributeWithPrefix(_Writer, "udt", "DateTimeString", "format", "102", _formatDate(paymentTerms.MaturityDate.Value));
-                                    _Writer.WriteEndElement(); // !ram:BasisDateTime
-                                }
-                                if (paymentTerms.DueDays.HasValue)
-                                {
-                                    _writeElementWithAttribute(_Writer, "ram", "BasisPeriodMeasure", "unitCode", "DAY", paymentTerms.DueDays.Value.ToString(CultureInfo.InvariantCulture));
-                                }
+                                _writePaymentTermsBasis(_Writer, paymentTerms);
                                 _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount, forceCurrency: false);
                                 _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatAdaptiveDecimal(paymentTerms.Percentage));
                                 _writeOptionalAmount(_Writer, "ram", "ActualPenaltyAmount", paymentTerms.ActualAmount, forceCurrency: false);
