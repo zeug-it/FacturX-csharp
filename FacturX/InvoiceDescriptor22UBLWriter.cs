@@ -544,7 +544,7 @@ namespace FacturX
 
                     if (tax.CategoryCode != TaxCategoryCodes.O) // BR-O-05
                     {
-                        _Writer.WriteElementString("cbc", "Percent", _formatDecimal(tax.Percent));
+                        _Writer.WriteElementString("cbc", "Percent", _formatAdaptiveDecimal(tax.Percent));
                     }
 
                     if (_AllowsTaxExemptionReason(tax.CategoryCode))
@@ -648,7 +648,7 @@ namespace FacturX
             if (tradeAllowanceCharge.ChargePercentage.HasValue && tradeAllowanceCharge.BasisAmount != null)
             {
                 _Writer.WriteStartElement("cbc", "MultiplierFactorNumeric");
-                _Writer.WriteValue(_formatDecimal(tradeAllowanceCharge.ChargePercentage.Value, 2));
+                _Writer.WriteValue(_formatAdaptiveDecimal(tradeAllowanceCharge.ChargePercentage.Value));
                 _Writer.WriteEndElement();
             }
 
@@ -670,7 +670,7 @@ namespace FacturX
             {
                 _Writer.WriteStartElement("cac", "TaxCategory");
                 _Writer.WriteElementString("cbc", "ID", tradeAllowanceCharge.Tax.CategoryCode.EnumToString());
-                _Writer.WriteElementString("cbc", "Percent", _formatDecimal(tradeAllowanceCharge.Tax.Percent));
+                _Writer.WriteElementString("cbc", "Percent", _formatAdaptiveDecimal(tradeAllowanceCharge.Tax.Percent));
                 _Writer.WriteStartElement("cac", "TaxScheme");
                 _Writer.WriteElementString("cbc", "ID", tradeAllowanceCharge.Tax.TypeCode.EnumToString());
                 _Writer.WriteEndElement(); // cac:TaxScheme
@@ -847,7 +847,7 @@ namespace FacturX
             //[UBL-SR-48] - Invoice lines shall have one and only one classified tax category.
             _Writer.WriteStartElement("cac", "ClassifiedTaxCategory");
             _Writer.WriteElementString("cbc", "ID", tradeLineItem.TaxCategoryCode.EnumToString());
-            _Writer.WriteElementString("cbc", "Percent", _formatDecimal(tradeLineItem.TaxPercent));
+            _Writer.WriteElementString("cbc", "Percent", _formatAdaptiveDecimal(tradeLineItem.TaxPercent));
 
             _Writer.WriteStartElement("cac", "TaxScheme");
             _Writer.WriteElementString("cbc", "ID", tradeLineItem.TaxType.EnumToString());
@@ -873,7 +873,7 @@ namespace FacturX
             {
                 _Writer.WriteStartElement("cbc", "BaseQuantity"); // BT-149
                 _Writer.WriteAttributeString("unitCode", tradeLineItem.UnitCode.EnumToString()); // BT-150
-                _Writer.WriteValue(_formatDecimal(tradeLineItem.NetQuantity));
+                _Writer.WriteValue(_formatDecimal(tradeLineItem.NetQuantity, 4));
                 _Writer.WriteEndElement();
             }
 
@@ -937,7 +937,7 @@ namespace FacturX
             if (specifiedTradeAllowanceCharge.ChargePercentage.HasValue)
             {
                 _Writer.WriteOptionalElementString("cbc", "MultiplierFactorNumeric",
-                    _formatDecimal(specifiedTradeAllowanceCharge.ChargePercentage));
+                    _formatAdaptiveDecimal(specifiedTradeAllowanceCharge.ChargePercentage));
             }
 
             _Writer.WriteStartElement("cbc", "Amount");

@@ -2148,6 +2148,28 @@ namespace FacturX.Test
 
 
         /// <summary>
+        /// Percentages keep up to 4 decimals and the UBL base quantity is not rounded to 2 decimals (issue 11).
+        /// </summary>
+        [TestMethod]
+        public void TestPercentagesAndUblBaseQuantityKeepFourDecimals()
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.AddTradeAllowance(100m, CurrencyCodes.EUR, 2.125m, 2.125m, "Rabatt", TaxTypes.VAT, TaxCategoryCodes.S, 2.125m);
+            desc.TradeLineItems[0].NetQuantity = 0.125m;
+
+            string cii = _saveToString(desc, FacturXVersion.Version23, Profile.Comfort);
+            StringAssert.Contains(cii, "<ram:CalculationPercent>2.1250</ram:CalculationPercent>");
+            StringAssert.Contains(cii, "<ram:RateApplicablePercent>2.1250</ram:RateApplicablePercent>");
+            StringAssert.Contains(cii, "<ram:RateApplicablePercent>19.00</ram:RateApplicablePercent>");
+
+            string ubl = _saveToString(desc, FacturXVersion.Version23, Profile.XRechnung, FacturXFormats.UBL);
+            StringAssert.Contains(ubl, "<cbc:MultiplierFactorNumeric>2.1250</cbc:MultiplierFactorNumeric>");
+            StringAssert.Contains(ubl, "<cbc:Percent>2.1250</cbc:Percent>");
+            StringAssert.Contains(ubl, ">0.1250</cbc:BaseQuantity>");
+        } // !TestPercentagesAndUblBaseQuantityKeepFourDecimals()
+
+
+        /// <summary>
         /// Pretty-printed guideline IDs and the XRechnung extension URN are detected and mapped (issue #47).
         /// </summary>
         [TestMethod]

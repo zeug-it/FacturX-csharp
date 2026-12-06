@@ -106,6 +106,21 @@ namespace FacturX
         } // !_formatDecimal()
 
 
+        /// <summary>
+        /// Formats with numDecimals, or with maxNumDecimals when rounding to numDecimals would change the value
+        /// (e.g. a rate of 2.125 % is written as 2.1250, 19 % stays 19.00).
+        /// </summary>
+        protected string _formatAdaptiveDecimal(decimal? value, int numDecimals = 2, int maxNumDecimals = 4)
+        {
+            if (value == null)
+            {
+                return String.Empty;
+            }
+
+            return _formatDecimal(value, RoundAmount(value.Value, numDecimals) == value.Value ? numDecimals : maxNumDecimals);
+        } // !_formatAdaptiveDecimal()
+
+
         internal static decimal RoundAmount(decimal value, int numDecimals = 2)
         {
             return Math.Round(value, numDecimals, MidpointRounding.AwayFromZero);
