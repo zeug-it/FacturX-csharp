@@ -33,34 +33,6 @@ namespace FacturX
         public abstract bool IsReadableByThisReaderVersion(Stream stream);
 
 
-        public InvoiceDescriptor Load(string filename)
-        {
-            if (!System.IO.File.Exists(filename))
-            {
-                throw new FileNotFoundException();
-            }
-
-            Stream fs = new FileStream(filename, FileMode.Open, FileAccess.Read);
-            InvoiceDescriptor retval = Load(fs);
-            fs.Close();
-            return retval;
-        } // !Load()
-
-
-        public bool IsReadableByThisReaderVersion(string filename)
-        {
-            if (!System.IO.File.Exists(filename))
-            {
-                throw new FileNotFoundException();
-            }
-
-            Stream fs = new FileStream(filename, FileMode.Open, FileAccess.Read);
-            bool retval = IsReadableByThisReaderVersion(fs);
-            fs.Close();
-            return retval;
-        } // !IsReadableByThisReaderVersion()
-
-
         /// <summary>
         /// Reads URIUniversalCommunication/URIID of a CII party (BT-34, BT-49); null if absent or without scheme.
         /// </summary>

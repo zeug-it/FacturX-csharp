@@ -31,14 +31,40 @@ namespace FacturX
         public abstract void Save(InvoiceDescriptor descriptor, Stream stream, FacturXFormats format = FacturXFormats.CII, InvoiceFormatOptions options = null);
 
 
+        /// <summary>
+        /// Writes to a temporary file next to the target and replaces the target only after success, so a failed save
+        /// leaves an existing file unchanged and no handle open.
+        /// </summary>
         public void Save(InvoiceDescriptor descriptor, string filename, FacturXFormats format = FacturXFormats.CII, InvoiceFormatOptions options = null)
         {
-            if (Validate(descriptor, true))
+            if (!Validate(descriptor, true))
             {
-                FileStream fs = new FileStream(filename, FileMode.Create, FileAccess.Write);
-                Save(descriptor, fs, format, options);
-                fs.Flush();
-                fs.Close();
+                return;
+            }
+
+            string tempFilename = filename + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                using (FileStream fs = new FileStream(tempFilename, FileMode.CreateNew, FileAccess.Write))
+                {
+                    Save(descriptor, fs, format, options);
+                }
+
+                if (File.Exists(filename))
+                {
+                    File.Replace(tempFilename, filename, null); // File.Move(…, overwrite) is not available on netstandard2.0/net461
+                }
+                else
+                {
+                    File.Move(tempFilename, filename);
+                }
+            }
+            finally
+            {
+                if (File.Exists(tempFilename)) // gone after a successful replace or move
+                {
+                    File.Delete(tempFilename);
+                }
             }
         } // !Save()
 

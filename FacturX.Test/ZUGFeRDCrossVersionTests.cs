@@ -44,6 +44,36 @@ namespace FacturX.Test
 
 
         [TestMethod]
+        public void TestFailedSaveToFileKeepsExistingFileAndReleasesIt()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+            Directory.CreateDirectory(dir);
+            string path = Path.Combine(dir, "invoice.xml");
+            try
+            {
+                File.WriteAllText(path, "old content");
+                InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+                desc.TradeLineItems[0].Name = "invalid \u0001 character"; // passes validation, fails while writing
+
+                Assert.ThrowsExactly<IllegalCharacterException>(() => desc.Save(path, FacturXVersion.Version23, Profile.Comfort));
+
+                Assert.AreEqual("old content", File.ReadAllText(path));
+                using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { } // no handle left open
+                CollectionAssert.AreEqual(new[] { path }, Directory.GetFiles(dir)); // no temporary file left
+
+                desc.TradeLineItems[0].Name = "valid";
+                desc.Save(path, FacturXVersion.Version23, Profile.Comfort);
+                Assert.AreEqual("valid", InvoiceDescriptor.Load(path).TradeLineItems[0].Name);
+                CollectionAssert.AreEqual(new[] { path }, Directory.GetFiles(dir));
+            }
+            finally
+            {
+                Directory.Delete(dir, true);
+            }
+        } // !TestFailedSaveToFileKeepsExistingFileAndReleasesIt()
+
+
+        [TestMethod]
         [DataRow("th-TH")]
         [DataRow("tr-TR")]
         [DataRow("fi-FI")]
