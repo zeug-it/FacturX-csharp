@@ -16,6 +16,8 @@
  * specific language governing permissions and limitations
  * under the License.
  */
+using System.IO.Compression;
+using System.Text;
 using ZUGFeRD;
 using ZUGFeRD.PDF;
 using PdfSharp.Pdf;
@@ -66,12 +68,80 @@ namespace ZUGFeRD.PDF.Test
             string path = @"..\..\..\..\ZUGFeRD.PDF.Test\PDFWithPassword.pdf";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
-            var ex = await Assert.ThrowsExceptionAsync<Exception>(async () => await InvoicePdfProcessor.LoadFromPdfAsync(path));
+            // encrypted streams cannot be checked for decompression bombs (and PDF/A-3 forbids encryption)
+            var ex = await Assert.ThrowsExceptionAsync<NotSupportedException>(async () => await InvoicePdfProcessor.LoadFromPdfAsync(path));
 
-            Assert.IsFalse(string.IsNullOrWhiteSpace(ex.Source));
-            Assert.IsTrue(ex.Source.Equals("ZUGFeRD.PDF"));
-            Assert.IsTrue(ex.Message.Trim().Equals("Could not find PDF Element AF containing"));
+            Assert.AreEqual("Encrypted PDFs are not supported.", ex.Message);
         } // BasicLoadPdfFileWithPassword()
+
+
+        [TestMethod]
+        [DataRow(1)]
+        [DataRow(2)] // [/FlateDecode /FlateDecode]: a 1 KB file
+        public void LoadPdfWithObjectStreamBombIsRejected(int flateLayers)
+        {
+            // PDFsharp would inflate the whole object stream while opening the document
+            byte[] pdf = _CreatePdfWithObjectStream(InvoicePdfProcessor.MaxDecodedPdfSize + 1, flateLayers);
+
+            Assert.ThrowsException<InvalidDataException>(() => InvoicePdfProcessor.LoadFromPdf(new MemoryStream(pdf)));
+        } // !LoadPdfWithObjectStreamBombIsRejected()
+
+
+        /// <summary>
+        /// A minimal PDF 1.5 whose only compressed object (5 0) is padded with spaces to decodedSize bytes
+        /// and stored in an object stream that is referenced from a cross-reference stream.
+        /// </summary>
+        private static byte[] _CreatePdfWithObjectStream(long decodedSize, int flateLayers)
+        {
+            byte[] header = Encoding.ASCII.GetBytes("5 0 << /Foo 1 >>");
+            byte[] spaces = new byte[1024 * 1024];
+            Array.Fill(spaces, (byte)' ');
+            using MemoryStream compressed = new MemoryStream();
+            using (ZLibStream zlib = new ZLibStream(compressed, CompressionLevel.SmallestSize, leaveOpen: true))
+            {
+                zlib.Write(header);
+                for (long left = decodedSize - header.Length; left > 0; left -= spaces.Length)
+                {
+                    zlib.Write(spaces, 0, (int)Math.Min(left, spaces.Length));
+                }
+            }
+            byte[] data = compressed.ToArray();
+            for (int i = 1; i < flateLayers; i++)
+            {
+                data = Filtering.FlateDecode.Encode(data);
+            }
+            string filter = flateLayers == 1 ? "/FlateDecode" : "[" + string.Join(" ", Enumerable.Repeat("/FlateDecode", flateLayers)) + "]";
+
+            using MemoryStream pdf = new MemoryStream();
+            List<long> offsets = new List<long>();
+            void Write(string s) => pdf.Write(Encoding.ASCII.GetBytes(s));
+            void Obj(string body) { offsets.Add(pdf.Position); Write($"{offsets.Count} 0 obj\n{body}\nendobj\n"); }
+            Write("%PDF-1.5\n");
+            Obj("<< /Type /Catalog /Pages 2 0 R /X 5 0 R >>");
+            Obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+            Obj("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] >>");
+            offsets.Add(pdf.Position);
+            Write($"4 0 obj\n<< /Type /ObjStm /N 1 /First 4 /Filter {filter} /Length {data.Length} >>\nstream\n");
+            pdf.Write(data);
+            Write("\nendstream\nendobj\n");
+            long xref = pdf.Position;
+
+            // cross-reference stream rows (/W [1 4 2]): free 0, objects 1-4 in use, 5 in object stream 4, 6 = this stream
+            using MemoryStream rows = new MemoryStream();
+            void Row(byte type, long field2, int field3)
+            {
+                rows.WriteByte(type);
+                rows.Write(new[] { (byte)(field2 >> 24), (byte)(field2 >> 16), (byte)(field2 >> 8), (byte)field2, (byte)(field3 >> 8), (byte)field3 });
+            }
+            Row(0, 0, 0xFFFF);
+            offsets.ForEach(offset => Row(1, offset, 0));
+            Row(2, 4, 0);
+            Row(1, xref, 0);
+            Write($"6 0 obj\n<< /Type /XRef /Size 7 /W [1 4 2] /Root 1 0 R /Length {rows.Length} >>\nstream\n");
+            pdf.Write(rows.ToArray());
+            Write($"\nendstream\nendobj\nstartxref\n{xref}\n%%EOF\n");
+            return pdf.ToArray();
+        } // !_CreatePdfWithObjectStream()
 
 
         [TestMethod]

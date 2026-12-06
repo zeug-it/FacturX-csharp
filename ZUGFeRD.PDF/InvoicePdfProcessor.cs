@@ -45,6 +45,25 @@ namespace ZUGFeRD.PDF
         public const int MaxEmbeddedXmlSize = 20 * 1024 * 1024;
 
 
+        /// <summary>
+        /// Maximum size in bytes of a PDF passed to the LoadFromPdf methods (default 100 MiB).
+        /// Larger input throws an <see cref="InvalidDataException"/> before it is parsed.
+        /// </summary>
+        public static long MaxPdfSize { get; set; } = 100L * 1024 * 1024;
+
+
+        /// <summary>
+        /// Maximum total decoded size in bytes of all FlateDecode streams in a PDF passed to the LoadFromPdf
+        /// methods (default 100 MiB). PDFsharp decodes object streams completely while opening a document, so the
+        /// LoadFromPdf methods check this limit on the raw bytes first and throw an <see cref="InvalidDataException"/>
+        /// when it is exceeded; they also reject encrypted PDFs and LZWDecode streams with a
+        /// <see cref="NotSupportedException"/>, because those cannot be checked (PDF/A-3 forbids both).
+        /// Peak memory while loading can still be a few times this value, so run untrusted PDFs in a
+        /// memory-limited process if that matters.
+        /// </summary>
+        public static long MaxDecodedPdfSize { get; set; } = 100L * 1024 * 1024;
+
+
         public static async Task<InvoiceDescriptor> LoadFromPdfAsync(Stream pdfStream)
         {
             return await InvoiceDescriptorPdfLoader.LoadAsync(pdfStream);
