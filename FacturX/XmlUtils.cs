@@ -46,28 +46,21 @@ namespace FacturX
         } // !NodeExists()
 
 
-        internal static bool NodeAsBool(XmlNode node, string xpath, XmlNamespaceManager nsmgr = null, bool defaultValue = true)
+        /// <summary>
+        /// Reads an xs:boolean (true/false/1/0, case-insensitive); null if the node is absent or the value is not a boolean.
+        /// </summary>
+        internal static bool? NodeAsBool(XmlNode node, string xpath, XmlNamespaceManager nsmgr = null)
         {
-            if (node == null)
+            switch (NodeAsString(node, xpath, nsmgr).Trim().ToLowerInvariant())
             {
-                return defaultValue;
-            }
-
-            string value = NodeAsString(node, xpath, nsmgr);
-            if (value == String.Empty)
-            {
-                return defaultValue;
-            }
-            else
-            {
-                if (value.Trim().Equals("true", StringComparison.OrdinalIgnoreCase) || (value.Trim() == "1"))
-                {
+                case "true":
+                case "1":
                     return true;
-                }
-                else
-                {
+                case "false":
+                case "0":
                     return false;
-                }
+                default:
+                    return null;
             }
         } // !NodeAsBool()
 
@@ -85,6 +78,11 @@ namespace FacturX
                 if (selectedNode == null)
                 {
                     return defaultValue;
+                }
+                else if (selectedNode is XmlAttribute || selectedNode.LocalName.EndsWith("ID", StringComparison.Ordinal))
+                {
+                    // attributes and identifier elements (udt:IDType, cbc:ID, ...) are tokens; free text stays as written
+                    return selectedNode.InnerText.Trim();
                 }
                 else
                 {
@@ -131,16 +129,24 @@ namespace FacturX
                 return defaultValue;
             }
 
-            string temp = NodeAsString(node, xpath, nsmgr, "");
-            if (decimal.TryParse(temp, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out decimal retval))
+            return ParseDecimal(NodeAsString(node, xpath, nsmgr, "")) ?? defaultValue;
+        } // !NodeAsDecimal()
+
+
+        /// <summary>
+        /// Parses an xs:decimal (optional sign, digits, decimal point, surrounding whitespace); null for anything else,
+        /// e.g. thousands separators, exponents, parentheses or currency symbols.
+        /// </summary>
+        internal static decimal? ParseDecimal(string value)
+        {
+            const NumberStyles xsdDecimal = NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite | NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
+            if (decimal.TryParse(value, xsdDecimal, CultureInfo.InvariantCulture, out decimal retval))
             {
                 return retval;
             }
-            else
-            {
-                return defaultValue;
-            }
-        } // !NodeAsDecimal()
+
+            return null;
+        } // !ParseDecimal()
 
 
         /// <summary>

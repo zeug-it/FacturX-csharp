@@ -59,11 +59,7 @@ namespace FacturX
     {
         public static TaxRegistrationSchemeID FromString(this TaxRegistrationSchemeID _, string s)
         {
-            if (Enum.TryParse(s, true, out TaxRegistrationSchemeID result))
-            {
-                return result;
-            }
-            return TaxRegistrationSchemeID.Unknown;
+            return EnumExtensions.StringToNullableEnum<TaxRegistrationSchemeID>(s) ?? TaxRegistrationSchemeID.Unknown;
         } // !FromString()
 
 

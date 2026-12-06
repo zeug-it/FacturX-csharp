@@ -92,12 +92,18 @@ namespace FacturX
         } // !StringToEnum()
 
 
+        /// <summary>
+        /// Resolves a code by its EnumStringValue (or legacy value) or by member name, ignoring case and surrounding whitespace.
+        /// Returns null for empty input, unknown codes and numeric input that is not a mapped code (no enum ordinals).
+        /// </summary>
         internal static T? StringToNullableEnum<T>(this string value) where T : struct, Enum
         {
-            if (string.IsNullOrEmpty(value))
+            if (string.IsNullOrWhiteSpace(value))
             {
                 return null;
             }
+
+            value = value.Trim();
 
             // find out if we have custom mapping
             foreach (var field in typeof(T).GetFields())
@@ -113,8 +119,14 @@ namespace FacturX
                 }
             }
 
-            // use default behavior if we have no custom mapping
-            if (Enum.TryParse(value, true, out T result))
+            // member names never start with a digit or sign; Enum.TryParse would read those as ordinals
+            if (char.IsDigit(value[0]) || value[0] == '-' || value[0] == '+')
+            {
+                return null;
+            }
+
+            // use default behavior if we have no custom mapping; IsDefined rejects flag combinations like "A,B"
+            if (Enum.TryParse(value, true, out T result) && Enum.IsDefined(typeof(T), result))
             {
                 return result;
             }

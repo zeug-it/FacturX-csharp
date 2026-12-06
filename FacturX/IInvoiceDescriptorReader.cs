@@ -123,26 +123,34 @@ namespace FacturX
 
         /// <summary>
         /// Reads the line-level allowances and charges of a CII D16B line (BG-27, BG-28).
+        /// ZUGFeRD 1.0 passes its settlement element (SpecifiedSupplyChainTradeSettlement).
+        /// Entries without a valid ChargeIndicator are skipped (neither allowance nor charge); a missing BasisAmount
+        /// currency falls back to the invoice currency.
         /// </summary>
-        protected static void _ReadSpecifiedLineAllowanceCharges(TradeLineItem item, XmlNode tradeLineItem, XmlNamespaceManager nsmgr)
+        protected static void _ReadSpecifiedLineAllowanceCharges(TradeLineItem item, XmlNode tradeLineItem, XmlNamespaceManager nsmgr, CurrencyCodes invoiceCurrency, string settlementElement = "ram:SpecifiedLineTradeSettlement")
         {
-            foreach (XmlNode node in tradeLineItem.SelectNodes(".//ram:SpecifiedLineTradeSettlement/ram:SpecifiedTradeAllowanceCharge", nsmgr))
+            foreach (XmlNode node in tradeLineItem.SelectNodes(".//" + settlementElement + "/ram:SpecifiedTradeAllowanceCharge", nsmgr))
             {
-                bool chargeIndicator = XmlUtils.NodeAsBool(node, "./ram:ChargeIndicator/udt:Indicator", nsmgr);
+                bool? chargeIndicator = XmlUtils.NodeAsBool(node, "./ram:ChargeIndicator/udt:Indicator", nsmgr);
+                if (!chargeIndicator.HasValue)
+                {
+                    continue;
+                }
+
                 decimal? basisAmount = XmlUtils.NodeAsDecimal(node, "./ram:BasisAmount", nsmgr, null);
-                CurrencyCodes currency = EnumExtensions.StringToEnum<CurrencyCodes>(XmlUtils.NodeAsString(node, "./ram:BasisAmount/@currencyID", nsmgr));
+                CurrencyCodes currency = EnumExtensions.StringToNullableEnum<CurrencyCodes>(XmlUtils.NodeAsString(node, "./ram:BasisAmount/@currencyID", nsmgr)) ?? invoiceCurrency;
                 decimal actualAmount = XmlUtils.NodeAsDecimal(node, "./ram:ActualAmount", nsmgr, 0).Value;
                 string reason = XmlUtils.NodeAsString(node, "./ram:Reason", nsmgr);
                 decimal? chargePercentage = XmlUtils.NodeAsDecimal(node, "./ram:CalculationPercent", nsmgr, null);
                 string reasonCode = XmlUtils.NodeAsString(node, "./ram:ReasonCode", nsmgr);
 
-                if (chargeIndicator) // charge
+                if (chargeIndicator.Value) // charge
                 {
-                    item.AddSpecifiedTradeCharge(currency, basisAmount, actualAmount, chargePercentage, reason, EnumExtensions.StringToEnum<ChargeReasonCodes>(reasonCode));
+                    item.AddSpecifiedTradeCharge(currency, basisAmount, actualAmount, chargePercentage, reason, EnumExtensions.StringToNullableEnum<ChargeReasonCodes>(reasonCode));
                 }
                 else // allowance
                 {
-                    item.AddSpecifiedTradeAllowance(currency, basisAmount, actualAmount, chargePercentage, reason, EnumExtensions.StringToEnum<AllowanceReasonCodes>(reasonCode));
+                    item.AddSpecifiedTradeAllowance(currency, basisAmount, actualAmount, chargePercentage, reason, EnumExtensions.StringToNullableEnum<AllowanceReasonCodes>(reasonCode));
                 }
             }
         } // !_ReadSpecifiedLineAllowanceCharges()
