@@ -28,7 +28,6 @@ namespace ZUGFeRD
     internal class InvoiceDescriptor1Writer : IInvoiceDescriptorWriter
     {
         private ProfileAwareXmlTextWriter _Writer;
-        private InvoiceDescriptor _Descriptor;
         private readonly Profile PROFILE_COMFORT_EXTENDED_XRECHNUNG = Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung;
 
 
@@ -801,33 +800,6 @@ namespace ZUGFeRD
                 writer.WriteEndElement(); // !tagName
             }
         } // !_writeOptionalAmount()
-
-
-        private void _writeOptionalAdaptiveAmount(ProfileAwareXmlTextWriter writer, string prefix, string tagName, decimal? value, int numDecimals = 2, int maxNumDecimals = 4, bool forceCurrency = false, Profile profile = Profile.Unknown)
-        {
-            if (!value.HasValue)
-            {
-                return;
-            }
-
-            writer.WriteStartElement(prefix, tagName, profile);
-            if (forceCurrency)
-            {
-                writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
-            }
-
-            decimal rounded = Math.Round(value.Value, numDecimals, MidpointRounding.AwayFromZero);
-            if (value == rounded)
-            {
-                writer.WriteValue(_formatDecimal(value.Value, numDecimals));
-            }
-            else
-            {
-                writer.WriteValue(_formatDecimal(value.Value, maxNumDecimals));
-            }
-
-            writer.WriteEndElement(); // !tagName
-        } // !_writeOptionalAdaptiveAmount()
 
 
         private void _writeElementWithAttribute(ProfileAwareXmlTextWriter writer, string prefix, string tagName, string attributeName, string attributeValue, string nodeValue)
