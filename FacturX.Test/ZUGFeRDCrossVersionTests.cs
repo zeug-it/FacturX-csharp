@@ -563,7 +563,7 @@ namespace FacturX.Test
 
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
 
-            TradeLineItem line = desc.AddTradeLineItem("DeliveryNoteReferencedDocument-Text", 0m, QuantityCodes.C62);
+            TradeLineItem line = desc.AddTradeLineItem("DeliveryNoteReferencedDocument-Text", 0m, QuantityCodes.C62, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
             line.SetDeliveryNoteReferencedDocument(deliveryNoteNumber, deliveryNoteDate, deliveryNoteLineID);
 
             MemoryStream ms = new MemoryStream();
@@ -593,7 +593,7 @@ namespace FacturX.Test
 
             InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
 
-            TradeLineItem line = desc.AddTradeLineItem("ContractReferencedDocument-Text", 0m, QuantityCodes.C62);
+            TradeLineItem line = desc.AddTradeLineItem("ContractReferencedDocument-Text", 0m, QuantityCodes.C62, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
             line.SetContractReferencedDocument(contractNumber, contractDate, contractLineID);
 
             MemoryStream ms = new MemoryStream();
@@ -620,10 +620,10 @@ namespace FacturX.Test
         {
             InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
 
-            desc.AddTradeLineItem("Item with 2 decimal places", netUnitPrice: 123.45m, unitCode: QuantityCodes.C62);
-            desc.AddTradeLineItem("Item with 3 decimal places", netUnitPrice: 123.456m, unitCode: QuantityCodes.C62);
-            desc.AddTradeLineItem("Item with 4 decimal places", netUnitPrice: 123.4567m, unitCode: QuantityCodes.C62);
-            desc.AddTradeLineItem("Item with 5 decimal places", netUnitPrice: 123.45678m, unitCode: QuantityCodes.C62);
+            desc.AddTradeLineItem("Item with 2 decimal places", netUnitPrice: 123.45m, unitCode: QuantityCodes.C62, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
+            desc.AddTradeLineItem("Item with 3 decimal places", netUnitPrice: 123.456m, unitCode: QuantityCodes.C62, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
+            desc.AddTradeLineItem("Item with 4 decimal places", netUnitPrice: 123.4567m, unitCode: QuantityCodes.C62, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
+            desc.AddTradeLineItem("Item with 5 decimal places", netUnitPrice: 123.45678m, unitCode: QuantityCodes.C62, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
 
             MemoryStream ms = new MemoryStream();
 
@@ -648,10 +648,10 @@ namespace FacturX.Test
         {
             InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
 
-            desc.AddTradeLineItem("Item with 2 decimal places", netUnitPrice: 123.45m, unitCode: QuantityCodes.C62, grossUnitPrice: 123.45m);
-            desc.AddTradeLineItem("Item with 2 decimal places", netUnitPrice: 123.456m, unitCode: QuantityCodes.C62, grossUnitPrice: 123.456m);
-            desc.AddTradeLineItem("Item with 2 decimal places", netUnitPrice: 123.4567m, unitCode: QuantityCodes.C62, grossUnitPrice: 123.4567m);
-            desc.AddTradeLineItem("Item with 2 decimal places", netUnitPrice: 123.45678m, unitCode: QuantityCodes.C62, grossUnitPrice: 123.45678m);
+            desc.AddTradeLineItem("Item with 2 decimal places", netUnitPrice: 123.45m, unitCode: QuantityCodes.C62, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m, grossUnitPrice: 123.45m);
+            desc.AddTradeLineItem("Item with 2 decimal places", netUnitPrice: 123.456m, unitCode: QuantityCodes.C62, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m, grossUnitPrice: 123.456m);
+            desc.AddTradeLineItem("Item with 2 decimal places", netUnitPrice: 123.4567m, unitCode: QuantityCodes.C62, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m, grossUnitPrice: 123.4567m);
+            desc.AddTradeLineItem("Item with 2 decimal places", netUnitPrice: 123.45678m, unitCode: QuantityCodes.C62, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m, grossUnitPrice: 123.45678m);
 
             MemoryStream ms = new MemoryStream();
 
@@ -774,7 +774,7 @@ namespace FacturX.Test
                                                        "Test",
                                                        1,
                                                        grossPrice, // gross unit price
-                                                       1);
+                                                       1, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
 
             MemoryStream ms = new MemoryStream();
             desc.Save(ms, FacturXVersion.Version23, Profile.Extended);
@@ -815,7 +815,7 @@ namespace FacturX.Test
                                                        "Test",
                                                        1,
                                                        grossPrice, // gross unit price
-                                                       1);
+                                                       1, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
 
             item.AddTradeAllowance(CurrencyCodes.EUR, grossPrice, discountAmount, "Discount", AllowanceReasonCodes.Discount);
 
@@ -1528,6 +1528,7 @@ namespace FacturX.Test
             InvoiceDescriptor desc = new InvoiceDescriptor();
             desc.Name = "Test";
             desc.InvoiceNo = "R0001";
+            desc.GrandTotalAmount = 0m; // BT-112 is mandatory
 
             MemoryStream ms = new MemoryStream();
             desc.Save(ms, version, profile, format);

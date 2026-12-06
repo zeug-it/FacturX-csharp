@@ -56,6 +56,7 @@ namespace FacturX.Test
             InvoiceDescriptor desc = _LoadCii(Allowance);
 
             Assert.IsNull(desc.GetTradeAllowances().Single().ReasonCode);
+            desc.GrandTotalAmount = 0m; // BT-112 is mandatory for writing
             using MemoryStream ms = new MemoryStream();
             desc.Save(ms, FacturXVersion.Version23, Profile.Extended);
             Assert.DoesNotContain("ReasonCode", Encoding.UTF8.GetString(ms.ToArray()));
