@@ -267,7 +267,7 @@ namespace ZUGFeRD
         } // !Load()
 
 
-        public override bool IsReadableByThisReaderVersion(Stream stream)
+        public override bool IsReadableByThisReaderVersion(RootInfo root)
         {
             List<string> validURIs = new List<string>()
             {
@@ -279,7 +279,7 @@ namespace ZUGFeRD
                 "urn:ferd:CrossIndustryDocument:invoice:1p0:extended"
             };
 
-            return _IsReadableByThisReaderVersion(stream, validURIs);
+            return _IsReadableByThisReaderVersion(root, "CrossIndustryDocument", _Namespaces["rsm"], validURIs);
         } // !IsReadableByThisReaderVersion()
 
 

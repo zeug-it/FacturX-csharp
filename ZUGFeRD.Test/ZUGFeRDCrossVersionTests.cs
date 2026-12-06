@@ -18,6 +18,7 @@
  */
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -2272,6 +2273,48 @@ namespace ZUGFeRD.Test
             Assert.AreEqual(ZUGFeRDFormats.CII, InvoiceDescriptor.GetFormat(new MemoryStream(data)));
             Assert.AreEqual(ZUGFeRDFormats.UBL, InvoiceDescriptor.GetFormat(new MemoryStream(ubl)));
         } // !TestLoadStreamContract()
+
+
+        /// <summary>
+        /// The format is taken from the parsed root element, so quoting style and invoice text cannot redirect detection.
+        /// A UBL invoice with single-quoted namespaces used to reach the CII reader via its CustomizationID and came back empty.
+        /// </summary>
+        [TestMethod]
+        public void TestFormatDetectedFromRootElement()
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            string ubl = _saveToString(desc, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL)
+                .Replace(">urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0<", ">urn:cen.eu:en16931:2017<");
+            ubl = Regex.Replace(ubl, "xmlns(:\\w+)?=\"([^\"]*)\"", "xmlns$1='$2'");
+            Assert.DoesNotContain("xmlns=\"", ubl);
+
+            Assert.AreEqual(ZUGFeRDFormats.UBL, InvoiceDescriptor.GetFormat(new MemoryStream(Encoding.UTF8.GetBytes(ubl))));
+            InvoiceDescriptor loaded = _LoadFromString(ubl);
+            Assert.AreEqual(desc.InvoiceNo, loaded.InvoiceNo);
+            Assert.HasCount(desc.TradeLineItems.Count, loaded.TradeLineItems);
+        } // !TestFormatDetectedFromRootElement()
+
+
+        [TestMethod]
+        public void TestXmlSizeLimitIsConfigurable()
+        {
+            byte[] data = Encoding.UTF8.GetBytes(_saveToString(this._InvoiceProvider.CreateInvoice(), ZUGFeRDVersion.Version23, Profile.Comfort));
+            Assert.AreEqual(InvoiceDescriptor.MaxXmlSizeInBytes, InvoiceDescriptor.XmlSizeLimitInBytes);
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => InvoiceDescriptor.XmlSizeLimitInBytes = 0);
+
+            try
+            {
+                InvoiceDescriptor.XmlSizeLimitInBytes = data.Length - 1;
+                Assert.ThrowsExactly<IllegalStreamException>(() => InvoiceDescriptor.Load(new MemoryStream(data)));
+
+                InvoiceDescriptor.XmlSizeLimitInBytes = data.Length;
+                Assert.AreEqual(Profile.Comfort, InvoiceDescriptor.Load(new MemoryStream(data)).Profile);
+            }
+            finally
+            {
+                InvoiceDescriptor.XmlSizeLimitInBytes = InvoiceDescriptor.MaxXmlSizeInBytes;
+            }
+        } // !TestXmlSizeLimitIsConfigurable()
 
 
         private sealed class CountingNonSeekableStream(byte[] data) : MemoryStream(data)

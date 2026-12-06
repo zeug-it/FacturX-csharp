@@ -20,6 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 
 namespace ZUGFeRD
 {
@@ -549,12 +550,31 @@ namespace ZUGFeRD
         public TransportModeCodes? TransportMode { get; set; }
 
         /// <summary>
-        /// Maximum size of an invoice XML document accepted by <see cref="Load(Stream)"/>, <see cref="Load(string)"/>
-        /// and <see cref="GetVersion(Stream)"/>/<see cref="GetVersion(string)"/> (20 MiB).
-        /// Larger inputs are rejected with an <see cref="IllegalStreamException"/> before they are read, to bound memory use
-        /// for untrusted invoices.
+        /// Default for <see cref="XmlSizeLimitInBytes"/> (20 MiB).
         /// </summary>
         public const long MaxXmlSizeInBytes = 20 * 1024 * 1024;
+
+        private static long _xmlSizeLimitInBytes = MaxXmlSizeInBytes;
+
+        /// <summary>
+        /// Maximum size of an invoice XML document accepted by <see cref="Load(Stream)"/>, <see cref="Load(string)"/>,
+        /// <see cref="GetFormat(Stream)"/> and <see cref="GetVersion(Stream)"/>/<see cref="GetVersion(string)"/>;
+        /// defaults to <see cref="MaxXmlSizeInBytes"/>. The setting is process-wide.
+        /// Larger inputs are rejected with an <see cref="IllegalStreamException"/>, to bound memory use for untrusted invoices.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException">The value is not positive.</exception>
+        public static long XmlSizeLimitInBytes
+        {
+            get => Interlocked.Read(ref _xmlSizeLimitInBytes);
+            set
+            {
+                if (value <= 0)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(value), value, "The size limit must be positive.");
+                }
+                Interlocked.Exchange(ref _xmlSizeLimitInBytes, value);
+            }
+        }
 
         /// <summary>
         /// Gets the ZUGFeRD version of a ZUGFeRD invoice that is passed via filename
@@ -611,6 +631,8 @@ namespace ZUGFeRD
         ///
         /// Please make sure that the stream is open, otherwise this call will raise an IllegalStreamException.
         /// The input is read once from the start (position 0 for seekable streams); non-seekable streams are supported.
+        /// The reader is chosen by the root element and the guideline ID; pre-release ZUGFeRD RC documents
+        /// (root in namespace urn:un:unece:uncefact:data:standard:CBFBUY:5) raise an <see cref="UnsupportedException"/>.
         ///
         /// Important: the stream will not be closed by this function, make sure to close it by yourself!
         ///
@@ -654,10 +676,12 @@ namespace ZUGFeRD
 
 
         /// <summary>
-        /// Selects the reader for the buffered input; the single place that defines the detection order.
+        /// Selects the reader for the buffered input by its root element and guideline ID, never by text;
+        /// the single place that defines the detection order.
         /// </summary>
         private static IInvoiceDescriptorReader _DetectReader(Stream buffer, out ZUGFeRDVersion version)
         {
+            IInvoiceDescriptorReader.RootInfo root = IInvoiceDescriptorReader._ReadRootInfo(buffer);
             KeyValuePair<IInvoiceDescriptorReader, ZUGFeRDVersion>[] candidates =
             {
                 new KeyValuePair<IInvoiceDescriptorReader, ZUGFeRDVersion>(new InvoiceDescriptor1Reader(), ZUGFeRDVersion.Version1),
@@ -668,7 +692,7 @@ namespace ZUGFeRD
 
             foreach (KeyValuePair<IInvoiceDescriptorReader, ZUGFeRDVersion> candidate in candidates)
             {
-                if (candidate.Key.IsReadableByThisReaderVersion(buffer))
+                if (candidate.Key.IsReadableByThisReaderVersion(root))
                 {
                     version = candidate.Value;
                     return candidate.Key;
