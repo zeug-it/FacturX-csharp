@@ -668,7 +668,7 @@ namespace ZUGFeRD
         {
             if (!System.IO.File.Exists(filename))
             {
-                throw new FileNotFoundException();
+                throw new FileNotFoundException("Invoice file not found: " + filename, filename);
             }
 
             return new FileStream(filename, FileMode.Open, FileAccess.Read);
