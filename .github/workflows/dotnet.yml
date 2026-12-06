@@ -3,10 +3,8 @@ name: .NET
 on:
   push:
     branches: ["master"]
-    paths-ignore: ["**.md", "documentation/**"]
   pull_request:
     branches: ["master"]
-    paths-ignore: ["**.md", "documentation/**"]
 
 permissions:
   contents: read
