@@ -53,13 +53,14 @@ namespace ZUGFeRD
             {
                 writer = new InvoiceDescriptor23CIIWriter();
             }
-            else if ((format == ZUGFeRDFormats.UBL) && (descriptor.Profile == Profile.XRechnung))
+            // UBL carries EN 16931 (Comfort, also the profile of Peppol UBL read back) and its XRechnung CIUS
+            else if ((format == ZUGFeRDFormats.UBL) && ((descriptor.Profile == Profile.XRechnung) || (descriptor.Profile == Profile.Comfort)))
             {
                 writer = new InvoiceDescriptor22UBLWriter();
             }
-            if ((format == ZUGFeRDFormats.UBL) && (descriptor.Profile != Profile.XRechnung) && writer == null)
+            if ((format == ZUGFeRDFormats.UBL) && writer == null)
             {
-                throw new UnsupportedException($"Format {ZUGFeRDFormats.UBL.ToString()} is only allowed with Profile {Profile.XRechnung.ToString()}");
+                throw new UnsupportedException($"Format {ZUGFeRDFormats.UBL.ToString()} is only allowed with Profile {Profile.XRechnung.ToString()} or {Profile.Comfort.ToString()}");
             }
             if (writer == null)
             {                
