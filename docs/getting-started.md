@@ -64,19 +64,14 @@ https://www.nuget.org/packages/ZeugIT.ZUGFeRD/
 
 # Building on your own
 
-Prerequisites:
+Build with the .NET 10 SDK. The solution file is `zugferd-dotnet.slnx` in the repository root. The test projects target .NET 8; when only the .NET 10 runtime is installed, set `DOTNET_ROLL_FORWARD=Major` for the test commands.
 
-* Visual Studio >= 2017
+```bash
+dotnet build zugferd-dotnet.slnx
+dotnet test ZUGFeRD.Test/ZUGFeRD.Test.csproj
+```
 
-* .net Framework >= 4.6.1 (for .net Standard 2.0 support)
-
-
-
-Open ZUGFeRD/ZUGFeRD.sln solution file. Choose Release or Debug mode and hit 'Build'. That's it.
-
-
-
-For running the tests, open ZUGFeRD-Test/ZUGFeRD-Test.sln and run the unit tests. The tests show good cases on how to use the library.
+The tests show good cases on how to use the library.
 
 
 
@@ -240,9 +235,11 @@ stream.Close();
 # Working with ZUGFeRD PDF files
 The zugferd-dotnet library has a sister component which relies on [PDFSharp](https://github.com/empira/PDFsharp) to read and write PDF files.
 
-Download the package here:
+The package ID `ZeugIT.ZUGFeRD.PDF` has no published version on nuget.org yet. Reference the project from a source copy:
 
-[![NuGet](https://img.shields.io/nuget/vpre/ZeugIT.ZUGFeRD.PDF?color=blue)](https://www.nuget.org/packages/ZeugIT.ZUGFeRD.PDF/)
+```bash
+dotnet add reference /path/to/zugferd-dotnet/ZUGFeRD.PDF/ZUGFeRD.PDF.csproj
+```
 
 The component makes loading the invoice from a pdf as easy as this:
 
