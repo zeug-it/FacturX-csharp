@@ -16,6 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -209,6 +210,44 @@ namespace ZUGFeRD.Test
         public void IdentifiersAreTrimmed()
         {
             Assert.AreEqual("INV-1", _LoadCii(exchangedDocument: "<ram:ID>\n  INV-1\n</ram:ID><ram:TypeCode>380</ram:TypeCode>").InvoiceNo);
+        }
+
+
+        /// <summary>
+        /// Integers are read as xs:integer, not with the current culture (e.g. ar-SA has a different negative sign).
+        /// </summary>
+        [TestMethod]
+        public void IntegersAreParsedIndependentOfCurrentCulture()
+        {
+            CultureInfo originalCulture = CultureInfo.CurrentCulture;
+            try
+            {
+                CultureInfo.CurrentCulture = new CultureInfo("ar-SA");
+
+                InvoiceDescriptor structured = _LoadCii("<ram:SpecifiedTradePaymentTerms><ram:ApplicableTradePaymentDiscountTerms>" +
+                    "<ram:BasisPeriodMeasure unitCode=\"DAY\">-5</ram:BasisPeriodMeasure><ram:CalculationPercent>2</ram:CalculationPercent>" +
+                    "</ram:ApplicableTradePaymentDiscountTerms></ram:SpecifiedTradePaymentTerms>");
+                Assert.AreEqual(-5, structured.GetTradePaymentTerms().Single().DueDays);
+
+                InvoiceDescriptor xrechnung = _LoadCii("<ram:SpecifiedTradePaymentTerms><ram:Description>#SKONTO#TAGE=-5#PROZENT=2.00#\n</ram:Description></ram:SpecifiedTradePaymentTerms>");
+                Assert.AreEqual(-5, xrechnung.GetTradePaymentTerms().Single().DueDays);
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = originalCulture;
+            }
+        }
+
+
+        [TestMethod]
+        public void LoadOfMissingFileNamesThePath()
+        {
+            string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xml");
+
+            FileNotFoundException ex = Assert.ThrowsExactly<FileNotFoundException>(() => InvoiceDescriptor.Load(path));
+
+            Assert.AreEqual(path, ex.FileName);
+            Assert.Contains(path, ex.Message);
         }
     }
 }

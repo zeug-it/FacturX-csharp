@@ -4,9 +4,10 @@
     <TargetFrameworks>netstandard2.0;netstandard2.1;net462;net480;net8.0</TargetFrameworks>
     <Authors>zugferd-dotnet Contributors</Authors>
     <Company></Company>
-    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>ZeugIT.ZUGFeRD.PDF</PackageId>
-    <PackageReadmeFile></PackageReadmeFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>facturx zugferd xrechnung pdf pdfa invoice electronic-invoicing</PackageTags>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <RepositoryUrl>https://github.com/zeug-it/zugferd-dotnet</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <IncludeSymbols>True</IncludeSymbols>
@@ -20,7 +21,6 @@
 * Package renamed (formerly FacturX-csharp / FacturX.PDF-csharp): package IDs ZeugIT.ZUGFeRD and ZeugIT.ZUGFeRD.PDF, namespaces and assemblies ZUGFeRD and ZUGFeRD.PDF, types ZUGFeRDVersion and ZUGFeRDFormats
 * New strong-name keys</PackageReleaseNotes>
     <AssemblyName>ZUGFeRD.PDF</AssemblyName>
-    <AssemblyVersion>2.0.0</AssemblyVersion>
     <Description>zugferd-dotnet is an open-source C# library for reading, creating and processing ZUGFeRD / Factur-X / XRechnung electronic invoices.
 
 This library allows to load and create PDF/A files containing ZUGFeRD / Factur-X invoice data.
@@ -33,6 +33,10 @@ This library allows to load and create PDF/A files containing ZUGFeRD / Factur-X
   </PropertyGroup>
 
   <ItemGroup>
+    <None Include="..\README.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
     <None Remove="Resources\sRGB-IEC61966-2.1.icc" />
   </ItemGroup>
 

@@ -20,15 +20,21 @@ namespace ZUGFeRD.PDF
 {
     internal class InstalledFont
     {
-        internal InstalledFont(string familyName, string filePath, bool isCollection)
+        internal InstalledFont(string familyName, string filePath, bool isCollection, bool isEmbeddable)
         {
             FamilyName = familyName;
             FilePath = filePath;
             IsCollection = isCollection;
+            IsEmbeddable = isEmbeddable;
         }
 
         internal string FamilyName { get; }
         internal string FilePath { get; }
         internal bool IsCollection { get; }
+
+        /// <summary>
+        /// False when the OS/2 fsType forbids embedding the font program (restricted license or bitmap only).
+        /// </summary>
+        internal bool IsEmbeddable { get; }
     }
 }

@@ -33,7 +33,7 @@ namespace ZUGFeRD.PDF
 {
     internal class InvoiceDescriptorPdfSaver
     {
-        internal static async Task SaveAsync(Stream targetStream, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor, string password = null)
+        internal static async Task SaveAsync(Stream targetStream, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor)
         {
             if (pdfSourceStream == null)
             {
@@ -55,7 +55,7 @@ namespace ZUGFeRD.PDF
 
             try
             {
-                outputDocumentBytes = _CreateFacturXBytes(pdfSourceStream, xmlSourceStream, version, profile, invoiceFilename, password: password);
+                outputDocumentBytes = _CreateFacturXBytes(pdfSourceStream, xmlSourceStream, version, profile, invoiceFilename);
             }
             catch (Exception ex)
             {
@@ -75,7 +75,7 @@ namespace ZUGFeRD.PDF
         } // !SaveAsync()
 
 
-        internal static async Task SaveAsync(string targetPath, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, string pdfSourcePath, InvoiceDescriptor descriptor, string password = null)
+        internal static async Task SaveAsync(string targetPath, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, string pdfSourcePath, InvoiceDescriptor descriptor)
         {
             if (!File.Exists(pdfSourcePath))
             {
@@ -87,17 +87,23 @@ namespace ZUGFeRD.PDF
                 throw new ArgumentNullException("Invalid invoiceDescriptor");
             }
 
-            using (FileStream pdfSourceStream = File.OpenRead(pdfSourcePath))
             using (MemoryStream targetStream = new MemoryStream())
             {
-                await SaveAsync(targetStream, version, profile, format, pdfSourceStream, descriptor, password);
-                targetStream.Seek(0, SeekOrigin.Begin);
-                System.IO.File.WriteAllBytes(targetPath, targetStream.ToArray());
-            }            
+                using (FileStream pdfSourceStream = File.OpenRead(pdfSourcePath))
+                {
+                    await SaveAsync(targetStream, version, profile, format, pdfSourceStream, descriptor);
+                }
+
+                // the source is closed first, so the target may be the source file itself (written in place like IInvoiceDescriptorWriter.Save)
+                using (FileStream fs = new FileStream(targetPath, FileMode.Create, FileAccess.Write))
+                {
+                    targetStream.WriteTo(fs);
+                }
+            }
         } // !SaveAsync()
 
 
-        private static byte[] _CreateFacturXBytes(Stream pdfStream, MemoryStream xmlStream, ZUGFeRDVersion version, Profile profile, string invoiceFilename, string documentTitle = null, string documentDescription = null, string password = null)
+        private static byte[] _CreateFacturXBytes(Stream pdfStream, MemoryStream xmlStream, ZUGFeRDVersion version, Profile profile, string invoiceFilename, string documentTitle = null, string documentDescription = null)
         {
             if (pdfStream == null)
             {
@@ -112,14 +118,7 @@ namespace ZUGFeRD.PDF
             PdfDocument inputDocument;
             try
             {
-                if (!String.IsNullOrWhiteSpace(password))
-                {
-                    inputDocument = PdfReader.Open(pdfStream, password, PdfDocumentOpenMode.Import);
-                }
-                else
-                {
-                    inputDocument = PdfReader.Open(pdfStream, PdfDocumentOpenMode.Import);
-                }
+                inputDocument = PdfReader.Open(pdfStream, PdfDocumentOpenMode.Import);
             }
             catch (Exception ex)
             {
@@ -148,11 +147,6 @@ namespace ZUGFeRD.PDF
             catch (MissingMethodException ex)
             {
                 throw new SaveFailedException("Please reference PDFsharp-extended. This fork of PDFsharp is required for PDF/A generation", ex);
-            }
-
-            if (!String.IsNullOrWhiteSpace(password))
-            {
-                outputDocument.SecuritySettings.UserPassword = password;
             }
 
             for (int i = 0; i < inputDocument.PageCount; i++)
@@ -420,6 +414,12 @@ namespace ZUGFeRD.PDF
                     if (match == null || !File.Exists(match.FilePath))
                     {
                         Debug.WriteLine("Could not find installed font file for '" + baseFont + "' (family: '" + fontFamily + "').");
+                        continue;
+                    }
+
+                    if (!match.IsEmbeddable)
+                    {
+                        Debug.WriteLine("Font '" + match.FamilyName + "' from '" + match.FilePath + "' forbids embedding (OS/2 fsType); not embedded.");
                         continue;
                     }
 

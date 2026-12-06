@@ -3,10 +3,8 @@ name: .NET
 on:
   push:
     branches: ["master"]
-    paths-ignore: ["**.md", "documentation/**"]
   pull_request:
     branches: ["master"]
-    paths-ignore: ["**.md", "documentation/**"]
 
 permissions:
   contents: read
@@ -39,6 +37,14 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
           restore-keys: nuget-${{ runner.os }}-
+      # Restores every library through its test project with NuGet audit over transitive packages;
+      # a known vulnerability (NU1901-NU1904) fails the job. Deprecation is not audited, NU1900 (feed unreachable) stays a warning.
+      - name: Restore with vulnerability audit
+        if: runner.os == 'Linux'
+        run: |
+          for project in ZUGFeRD.Test ZUGFeRD.PDF.Test ZUGFeRD.Render.Test ZUGFeRD.Excel.Test; do
+            dotnet restore "$project/$project.csproj" -p:NuGetAuditMode=all -warnaserror:NU1901,NU1902,NU1903,NU1904
+          done
       # Builds every target framework of the library first, so a broken target fails fast.
       - name: Build library
         run: dotnet build ZUGFeRD/ZUGFeRD.csproj

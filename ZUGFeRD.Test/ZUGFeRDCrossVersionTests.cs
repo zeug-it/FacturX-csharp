@@ -18,6 +18,7 @@
  */
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -112,6 +113,30 @@ namespace ZUGFeRD.Test
             StringAssert.Contains(_saveToString(desc, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.CII), expectedGuidelineId);
             StringAssert.Contains(_saveToString(desc, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL), expectedGuidelineId);
         } // !TestXRechnungGuidelineIdIsIdenticalInCiiAndUbl()
+
+
+        /// <summary>
+        /// The 2.0 and 2.3 readers take the debtor account (BT-91) and its institution from the same payment means.
+        /// </summary>
+        [TestMethod]
+        [DataRow(ZUGFeRDVersion.Version20)]
+        [DataRow(ZUGFeRDVersion.Version23)]
+        public void TestDebitorAccountReadsAccountAndInstitution(ZUGFeRDVersion version)
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.AddDebitorFinancialAccount("DE02120300000000202051", null);
+            // CII D16B allows the debtor institution next to the account; the writers do not emit it
+            string xml = _saveToString(desc, version, Profile.Extended).Replace("</ram:PayerPartyDebtorFinancialAccount>",
+                "</ram:PayerPartyDebtorFinancialAccount><ram:PayerSpecifiedDebtorFinancialInstitution><ram:BICID>BYLADEM1001</ram:BICID>" +
+                "<ram:GermanBankleitzahlID>12030000</ram:GermanBankleitzahlID><ram:Name>Debtor Bank</ram:Name></ram:PayerSpecifiedDebtorFinancialInstitution>");
+
+            BankAccount account = _LoadFromString(xml).DebitorBankAccounts.Single();
+
+            Assert.AreEqual("DE02120300000000202051", account.IBAN);
+            Assert.AreEqual("BYLADEM1001", account.BIC);
+            Assert.AreEqual("12030000", account.Bankleitzahl);
+            Assert.AreEqual("Debtor Bank", account.BankName);
+        } // !TestDebitorAccountReadsAccountAndInstitution()
 
         /// <summary>
         /// Scheme codes unknown to the enums keep the electronic address and identifier and round-trip the original @schemeID (issue 45).
@@ -465,6 +490,29 @@ namespace ZUGFeRD.Test
             MemoryStream ms = new MemoryStream();
             Assert.Throws<UnsupportedException>(() => desc.Save(ms, version, profile, ZUGFeRDFormats.UBL));
         } // !UBLNonAvailability()
+
+
+        /// <summary>
+        /// A profile that the version cannot write is rejected with UnsupportedException before anything is written
+        /// (https://github.com/zeug-it/zugferd-dotnet/issues/137).
+        /// </summary>
+        [TestMethod]
+        [DataRow(ZUGFeRDVersion.Version1, Profile.Minimum)]
+        [DataRow(ZUGFeRDVersion.Version1, Profile.BasicWL)]
+        [DataRow(ZUGFeRDVersion.Version1, Profile.XRechnung)]
+        [DataRow(ZUGFeRDVersion.Version1, Profile.XRechnung1)]
+        [DataRow(ZUGFeRDVersion.Version1, Profile.EReporting)]
+        [DataRow(ZUGFeRDVersion.Version20, Profile.XRechnung)]
+        [DataRow(ZUGFeRDVersion.Version20, Profile.XRechnung1)]
+        [DataRow(ZUGFeRDVersion.Version20, Profile.EReporting)]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.Unknown)]
+        public void TestUnsupportedProfileIsRejectedBeforeWriting(ZUGFeRDVersion version, Profile profile)
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            using MemoryStream ms = new MemoryStream();
+            Assert.ThrowsExactly<UnsupportedException>(() => desc.Save(ms, version, profile));
+            Assert.AreEqual(0, ms.Length);
+        } // !TestUnsupportedProfileIsRejectedBeforeWriting()
 
 
         [TestMethod]
@@ -2172,6 +2220,41 @@ namespace ZUGFeRD.Test
 
 
         /// <summary>
+        /// The 1.0 and 2.0 writers keep up to 4 decimals for rates and CalculationPercent as well
+        /// (https://github.com/zeug-it/zugferd-dotnet/issues/132); the 1.0 PercentType has no currencyID
+        /// (https://github.com/zeug-it/zugferd-dotnet/issues/134).
+        /// </summary>
+        [TestMethod]
+        [DataRow(ZUGFeRDVersion.Version1, "ApplicablePercent")]
+        [DataRow(ZUGFeRDVersion.Version20, "RateApplicablePercent")]
+        public void TestPercentagesKeepFourDecimalsInVersion1And20(ZUGFeRDVersion version, string rateElement)
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.TradeLineItems[0].TaxPercent = 2.125m;
+            desc.TradeLineItems[0].AddTradeAllowance(CurrencyCodes.EUR, 100m, 2.125m, 2.125m, "Rabatt");
+            desc.AddTradeAllowance(100m, CurrencyCodes.EUR, 2.125m, 2.125m, "Rabatt", TaxTypes.VAT, TaxCategoryCodes.S, 2.125m);
+            desc.AddApplicableTradeTax(100m, 2.125m, 2.125m, TaxTypes.VAT, TaxCategoryCodes.S);
+            desc.AddTradePaymentTerms("Skonto", paymentTermsType: PaymentTermsType.Skonto, dueDays: 10, percentage: 2.125m);
+
+            string xml = _saveToString(desc, version, Profile.Extended);
+            XmlDocument doc = new();
+            doc.LoadXml(xml);
+            XmlNodeList rates = doc.SelectNodes($"//*[local-name()='{rateElement}']")!;
+            XmlNodeList calculationPercents = doc.SelectNodes("//*[local-name()='CalculationPercent']")!;
+
+            Assert.IsGreaterThanOrEqualTo(4, rates.Count, xml); // line, document allowance, two VAT breakdowns
+            Assert.IsTrue(rates.Cast<XmlNode>().Any(n => n.InnerText == "19.00"), xml);
+            Assert.IsGreaterThanOrEqualTo(3, rates.Cast<XmlNode>().Count(n => n.InnerText == "2.1250"), xml);
+            Assert.IsGreaterThanOrEqualTo(2, calculationPercents.Count, xml); // line allowance, payment terms (and document allowance in 2.0)
+            foreach (XmlElement percent in calculationPercents)
+            {
+                Assert.AreEqual("2.1250", percent.InnerText, xml);
+                Assert.IsFalse(percent.HasAttributes, xml);
+            }
+        } // !TestPercentagesKeepFourDecimalsInVersion1And20()
+
+
+        /// <summary>
         /// BT-131 subtracts line allowances when LineTotalAmount is not set, and a missing BT-106 is computed from the lines by every writer (issue 12).
         /// </summary>
         [TestMethod]
@@ -2218,13 +2301,15 @@ namespace ZUGFeRD.Test
                                   taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.O, taxPercent: 0m);
             desc.AddTradeAllowance(100m, CurrencyCodes.EUR, 10m, "Rabatt", TaxTypes.VAT, TaxCategoryCodes.O, 0m);
 
-            foreach (Profile profile in new[] { Profile.Comfort, Profile.Extended })
+            // 2.0: https://github.com/zeug-it/zugferd-dotnet/issues/131
+            foreach ((ZUGFeRDVersion version, Profile profile) in new[] { (ZUGFeRDVersion.Version23, Profile.Comfort), (ZUGFeRDVersion.Version23, Profile.Extended),
+                                                                         (ZUGFeRDVersion.Version20, Profile.Comfort), (ZUGFeRDVersion.Version20, Profile.Extended) })
             {
                 XmlDocument cii = new();
-                cii.LoadXml(_saveToString(desc, ZUGFeRDVersion.Version23, profile));
-                Assert.IsNull(cii.SelectSingleNode("//*[local-name()='IncludedSupplyChainTradeLineItem']//*[local-name()='RateApplicablePercent']"), profile.ToString());
-                Assert.IsNull(cii.SelectSingleNode("//*[local-name()='CategoryTradeTax']/*[local-name()='RateApplicablePercent']"), profile.ToString());
-                Assert.IsNull(cii.SelectSingleNode("//*[local-name()='IncludedSupplyChainTradeLineItem']//*[local-name()='ExemptionReason']"), profile.ToString());
+                cii.LoadXml(_saveToString(desc, version, profile));
+                Assert.IsNull(cii.SelectSingleNode("//*[local-name()='IncludedSupplyChainTradeLineItem']//*[local-name()='RateApplicablePercent']"), $"{version} {profile}");
+                Assert.IsNull(cii.SelectSingleNode("//*[local-name()='CategoryTradeTax']/*[local-name()='RateApplicablePercent']"), $"{version} {profile}");
+                Assert.IsNull(cii.SelectSingleNode("//*[local-name()='IncludedSupplyChainTradeLineItem']//*[local-name()='ExemptionReason']"), $"{version} {profile}");
             }
 
             XmlDocument ubl = new();
@@ -2272,6 +2357,89 @@ namespace ZUGFeRD.Test
             Assert.AreEqual(ZUGFeRDFormats.CII, InvoiceDescriptor.GetFormat(new MemoryStream(data)));
             Assert.AreEqual(ZUGFeRDFormats.UBL, InvoiceDescriptor.GetFormat(new MemoryStream(ubl)));
         } // !TestLoadStreamContract()
+
+
+        /// <summary>
+        /// Save writes with the requested profile without changing the descriptor's Profile, so concurrent saves
+        /// of one descriptor with different profiles do not race (https://github.com/zeug-it/zugferd-dotnet/issues/136).
+        /// </summary>
+        [TestMethod]
+        public void TestSaveLeavesProfileUnchangedWhileWriting()
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            Profile original = desc.Profile;
+            List<Profile> seen = new();
+            using ObservingStream stream = new(() => seen.Add(desc.Profile));
+
+            desc.Save(stream, ZUGFeRDVersion.Version23, Profile.Extended);
+
+            Assert.IsNotEmpty(seen);
+            Assert.IsTrue(seen.All(p => p == original), string.Join(",", seen));
+            Assert.AreEqual(original, desc.Profile);
+            StringAssert.Contains(Encoding.UTF8.GetString(stream.ToArray()), "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended");
+        } // !TestSaveLeavesProfileUnchangedWhileWriting()
+
+
+        private sealed class ObservingStream : MemoryStream
+        {
+            private readonly Action _OnWrite;
+
+            public ObservingStream(Action onWrite) => _OnWrite = onWrite;
+
+            public override void Write(byte[] buffer, int offset, int count)
+            {
+                _OnWrite();
+                base.Write(buffer, offset, count);
+            }
+
+            public override void Write(ReadOnlySpan<byte> buffer)
+            {
+                _OnWrite();
+                base.Write(buffer);
+            }
+        }
+
+
+        /// <summary>
+        /// The format is taken from the parsed root element, so quoting style and invoice text cannot redirect detection.
+        /// A UBL invoice with single-quoted namespaces used to reach the CII reader via its CustomizationID and came back empty.
+        /// </summary>
+        [TestMethod]
+        public void TestFormatDetectedFromRootElement()
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            string ubl = _saveToString(desc, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL)
+                .Replace(">urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0<", ">urn:cen.eu:en16931:2017<");
+            ubl = Regex.Replace(ubl, "xmlns(:\\w+)?=\"([^\"]*)\"", "xmlns$1='$2'");
+            Assert.DoesNotContain("xmlns=\"", ubl);
+
+            Assert.AreEqual(ZUGFeRDFormats.UBL, InvoiceDescriptor.GetFormat(new MemoryStream(Encoding.UTF8.GetBytes(ubl))));
+            InvoiceDescriptor loaded = _LoadFromString(ubl);
+            Assert.AreEqual(desc.InvoiceNo, loaded.InvoiceNo);
+            Assert.HasCount(desc.TradeLineItems.Count, loaded.TradeLineItems);
+        } // !TestFormatDetectedFromRootElement()
+
+
+        [TestMethod]
+        public void TestXmlSizeLimitIsConfigurable()
+        {
+            byte[] data = Encoding.UTF8.GetBytes(_saveToString(this._InvoiceProvider.CreateInvoice(), ZUGFeRDVersion.Version23, Profile.Comfort));
+            Assert.AreEqual(InvoiceDescriptor.MaxXmlSizeInBytes, InvoiceDescriptor.XmlSizeLimitInBytes);
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => InvoiceDescriptor.XmlSizeLimitInBytes = 0);
+
+            try
+            {
+                InvoiceDescriptor.XmlSizeLimitInBytes = data.Length - 1;
+                Assert.ThrowsExactly<IllegalStreamException>(() => InvoiceDescriptor.Load(new MemoryStream(data)));
+
+                InvoiceDescriptor.XmlSizeLimitInBytes = data.Length;
+                Assert.AreEqual(Profile.Comfort, InvoiceDescriptor.Load(new MemoryStream(data)).Profile);
+            }
+            finally
+            {
+                InvoiceDescriptor.XmlSizeLimitInBytes = InvoiceDescriptor.MaxXmlSizeInBytes;
+            }
+        } // !TestXmlSizeLimitIsConfigurable()
 
 
         private sealed class CountingNonSeekableStream(byte[] data) : MemoryStream(data)

@@ -15,9 +15,7 @@ https://github.com/zeug-it/zugferd-dotnet</Description>
     <PackageProjectUrl>https://github.com/zeug-it/zugferd-dotnet</PackageProjectUrl>
     <PackageTags>facturx zugferd xrechnung pdf invoice electronic-invoicing</PackageTags>
     <Copyright>Apache-2.0 - Fork of ZUGFeRD-csharp by Stephan Stapel</Copyright>
-    <AssemblyVersion>2.0.0</AssemblyVersion>
     <AssemblyTrademark></AssemblyTrademark>
-    <FileVersion>2.0.0</FileVersion>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <AssemblyName>ZUGFeRD</AssemblyName>
     <SignAssembly>true</SignAssembly>
@@ -26,7 +24,6 @@ https://github.com/zeug-it/zugferd-dotnet</Description>
     <PackageReleaseNotes>2.0.0-preview.1
 * Package renamed (formerly FacturX-csharp / FacturX.PDF-csharp): package IDs ZeugIT.ZUGFeRD and ZeugIT.ZUGFeRD.PDF, namespaces and assemblies ZUGFeRD and ZUGFeRD.PDF, types ZUGFeRDVersion and ZUGFeRDFormats
 * New strong-name keys</PackageReleaseNotes>
-    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>ZeugIT.ZUGFeRD</PackageId>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/zeug-it/zugferd-dotnet</RepositoryUrl>

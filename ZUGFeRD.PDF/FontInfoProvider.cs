@@ -35,6 +35,11 @@ namespace ZUGFeRD.PDF
         private const ushort WindowsUsEnglish = 0x0409;
         private const uint CollectionTag = 0x74746366; // ttcf
         private const uint NameTag = 0x6E616D65; // name
+        private const uint Os2Tag = 0x4F532F32; // OS/2
+        private const int Os2FsTypeOffset = 8;
+        private const ushort RestrictedLicenseEmbedding = 0x0002;
+        private const ushort PreviewPrintOrEditableEmbedding = 0x000C;
+        private const ushort BitmapEmbeddingOnly = 0x0200;
         private const uint TrueTypeVersion = 0x00010000;
         private const uint CffVersion = 0x4F54544F; // OTTO
         private const uint AppleTrueTypeVersion = 0x74727565; // true
@@ -148,7 +153,7 @@ namespace ZUGFeRD.PDF
             Stream stream = reader.BaseStream;
             if (ReadUInt32BigEndian(reader) != CollectionTag)
             {
-                fonts.Add(new InstalledFont(ReadFullName(reader, 0), path, isCollection: false));
+                fonts.Add(ReadFace(reader, 0, path, isCollection: false));
                 return;
             }
 
@@ -167,7 +172,7 @@ namespace ZUGFeRD.PDF
                 uint faceOffset = ReadUInt32BigEndian(reader);
                 try
                 {
-                    fonts.Add(new InstalledFont(ReadFullName(reader, faceOffset), path, isCollection: true));
+                    fonts.Add(ReadFace(reader, faceOffset, path, isCollection: true));
                 }
                 catch (InvalidDataException ex)
                 {
@@ -176,7 +181,7 @@ namespace ZUGFeRD.PDF
             }
         }
 
-        private static string ReadFullName(BinaryReader reader, long faceOffset)
+        private static InstalledFont ReadFace(BinaryReader reader, long faceOffset, string path, bool isCollection)
         {
             Stream stream = reader.BaseStream;
             if (faceOffset > stream.Length - TableDirectoryHeaderSize)
@@ -198,6 +203,7 @@ namespace ZUGFeRD.PDF
                 throw new InvalidDataException("The font table directory is truncated.");
             }
 
+            long nameOffset = -1, nameLength = 0, os2Offset = -1, os2Length = 0;
             for (int i = 0; i < tableCount; i++)
             {
                 uint tag = ReadUInt32BigEndian(reader);
@@ -206,11 +212,44 @@ namespace ZUGFeRD.PDF
                 long length = ReadUInt32BigEndian(reader);
                 if (tag == NameTag)
                 {
-                    return ReadNameTable(reader, offset, length);
+                    nameOffset = offset;
+                    nameLength = length;
+                }
+                else if (tag == Os2Tag)
+                {
+                    os2Offset = offset;
+                    os2Length = length;
                 }
             }
 
-            throw new InvalidDataException("The font has no naming table.");
+            if (nameOffset < 0)
+            {
+                throw new InvalidDataException("The font has no naming table.");
+            }
+
+            return new InstalledFont(ReadNameTable(reader, nameOffset, nameLength), path, isCollection, IsEmbeddable(reader, os2Offset, os2Length));
+        }
+
+        /// <summary>
+        /// Evaluates the OS/2 fsType embedding permissions: restricted-license fonts (unless a less restrictive
+        /// bit is set as well, which legacy fonts do and which then takes precedence) and bitmap-only fonts must not
+        /// be embedded as outlines. Fonts without an OS/2 table declare no restriction.
+        /// </summary>
+        private static bool IsEmbeddable(BinaryReader reader, long os2Offset, long os2Length)
+        {
+            if (os2Offset < 0)
+            {
+                return true;
+            }
+            if (os2Length < Os2FsTypeOffset + sizeof(ushort) || os2Offset + os2Length > reader.BaseStream.Length)
+            {
+                throw new InvalidDataException("Invalid OS/2 table bounds.");
+            }
+
+            reader.BaseStream.Position = os2Offset + Os2FsTypeOffset;
+            ushort fsType = ReadUInt16BigEndian(reader);
+            bool restricted = (fsType & RestrictedLicenseEmbedding) != 0 && (fsType & PreviewPrintOrEditableEmbedding) == 0;
+            return !restricted && (fsType & BitmapEmbeddingOnly) == 0;
         }
 
         private static string ReadNameTable(BinaryReader reader, long offset, long length)
