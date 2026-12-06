@@ -580,7 +580,7 @@ namespace FacturX
 
             _WriteComment(_Writer, options, InvoiceCommentConstants.SpecifiedTradeSettlementHeaderMonetarySummationComment);
             _Writer.WriteStartElement("cac", "LegalMonetaryTotal");
-            _writeOptionalAmount(_Writer, "cbc", "LineExtensionAmount", this._Descriptor.LineTotalAmount, forceCurrency: true);
+            _writeOptionalAmount(_Writer, "cbc", "LineExtensionAmount", this._Descriptor.LineTotalAmount ?? this._Descriptor._CalculateLineTotalAmount(), forceCurrency: true);
             _writeOptionalAmount(_Writer, "cbc", "TaxExclusiveAmount", this._Descriptor.TaxBasisAmount, forceCurrency: true);
             _writeOptionalAmount(_Writer, "cbc", "TaxInclusiveAmount", this._Descriptor.GrandTotalAmount, forceCurrency: true);
             _writeOptionalAmount(_Writer, "cbc", "AllowanceTotalAmount", this._Descriptor.AllowanceTotalAmount, forceCurrency: true);

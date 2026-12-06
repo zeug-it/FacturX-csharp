@@ -82,6 +82,9 @@ namespace FacturX.Test
             {
                 case "base":
                     break;
+                case "lineTotalNotSet": // BT-106 is mandatory in the XSD and has to be computed from the lines
+                    d.LineTotalAmount = null;
+                    break;
                 case "taxRepresentativeAndDeliveryTerms":
                     d.SellerTaxRepresentative = new Party { Name = "Tax representative", Country = CountryCodes.DE };
                     d.AddSellerTaxRepresentativeTaxRegistration("DE999999999", TaxRegistrationSchemeID.VA);
@@ -138,6 +141,7 @@ namespace FacturX.Test
 
         [TestMethod]
         [DataRow("base")]
+        [DataRow("lineTotalNotSet")]
         [DataRow("taxRepresentativeAndDeliveryTerms")]
         [DataRow("headerAdditionalReferencedDocument")]
         [DataRow("headerDeliveryNote")]

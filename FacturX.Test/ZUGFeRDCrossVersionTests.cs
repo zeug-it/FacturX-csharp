@@ -2172,7 +2172,7 @@ namespace FacturX.Test
 
 
         /// <summary>
-        /// BT-131 subtracts line allowances when LineTotalAmount is not set, and a missing BT-106 is computed from the lines (issue 12).
+        /// BT-131 subtracts line allowances when LineTotalAmount is not set, and a missing BT-106 is computed from the lines by every writer (issue 12).
         /// </summary>
         [TestMethod]
         [DataRow(FacturXVersion.Version1, FacturXFormats.CII)]
@@ -2195,10 +2195,13 @@ namespace FacturX.Test
                 : "//*[local-name()='IncludedSupplyChainTradeLineItem']//*[local-name()='LineTotalAmount']";
             Assert.AreEqual("180.00", xml.SelectSingleNode(lineAmount)!.InnerText);
 
-            if (version == FacturXVersion.Version23 && format == FacturXFormats.CII)
+            string headerAmount = (version, format) switch
             {
-                Assert.AreEqual("180.00", xml.SelectSingleNode("//*[local-name()='SpecifiedTradeSettlementHeaderMonetarySummation']/*[local-name()='LineTotalAmount']")!.InnerText);
-            }
+                (_, FacturXFormats.UBL) => "//*[local-name()='LegalMonetaryTotal']/*[local-name()='LineExtensionAmount']",
+                (FacturXVersion.Version1, _) => "//*[local-name()='ApplicableSupplyChainTradeSettlement']/*[local-name()='SpecifiedTradeSettlementMonetarySummation']/*[local-name()='LineTotalAmount']",
+                _ => "//*[local-name()='SpecifiedTradeSettlementHeaderMonetarySummation']/*[local-name()='LineTotalAmount']"
+            };
+            Assert.AreEqual("180.00", xml.SelectSingleNode(headerAmount)?.InnerText); // BT-106 is mandatory in every format
         } // !TestLineNetAmountSubtractsLineAllowances()
 
 
