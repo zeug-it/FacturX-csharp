@@ -728,19 +728,7 @@ namespace FacturX
             _Writer.WriteEndElement(); // !InvoicedQuantity || CreditedQuantity
 
             _WriteComment(_Writer, options, InvoiceCommentConstants.SpecifiedTradeSettlementLineMonetarySummationComment);
-            decimal lineTotalAmount = 0m;
-            if (tradeLineItem.LineTotalAmount.HasValue)
-            {
-                lineTotalAmount = tradeLineItem.LineTotalAmount.Value;
-            }
-            else
-            {
-                lineTotalAmount = tradeLineItem.NetUnitPrice * tradeLineItem.BilledQuantity;
-                if (tradeLineItem.NetQuantity.HasValue && (tradeLineItem.NetQuantity.Value != 0))
-                {
-                    lineTotalAmount /= tradeLineItem.NetQuantity.Value;
-                }
-            }
+            decimal lineTotalAmount = tradeLineItem._CalculateLineTotalAmount();
             _Writer.WriteStartElement("cbc", "LineExtensionAmount");
             _Writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
             _Writer.WriteValue(_formatDecimal(lineTotalAmount));

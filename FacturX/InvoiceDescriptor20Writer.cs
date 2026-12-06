@@ -448,20 +448,7 @@ namespace FacturX
                 _WriteComment(_Writer, options, InvoiceCommentConstants.SpecifiedTradeSettlementLineMonetarySummationComment);
                 _Writer.WriteStartElement("ram", "SpecifiedTradeSettlementLineMonetarySummation");
 
-                decimal total = 0m;
-
-                if (tradeLineItem.LineTotalAmount.HasValue)
-                {
-                    total = tradeLineItem.LineTotalAmount.Value;
-                }
-                else
-                {
-                    total = tradeLineItem.NetUnitPrice * tradeLineItem.BilledQuantity;
-                    if (tradeLineItem.NetQuantity.HasValue && (tradeLineItem.NetQuantity.Value != 0))
-                    {
-                        total /= tradeLineItem.NetQuantity.Value;
-                    }
-                }
+                decimal total = tradeLineItem._CalculateLineTotalAmount();
 
                 _Writer.WriteElementString("ram", "LineTotalAmount", _formatDecimal(total));
 

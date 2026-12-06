@@ -623,6 +623,37 @@ namespace FacturX
 
 
         /// <summary>
+        /// Invoice line net amount (BT-131): LineTotalAmount if set, otherwise
+        /// net price (BT-146) * quantity (BT-129) / price base quantity (BT-149, absent or not positive = 1)
+        /// minus line allowances (BG-27) plus line charges (BG-28). Not rounded.
+        /// </summary>
+        internal decimal _CalculateLineTotalAmount()
+        {
+            if (this.LineTotalAmount.HasValue)
+            {
+                return this.LineTotalAmount.Value;
+            }
+
+            decimal priceBaseQuantity = (this.NetQuantity ?? 0m) > 0m ? this.NetQuantity.Value : 1m;
+            return (this.NetUnitPrice * this.BilledQuantity / priceBaseQuantity)
+                   - this.GetSpecifiedTradeAllowances().Sum(allowance => allowance.ActualAmount)
+                   + this.GetSpecifiedTradeCharges().Sum(charge => charge.ActualAmount);
+        } // !_CalculateLineTotalAmount()
+
+
+        /// <summary>
+        /// Whether BT-131 of this line counts towards the sum of line net amounts (BT-106, BR-CO-10):
+        /// information lines and DETAIL sub-lines (with a parent line) do not.
+        /// </summary>
+        internal bool _CountsTowardsLineTotal()
+        {
+            LineStatusReasonCodes? reason = this.AssociatedDocument?.LineStatusReasonCode;
+            return !(reason == LineStatusReasonCodes.INFORMATION ||
+                     (reason == LineStatusReasonCodes.DETAIL && !String.IsNullOrWhiteSpace(this.AssociatedDocument?.ParentLineID)));
+        } // !_CountsTowardsLineTotal()
+
+
+        /// <summary>
         /// The value given here refers to the superior line. In this way, a hierarchy tree of invoice items can be mapped.
         /// 
         /// BT-X-304
