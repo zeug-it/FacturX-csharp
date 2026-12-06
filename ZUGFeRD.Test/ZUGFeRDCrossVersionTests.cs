@@ -113,6 +113,30 @@ namespace ZUGFeRD.Test
             StringAssert.Contains(_saveToString(desc, ZUGFeRDVersion.Version23, Profile.XRechnung, ZUGFeRDFormats.UBL), expectedGuidelineId);
         } // !TestXRechnungGuidelineIdIsIdenticalInCiiAndUbl()
 
+
+        /// <summary>
+        /// The 2.0 and 2.3 readers take the debtor account (BT-91) and its institution from the same payment means.
+        /// </summary>
+        [TestMethod]
+        [DataRow(ZUGFeRDVersion.Version20)]
+        [DataRow(ZUGFeRDVersion.Version23)]
+        public void TestDebitorAccountReadsAccountAndInstitution(ZUGFeRDVersion version)
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.AddDebitorFinancialAccount("DE02120300000000202051", null);
+            // CII D16B allows the debtor institution next to the account; the writers do not emit it
+            string xml = _saveToString(desc, version, Profile.Extended).Replace("</ram:PayerPartyDebtorFinancialAccount>",
+                "</ram:PayerPartyDebtorFinancialAccount><ram:PayerSpecifiedDebtorFinancialInstitution><ram:BICID>BYLADEM1001</ram:BICID>" +
+                "<ram:GermanBankleitzahlID>12030000</ram:GermanBankleitzahlID><ram:Name>Debtor Bank</ram:Name></ram:PayerSpecifiedDebtorFinancialInstitution>");
+
+            BankAccount account = _LoadFromString(xml).DebitorBankAccounts.Single();
+
+            Assert.AreEqual("DE02120300000000202051", account.IBAN);
+            Assert.AreEqual("BYLADEM1001", account.BIC);
+            Assert.AreEqual("12030000", account.Bankleitzahl);
+            Assert.AreEqual("Debtor Bank", account.BankName);
+        } // !TestDebitorAccountReadsAccountAndInstitution()
+
         /// <summary>
         /// Scheme codes unknown to the enums keep the electronic address and identifier and round-trip the original @schemeID (issue 45).
         /// </summary>
