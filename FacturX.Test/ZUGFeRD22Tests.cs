@@ -4598,6 +4598,39 @@ namespace FacturX.Test
 
             Assert.AreEqual(AllowanceReasonCodes.Discount, allowance.ReasonCode);
         } // !TestGrossPriceAllowanceReasonCodeIsRead()
+
+
+        /// <summary>
+        /// A plain gross price (BT-148) is kept in Basic and Comfort; a price allowance without gross price
+        /// gets a derived ChargeAmount, so Extended stays schema-valid (issue 17).
+        /// </summary>
+        [TestMethod]
+        [DataRow(Profile.Basic, "2. Factur-X_1.07.3_BASIC", "Factur-X_1.07.3_BASIC.xsd")]
+        [DataRow(Profile.Comfort, "3. Factur-X_1.07.3_EN16931", "Factur-X_1.07.3_EN16931.xsd")]
+        [DataRow(Profile.Extended, "4. Factur-X_1.07.3_EXTENDED", "Factur-X_1.07.3_EXTENDED.xsd")]
+        public void TestGrossPriceIsWrittenAndSchemaValid(Profile profile, string schemaFolder, string schemaFile)
+        {
+            InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
+            desc.TradeLineItems.Clear();
+            desc.AddTradeLineItem(name: "A", netUnitPrice: 9m, unitCode: QuantityCodes.H87, grossUnitPrice: 10m, billedQuantity: 1,
+                                  taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
+            if (profile == Profile.Extended)
+            {
+                desc.TradeLineItems[0].GrossUnitPrice = null;
+                desc.TradeLineItems[0].AddTradeAllowance(CurrencyCodes.EUR, null, 1m, "Rabatt");
+            }
+
+            using MemoryStream output = new();
+            desc.Save(output, FacturXVersion.Version23, profile);
+            XmlDocument xml = new();
+            xml.LoadXml(Encoding.UTF8.GetString(output.ToArray()));
+
+            Assert.AreEqual("10.00", xml.SelectSingleNode("//*[local-name()='GrossPriceProductTradePrice']/*[local-name()='ChargeAmount']")?.InnerText);
+            List<string> errors = _validateAgainstSchema(xml, Path.Combine("..", "..", "..", "..", "documentation", "FacturX233de", "Schema", schemaFolder, schemaFile));
+            Assert.IsEmpty(errors, String.Join(Environment.NewLine, errors));
+        } // !TestGrossPriceIsWrittenAndSchemaValid()
+
+
         private static List<string> _validateAgainstSchema(XmlDocument document, string schemaPath)
         {
             XmlSchemaSet schemas = new XmlSchemaSet
