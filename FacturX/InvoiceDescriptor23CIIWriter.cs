@@ -175,7 +175,8 @@ namespace FacturX
                     {
                         _Writer.WriteElementString("ram", "LineStatusReasonCode", EnumExtensions.EnumToString<LineStatusReasonCodes>(tradeLineItem.AssociatedDocument.LineStatusReasonCode), Profile.Extended);
                     }
-                    _writeNotes(_Writer, tradeLineItem.AssociatedDocument.Notes, ALL_PROFILES ^ Profile.Minimum ^ Profile.BasicWL);
+                    // BT-127 is 0..1 outside Extended: the notes are joined into one IncludedNote there.
+                    _writeNotes(_Writer, descriptor.Profile == Profile.Extended ? tradeLineItem.AssociatedDocument.Notes : _joinNotes(tradeLineItem.AssociatedDocument.Notes), ALL_PROFILES ^ Profile.Minimum ^ Profile.BasicWL);
                     _Writer.WriteEndElement(); // ram:AssociatedDocumentLineDocument(Basic|Comfort|Extended|XRechnung)
                 }
                 #endregion
@@ -218,7 +219,7 @@ namespace FacturX
                 {
                     foreach (var productCharacteristic in tradeLineItem.ApplicableProductCharacteristics)
                     {
-                        _Writer.WriteStartElement("ram", "ApplicableProductCharacteristic");
+                        _Writer.WriteStartElement("ram", "ApplicableProductCharacteristic", PROFILE_COMFORT_EXTENDED_XRECHNUNG);
                         // TODO: TypeCode        // BT-X-11, Art der Produkteigenschaft (Code), Extended
                         _Writer.WriteOptionalElementString("ram", "Description", productCharacteristic.Description);
                         // TODO: ValueMeasure    // BT-X-12, Wert der Produkteigenschaft (numerische Messgröße), mit unitCode, Extended
@@ -416,7 +417,8 @@ namespace FacturX
                             _writeElementWithAttributeWithPrefix(_Writer, "ram", "BasisQuantity", "unitCode", tradeLineItem.UnitCode.EnumToString(), _formatDecimal(grossQuantity.Value, 4));
                         }
 
-                        foreach (AbstractTradeAllowanceCharge tradeAllowanceCharge in priceAllowanceCharges) // BT-147
+                        // BT-147 is 0..1 outside Extended: only the first entry is written there.
+                        foreach (AbstractTradeAllowanceCharge tradeAllowanceCharge in priceAllowanceCharges.Take(descriptor.Profile == Profile.Extended ? int.MaxValue : 1))
                         {
                             _WriteItemLevelAppliedTradeAllowanceCharge(_Writer, tradeAllowanceCharge);
                         }
@@ -942,8 +944,8 @@ namespace FacturX
             //   8. PayeeTradeParty (optional), BG-10
             _writeOptionalParty(_Writer, PartyTypes.PayeeTradeParty, this._Descriptor.Payee, ALL_PROFILES ^ Profile.Minimum);
 
-            // 9. PayerTradeParty (optional), EXT-FR-FE-BG-02
-            _writeOptionalParty(_Writer, PartyTypes.PayerTradeParty, this._Descriptor.Payer, ALL_PROFILES ^ Profile.Minimum);
+            // 9. PayerTradeParty (optional), EXT-FR-FE-BG-02, Extended only
+            _writeOptionalParty(_Writer, PartyTypes.PayerTradeParty, this._Descriptor.Payer, Profile.Extended);
 
             #region SpecifiedTradeSettlementPaymentMeans
             //  11. SpecifiedTradeSettlementPaymentMeans (optional), BG-16
@@ -1014,10 +1016,9 @@ namespace FacturX
                         _Writer.WriteOptionalElementString("ram", "Information", this._Descriptor.PaymentMeans.Information, PROFILE_COMFORT_EXTENDED_XRECHNUNG);
                     }
 
+                    // DebtorFinancialAccountType has IBANID only (BT-91); AccountName and ProprietaryID are not allowed in any profile.
                     _Writer.WriteStartElement("ram", "PayerPartyDebtorFinancialAccount", ALL_PROFILES ^ Profile.Minimum);
                     _Writer.WriteElementString("ram", "IBANID", account.IBAN);
-                    _Writer.WriteOptionalElementString("ram", "AccountName", account.Name, PROFILE_COMFORT_EXTENDED_XRECHNUNG);
-                    _Writer.WriteOptionalElementString("ram", "ProprietaryID", account.ID);
                     _Writer.WriteEndElement(); // !PayerPartyDebtorFinancialAccount
 
                     _Writer.WriteEndElement(); // !SpecifiedTradeSettlementPaymentMeans
@@ -1069,7 +1070,7 @@ namespace FacturX
             //  15. SpecifiedLogisticsServiceCharge (optional)
             foreach (ServiceCharge serviceCharge in this._Descriptor.GetLogisticsServiceCharges())
             {
-                _Writer.WriteStartElement("ram", "SpecifiedLogisticsServiceCharge", ALL_PROFILES ^ (Profile.XRechnung1 | Profile.XRechnung));
+                _Writer.WriteStartElement("ram", "SpecifiedLogisticsServiceCharge", Profile.Extended); // BG-X-46, Extended only
                 _Writer.WriteOptionalElementString("ram", "Description", serviceCharge.Description);
                 _Writer.WriteElementString("ram", "AppliedAmount", _formatDecimal(serviceCharge.Amount));
                 if (serviceCharge.Tax != null)
@@ -1225,14 +1226,17 @@ namespace FacturX
                     }
                     break;
                 default:
-                    foreach (PaymentTerms paymentTerms in this._Descriptor.GetTradePaymentTerms())
+                    // SpecifiedTradePaymentTerms is 0..1 here: descriptions are joined line by line, the first due date wins.
+                    IList<PaymentTerms> tradePaymentTerms = this._Descriptor.GetTradePaymentTerms();
+                    if (tradePaymentTerms.Count > 0)
                     {
+                        DateTime? dueDate = tradePaymentTerms.FirstOrDefault(t => t.DueDate.HasValue)?.DueDate;
                         _Writer.WriteStartElement("ram", "SpecifiedTradePaymentTerms");
-                        _Writer.WriteOptionalElementString("ram", "Description", paymentTerms.Description, ALL_PROFILES ^ Profile.Minimum);
-                        if (paymentTerms.DueDate.HasValue)
+                        _Writer.WriteOptionalElementString("ram", "Description", String.Join("\n", tradePaymentTerms.Select(t => t.Description).Where(d => !String.IsNullOrWhiteSpace(d))), ALL_PROFILES ^ Profile.Minimum);
+                        if (dueDate.HasValue)
                         {
                             _Writer.WriteStartElement("ram", "DueDateDateTime", ALL_PROFILES ^ Profile.Minimum);
-                            _writeElementWithAttributeWithPrefix(_Writer, "udt", "DateTimeString", "format", "102", _formatDate(paymentTerms.DueDate.Value));
+                            _writeElementWithAttributeWithPrefix(_Writer, "udt", "DateTimeString", "format", "102", _formatDate(dueDate.Value));
                             _Writer.WriteEndElement(); // !ram:DueDateDateTime
                         }
                         _Writer.WriteOptionalElementString("ram", "DirectDebitMandateID", _Descriptor.PaymentMeans?.SEPAMandateReference, ALL_PROFILES ^ Profile.Minimum);
@@ -1321,8 +1325,8 @@ namespace FacturX
 
                     _Writer.WriteEndElement(); // !ram:ReceivableSpecifiedTradeAccountingAccount
 
-                    // Only BasicWL and Extended allow multiple accounts
-                    if (!this._Descriptor.Profile.In(Profile.BasicWL, Profile.Extended))
+                    // BT-19 is 0..1 in every profile except Extended
+                    if (this._Descriptor.Profile != Profile.Extended)
                     {
                         break;
                     }
@@ -1848,6 +1852,21 @@ namespace FacturX
                 writer.WriteEndElement();
             });
         } // !_writeNotes()
+
+
+        /// <summary>
+        /// Joins several notes into one for elements with cardinality 0..1: contents line by line, codes of the first note.
+        /// </summary>
+        private static List<Note> _joinNotes(List<Note> notes)
+        {
+            if (notes == null || notes.Count < 2)
+            {
+                return notes;
+            }
+
+            string content = String.Join("\n", notes.Select(n => n.Content).Where(c => !String.IsNullOrWhiteSpace(c)));
+            return new List<Note> { new Note(content, notes[0].SubjectCode, notes[0].ContentCode) };
+        } // !_joinNotes()
 
 
         /// <summary>
