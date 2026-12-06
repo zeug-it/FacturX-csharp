@@ -46,7 +46,7 @@ Subject to the Apache license http://www.apache.org/licenses/LICENSE-2.0.html
 
 # Installation
 
-Just use nuget or Visual Studio Package Manager and download 'FacturX-csharp'.
+Just use nuget or Visual Studio Package Manager and download 'ZeugIT.ZUGFeRD'.
 
 
 
@@ -54,11 +54,11 @@ You can find more information about the nuget package here:
 
 
 
-[![NuGet](https://img.shields.io/nuget/v/FacturX-csharp?color=blue)](https://www.nuget.org/packages/FacturX-csharp/)
+[![NuGet](https://img.shields.io/nuget/vpre/ZeugIT.ZUGFeRD?color=blue)](https://www.nuget.org/packages/ZeugIT.ZUGFeRD/)
 
 
 
-https://www.nuget.org/packages/FacturX-csharp/
+https://www.nuget.org/packages/ZeugIT.ZUGFeRD/
 
 
 
@@ -238,11 +238,11 @@ stream.Close();
 
 
 # Working with ZUGFeRD PDF files
-The FacturX-csharp component has a sister component which relies on [PDFSharp](https://github.com/empira/PDFsharp) to read and write PDF files.
+The zugferd-dotnet library has a sister component which relies on [PDFSharp](https://github.com/empira/PDFsharp) to read and write PDF files.
 
 Download the package here:
 
-[![NuGet](https://img.shields.io/nuget/v/ZUGFeRD.PDF-csharp?color=blue)](https://www.nuget.org/packages/ZUGFeRD.PDF-csharp/)
+[![NuGet](https://img.shields.io/nuget/vpre/ZeugIT.ZUGFeRD.PDF?color=blue)](https://www.nuget.org/packages/ZeugIT.ZUGFeRD.PDF/)
 
 The component makes loading the invoice from a pdf as easy as this:
 

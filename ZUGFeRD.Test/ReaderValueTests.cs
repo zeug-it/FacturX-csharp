@@ -23,7 +23,7 @@ namespace ZUGFeRD.Test
 {
     /// <summary>
     /// Readers return null for absent or malformed values instead of inventing them
-    /// (https://github.com/zeug-it/FacturX-csharp/issues/33, https://github.com/zeug-it/FacturX-csharp/issues/34).
+    /// (https://github.com/zeug-it/zugferd-dotnet/issues/33, https://github.com/zeug-it/zugferd-dotnet/issues/34).
     /// </summary>
     [TestClass]
     public class ReaderValueTests : TestBase

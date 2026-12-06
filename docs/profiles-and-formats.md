@@ -208,7 +208,7 @@ And here: https://www.roedl.de/themen/frankreich-e-invoice-reporting-umsatzsteue
 
 
 
-Thanks to [@Athilla](https://github.com/Athilla), this profile is also supported by FacturX-csharp.
+Thanks to [@Athilla](https://github.com/Athilla), this profile is also supported by zugferd-dotnet.
 
 
 

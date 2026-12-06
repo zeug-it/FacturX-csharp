@@ -48,7 +48,7 @@ namespace ZUGFeRD.Test
 
 
         /// <summary>
-        /// xs:date and xs:dateTime with time zone or fraction no longer abort Load (https://github.com/zeug-it/FacturX-csharp/issues/35).
+        /// xs:date and xs:dateTime with time zone or fraction no longer abort Load (https://github.com/zeug-it/zugferd-dotnet/issues/35).
         /// </summary>
         [TestMethod]
         [DataRow("2024-01-15")]
@@ -67,7 +67,7 @@ namespace ZUGFeRD.Test
 
 
         /// <summary>
-        /// Readers that select ram:FormattedIssueDateTime see the format attribute of its DateTimeString child (https://github.com/zeug-it/FacturX-csharp/issues/35).
+        /// Readers that select ram:FormattedIssueDateTime see the format attribute of its DateTimeString child (https://github.com/zeug-it/zugferd-dotnet/issues/35).
         /// </summary>
         [TestMethod]
         public void CiiFormattedIssueDateTimeHonoursFormat610()
@@ -82,7 +82,7 @@ namespace ZUGFeRD.Test
 
 
         /// <summary>
-        /// An invalid date is null in every field instead of aborting Load in some (https://github.com/zeug-it/FacturX-csharp/issues/35).
+        /// An invalid date is null in every field instead of aborting Load in some (https://github.com/zeug-it/zugferd-dotnet/issues/35).
         /// </summary>
         [TestMethod]
         [DataRow("20241315", "20241315", "2024ab")]
