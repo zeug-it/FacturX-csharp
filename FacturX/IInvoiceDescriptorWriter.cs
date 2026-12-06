@@ -32,8 +32,8 @@ namespace FacturX
 
 
         /// <summary>
-        /// Writes to a temporary file next to the target and replaces the target only after success, so a failed save
-        /// leaves an existing file unchanged and no handle open.
+        /// Renders into memory first and opens the target only after that succeeded, so a failed save leaves an existing
+        /// file unchanged and no handle open. The target is written in place, which keeps its permissions, ACLs and symlinks.
         /// </summary>
         public void Save(InvoiceDescriptor descriptor, string filename, FacturXFormats format = FacturXFormats.CII, InvoiceFormatOptions options = null)
         {
@@ -42,28 +42,13 @@ namespace FacturX
                 return;
             }
 
-            string tempFilename = filename + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            try
+            using (MemoryStream buffer = new MemoryStream())
             {
-                using (FileStream fs = new FileStream(tempFilename, FileMode.CreateNew, FileAccess.Write))
-                {
-                    Save(descriptor, fs, format, options);
-                }
+                Save(descriptor, buffer, format, options);
 
-                if (File.Exists(filename))
+                using (FileStream fs = new FileStream(filename, FileMode.Create, FileAccess.Write))
                 {
-                    File.Replace(tempFilename, filename, null); // File.Move(…, overwrite) is not available on netstandard2.0/net461
-                }
-                else
-                {
-                    File.Move(tempFilename, filename);
-                }
-            }
-            finally
-            {
-                if (File.Exists(tempFilename)) // gone after a successful replace or move
-                {
-                    File.Delete(tempFilename);
+                    buffer.WriteTo(fs);
                 }
             }
         } // !Save()
