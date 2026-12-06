@@ -8,3 +8,20 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  # Keeps the PackageReference versions of all projects current; minor and patch updates come as one PR, majors one by one.
+  - package-ecosystem: "nuget"
+    directories:
+      - "/ZUGFeRD"
+      - "/ZUGFeRD.PDF"
+      - "/ZUGFeRD.Excel"
+      - "/ZUGFeRD.Render"
+      - "/ZUGFeRD.Test"
+      - "/ZUGFeRD.PDF.Test"
+      - "/ZUGFeRD.Excel.Test"
+      - "/ZUGFeRD.Render.Test"
+      - "/ZUGFeRD.Render.Demo"
+    schedule:
+      interval: "weekly"
+    groups:
+      nuget-minor-and-patch:
+        update-types: ["minor", "patch"]
