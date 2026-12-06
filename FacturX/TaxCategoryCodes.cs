@@ -21,7 +21,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// http://www.unece.org/trade/untdid/d07a/tred/tred5305.htm

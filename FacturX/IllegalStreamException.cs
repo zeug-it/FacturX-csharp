@@ -21,7 +21,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// The stream where the ZUGFeRD data shall be saved is not valid, e.g. closed.

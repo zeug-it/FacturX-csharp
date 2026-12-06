@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     ///     Payment card information.

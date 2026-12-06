@@ -21,7 +21,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Xml;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     internal class InvoiceDescriptor1Reader : IInvoiceDescriptorReader
     {

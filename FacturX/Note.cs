@@ -22,7 +22,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// An aggregation of business terms to disclose free text which is invoice-relevant, as well as their qualification.

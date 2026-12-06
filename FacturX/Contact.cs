@@ -21,7 +21,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Detail information of a contact person of e.g. a party

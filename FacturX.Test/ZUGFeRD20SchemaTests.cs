@@ -19,7 +19,7 @@
 
 using System.Xml;
 
-namespace FacturX.Test
+namespace ZUGFeRD.Test
 {
     /// <summary>
     /// Validates ZUGFeRD 2.0 writer output against the bundled ZUGFeRD 2.0 and 2.0.1 XSDs.

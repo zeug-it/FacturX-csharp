@@ -20,7 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace FacturX.PDF
+namespace ZUGFeRD.PDF
 {
     public class SaveFailedException : Exception
     {

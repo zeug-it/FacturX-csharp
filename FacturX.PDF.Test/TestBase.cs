@@ -22,7 +22,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace FacturX.PDF.Test
+namespace ZUGFeRD.PDF.Test
 {
     public class TestBase
     {

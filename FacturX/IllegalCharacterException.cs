@@ -20,7 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// In case that the values that should be written into the xml document contains any

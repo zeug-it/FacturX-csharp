@@ -20,7 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     [AttributeUsage(AttributeTargets.Field, AllowMultiple = false)]
     public class EnumStringValueAttribute : Attribute

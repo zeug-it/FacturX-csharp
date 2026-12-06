@@ -20,7 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Enumeration of the different ZUGFeRD versions supported by ZUGFeRD-csharp

@@ -22,7 +22,7 @@ using System.Drawing;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Structure for holding tax information (generally applicable trade tax)

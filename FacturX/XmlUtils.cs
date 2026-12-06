@@ -21,7 +21,7 @@ using System.Globalization;
 using System.Xml;
 using System.Xml.XPath;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     internal class XmlUtils
     {

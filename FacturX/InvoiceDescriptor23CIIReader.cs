@@ -23,7 +23,7 @@ using System.Linq;
 using System.Xml;
 
 
-namespace FacturX
+namespace ZUGFeRD
 {
     internal class InvoiceDescriptor23CIIReader : IInvoiceDescriptorReader
     {
@@ -898,9 +898,9 @@ namespace FacturX
                 if (parts.Length >= 4)
                 {
                     if (parts[1] == "SKONTO")
-                        paymentTerms.PaymentTermsType = FacturX.PaymentTermsType.Skonto;
+                        paymentTerms.PaymentTermsType = ZUGFeRD.PaymentTermsType.Skonto;
                     else if (parts[1] == "VERZUG")
-                        paymentTerms.PaymentTermsType = FacturX.PaymentTermsType.Verzug;
+                        paymentTerms.PaymentTermsType = ZUGFeRD.PaymentTermsType.Verzug;
 
                     if (parts[2].StartsWith("TAGE="))
                     {

@@ -23,7 +23,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Validator for ZUGFeRD invoice descriptor.

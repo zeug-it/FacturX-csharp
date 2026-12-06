@@ -21,9 +21,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using FacturX;
+using ZUGFeRD;
 
-namespace FacturX.PDF.Test
+namespace ZUGFeRD.PDF.Test
 {
 	internal class InvoiceProvider
 	{

@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-namespace FacturX.PDF
+namespace ZUGFeRD.PDF
 {
     internal class InstalledFont
     {

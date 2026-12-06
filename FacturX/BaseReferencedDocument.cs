@@ -22,7 +22,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Base class for reference documents of all kinds.

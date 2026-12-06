@@ -24,7 +24,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
-namespace FacturX.PDF
+namespace ZUGFeRD.PDF
 {
     internal static class FontInfoProvider
     {

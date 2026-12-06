@@ -20,7 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// This exception is thrown when data is missing that is mandatory for a certain ZUGFeRD version or profile.

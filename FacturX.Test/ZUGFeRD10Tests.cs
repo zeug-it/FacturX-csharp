@@ -18,7 +18,7 @@
  */
 using System.Xml;
 
-namespace FacturX.Test
+namespace ZUGFeRD.Test
 {
     [TestClass]
     public class ZUGFeRD10Tests : TestBase

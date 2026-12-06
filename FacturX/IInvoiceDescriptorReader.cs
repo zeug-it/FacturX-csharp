@@ -24,7 +24,7 @@ using System.Text;
 using System.Xml;
 using System.Xml.XPath;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     internal abstract class IInvoiceDescriptorReader
     {

@@ -16,12 +16,12 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using FacturX;
+using ZUGFeRD;
 using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Specification of the invoice currency, local currency and exchange rate

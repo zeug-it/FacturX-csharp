@@ -22,7 +22,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace FacturX.Excel
+namespace ZUGFeRD.Excel
 {
     public enum ExcelColors
     {

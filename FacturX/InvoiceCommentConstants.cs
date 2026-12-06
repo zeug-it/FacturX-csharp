@@ -22,7 +22,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 
 
-namespace FacturX
+namespace ZUGFeRD
 {    
     internal class InvoiceCommentConstants
     {

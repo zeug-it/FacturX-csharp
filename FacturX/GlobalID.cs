@@ -22,7 +22,7 @@ using System.Linq;
 using System.Text;
 
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Global ID definition according to ISO 6523:

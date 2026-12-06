@@ -19,7 +19,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// VATEX code from PEPPOL BIS Billing 3.0 / EN16931 (CEF).

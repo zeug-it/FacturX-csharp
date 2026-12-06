@@ -5,7 +5,7 @@
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <RootNamespace>FacturX.PDF.Test</RootNamespace>
+    <RootNamespace>ZUGFeRD.PDF.Test</RootNamespace>
     <SignAssembly>True</SignAssembly>
     <AssemblyOriginatorKeyFile>FacturX.PDF.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>

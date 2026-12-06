@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// BT-8 uses UNTDID 2475 in CII (5, 29, 72) and UNTDID 2005 in UBL (3, 35, 432).

@@ -24,7 +24,7 @@ using System.Threading.Tasks;
 using System.Xml;
 using System.Xml.Schema;
 
-namespace FacturX.Test
+namespace ZUGFeRD.Test
 {
     public class TestBase
     {

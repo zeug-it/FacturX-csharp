@@ -23,7 +23,7 @@ using System.Linq;
 using System.Reflection;
 
 
-namespace FacturX
+namespace ZUGFeRD
 {
     internal static class EnumExtensions
     {

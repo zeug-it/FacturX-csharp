@@ -21,7 +21,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Represents a ZUGFeRD / Factur-X invoice

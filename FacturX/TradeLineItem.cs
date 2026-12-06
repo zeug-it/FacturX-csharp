@@ -23,7 +23,7 @@ using System.Net;
 using System.Security.Cryptography;
 
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     ///  Structure holding item information

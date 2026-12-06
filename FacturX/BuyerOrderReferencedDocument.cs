@@ -22,7 +22,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Structure containing details of the associated order

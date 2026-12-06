@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Are there discounts or surcharges for an invoice.

@@ -19,7 +19,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace FacturX.Test
+namespace ZUGFeRD.Test
 {
     /// <summary>
     /// Readers return null for absent or malformed values instead of inventing them

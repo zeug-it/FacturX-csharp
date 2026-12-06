@@ -22,7 +22,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace FacturX.Excel.Test
+namespace ZUGFeRD.Excel.Test
 {
     public class Options
     {

@@ -14,7 +14,7 @@
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
-    <RootNamespace>FacturX.PDF</RootNamespace>
+    <RootNamespace>ZUGFeRD.PDF</RootNamespace>
     <Version>1.0.0</Version>
     <PackageReleaseNotes>1.0.0
 * Fork of ZUGFeRD-csharp as FacturX-CSharp - fully open-source under Apache-2.0</PackageReleaseNotes>

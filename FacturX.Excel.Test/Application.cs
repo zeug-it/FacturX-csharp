@@ -16,11 +16,11 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using FacturX;
+using ZUGFeRD;
 using System;
 using System.IO;
 
-namespace FacturX.Excel.Test
+namespace ZUGFeRD.Excel.Test
 {
     internal class Application
     {

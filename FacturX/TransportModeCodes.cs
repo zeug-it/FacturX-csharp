@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     ///     Eine Konsignation auf Kopfebene, die mit dieser Handelslieferung zusammenhängt.

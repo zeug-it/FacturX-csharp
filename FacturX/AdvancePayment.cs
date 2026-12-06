@@ -19,7 +19,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Detailangaben zu einer Vorauszahlung im Extended-Profil (BG-X-45).

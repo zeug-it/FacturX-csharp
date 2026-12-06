@@ -22,7 +22,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 
-namespace FacturX.Test
+namespace ZUGFeRD.Test
 {
     /// <summary>
     /// Writes every invoice XML of demodata/ and documentation/ in every version, profile and format

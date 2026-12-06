@@ -22,7 +22,7 @@ using System.Linq;
 using System.Text;
 using System.Xml;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Common reader for both qdt and udt data types

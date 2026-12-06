@@ -22,7 +22,7 @@ using System.Linq;
 using System.Runtime.InteropServices.ComTypes;
 using System.Text;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     public enum CountryCodes
     {

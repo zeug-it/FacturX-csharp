@@ -22,7 +22,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Representation for general information on item level

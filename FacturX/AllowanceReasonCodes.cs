@@ -20,7 +20,7 @@
 using System.ComponentModel;
 
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Reason codes according to UN/EDIFACT UNCL5189 code list

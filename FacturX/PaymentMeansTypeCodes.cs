@@ -18,7 +18,7 @@
  */
 
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Payment means codes according to PEPPOL/UN/EDIFACT standard (UNCL4461).

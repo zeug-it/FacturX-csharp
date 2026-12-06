@@ -18,7 +18,7 @@
  */
 using System.Diagnostics;
 
-namespace FacturX.PDF.Test;
+namespace ZUGFeRD.PDF.Test;
 
 [TestClass]
 public class FontInfoProviderTests

@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace FacturX.Test
+namespace ZUGFeRD.Test
 {
     [TestClass]
     public class InvoiceValidatorTests

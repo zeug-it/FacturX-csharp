@@ -29,7 +29,7 @@ using System.Threading.Tasks;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 
-namespace FacturX.PDF
+namespace ZUGFeRD.PDF
 {
     internal class InvoiceDescriptorPdfSaver
     {
@@ -244,9 +244,9 @@ namespace FacturX.PDF
             var metadataResource = "";
             switch (version)
             {
-                case ZUGFeRDVersion.Version1: metadataResource = "FacturX.PDF.Resources.PdfMetadataTemplate-1.0.xml"; break;
-                case ZUGFeRDVersion.Version20: metadataResource = "FacturX.PDF.Resources.PdfMetadataTemplate-2.0.xml"; break;
-                case ZUGFeRDVersion.Version23: metadataResource = "FacturX.PDF.Resources.PdfMetadataTemplate-2.3.xml"; break;
+                case ZUGFeRDVersion.Version1: metadataResource = "ZUGFeRD.PDF.Resources.PdfMetadataTemplate-1.0.xml"; break;
+                case ZUGFeRDVersion.Version20: metadataResource = "ZUGFeRD.PDF.Resources.PdfMetadataTemplate-2.0.xml"; break;
+                case ZUGFeRDVersion.Version23: metadataResource = "ZUGFeRD.PDF.Resources.PdfMetadataTemplate-2.3.xml"; break;
             }
 
             string pdfMetadataTemplate = System.Text.Encoding.Default.GetString(_LoadEmbeddedResource(metadataResource));
@@ -305,7 +305,7 @@ namespace FacturX.PDF
 
             // Profile
             PdfDictionary rgbProfileDict = new PdfDictionary();
-            rgbProfileDict.CreateStream(_LoadEmbeddedResource("FacturX.PDF.Resources.sRGB-IEC61966-2.1.icc"));
+            rgbProfileDict.CreateStream(_LoadEmbeddedResource("ZUGFeRD.PDF.Resources.sRGB-IEC61966-2.1.icc"));
             rgbProfileDict.Elements.Add("/N", new PdfInteger(3));
             outputDocument.Internals.AddObject(rgbProfileDict);
 

@@ -18,7 +18,7 @@
  */
 using System;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Details about a legal organization

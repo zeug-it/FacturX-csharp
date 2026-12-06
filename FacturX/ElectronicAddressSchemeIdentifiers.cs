@@ -18,7 +18,7 @@
  */
 using System;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Represents standardized Electronic Address Scheme (EAS) identifiers used in electronic business documents.

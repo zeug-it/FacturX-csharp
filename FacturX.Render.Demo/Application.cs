@@ -16,15 +16,15 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using FacturX;
-using FacturX.Render;
+using ZUGFeRD;
+using ZUGFeRD.Render;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace FacturX.Render.Demo
+namespace ZUGFeRD.Render.Demo
 {
     internal class Application
     {

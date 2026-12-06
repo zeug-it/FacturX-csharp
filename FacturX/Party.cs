@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Detailed information about a party that has a certain role within an invoice

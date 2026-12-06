@@ -18,7 +18,7 @@
  */
 using System;
 
-namespace FacturX.PDF
+namespace ZUGFeRD.PDF
 {
     /// <summary>
     /// Thrown when the invoice XML embedded in a PDF decodes to more than

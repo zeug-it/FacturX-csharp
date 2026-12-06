@@ -5,7 +5,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <RootNamespace>FacturX.Render.Demo</RootNamespace>
+    <RootNamespace>ZUGFeRD.Render.Demo</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>

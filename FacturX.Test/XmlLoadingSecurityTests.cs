@@ -20,7 +20,7 @@ using System.Text;
 using System.Xml;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-namespace FacturX.Test
+namespace ZUGFeRD.Test
 {
     /// <summary>
     /// Untrusted invoice XML must not be able to use DTDs (entity expansion, external entities) or exhaust memory.

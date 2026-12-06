@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-namespace FacturX.Test
+namespace ZUGFeRD.Test
 {
     [TestClass]
     public class DateParsingTests : TestBase

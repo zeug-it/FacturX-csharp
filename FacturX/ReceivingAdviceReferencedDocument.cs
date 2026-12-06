@@ -17,7 +17,7 @@
  * under the License.
  */
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Structure containing detailed information about the corresponding receiving advice

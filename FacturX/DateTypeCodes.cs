@@ -23,7 +23,7 @@ using System.Text;
 
 // UNTID 2475 codes
 //
-namespace FacturX
+namespace ZUGFeRD
 {
     public enum DateTypeCodes
     {

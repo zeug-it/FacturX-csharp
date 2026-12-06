@@ -23,7 +23,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Mono.Options;
 
-namespace FacturX.Excel.Test
+namespace ZUGFeRD.Excel.Test
 {
     public class Program
     {

@@ -24,15 +24,30 @@ using PdfSharp.Pdf.Advanced;
 using PdfSharp.Pdf.IO;
 using PdfSharp.Pdf.Structure;
 using PdfSharp.Quality;
-using FacturX;
-using FacturX.PDF;
+using ZUGFeRD;
+using ZUGFeRD.PDF;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 
-namespace FacturX.PDF.Test
+namespace ZUGFeRD.PDF.Test
 {
     [TestClass]
     public sealed class SaveTests : TestBase
     {
+        [TestMethod]
+        public void EmbeddedResourceNamesMatchRootNamespace()
+        {
+            // InvoiceDescriptorPdfSaver loads these by exact name; a RootNamespace change would yield a null stream
+            string[] expected =
+            {
+                "ZUGFeRD.PDF.Resources.PdfMetadataTemplate-1.0.xml",
+                "ZUGFeRD.PDF.Resources.PdfMetadataTemplate-2.0.xml",
+                "ZUGFeRD.PDF.Resources.PdfMetadataTemplate-2.3.xml",
+                "ZUGFeRD.PDF.Resources.sRGB-IEC61966-2.1.icc",
+            };
+            CollectionAssert.AreEquivalent(expected, typeof(InvoicePdfProcessor).Assembly.GetManifestResourceNames());
+        } // !EmbeddedResourceNamesMatchRootNamespace()
+
+
         [TestMethod]
         public async Task BasicSaveExampleFile()
         {

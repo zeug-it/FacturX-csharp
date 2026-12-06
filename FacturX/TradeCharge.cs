@@ -22,7 +22,7 @@ using System.Linq;
 using System.Text;
 using System.Xml.Linq;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Zu- und Abschlag

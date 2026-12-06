@@ -29,7 +29,7 @@ using PdfSharp.Pdf.Advanced;
 using PdfSharp.Pdf.IO;
 using static PdfSharp.Pdf.PdfDictionary;
 
-namespace FacturX.PDF
+namespace ZUGFeRD.PDF
 {
     internal class InvoiceDescriptorPdfLoader
     {

@@ -19,14 +19,14 @@
 using System.Reflection;
 using System.Xml;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using FacturX;
+using ZUGFeRD;
 
-namespace FacturX.Test
+namespace ZUGFeRD.Test
 {
     [TestClass]
     public class DataTypeReaderTests
     {
-        private readonly Type? _DataTypeReader = typeof(InvoiceDescriptor).Assembly.GetType("FacturX.DataTypeReader");
+        private readonly Type? _DataTypeReader = typeof(InvoiceDescriptor).Assembly.GetType("ZUGFeRD.DataTypeReader");
 
         [TestMethod]
         public void ReadFormattedIssueDateTime_ReturnsCorrectDateTime_WhenNodeContainsQdt()

@@ -19,12 +19,12 @@
 using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-namespace FacturX.Test
+namespace ZUGFeRD.Test
 {
     [TestClass]
     public class CodeListTests
     {
-        private static readonly Type _EnumExtensions = typeof(InvoiceDescriptor).Assembly.GetType("FacturX.EnumExtensions")!;
+        private static readonly Type _EnumExtensions = typeof(InvoiceDescriptor).Assembly.GetType("ZUGFeRD.EnumExtensions")!;
 
         private static T RoundTrip<T>(T value, string expectedCode) where T : struct, Enum
         {

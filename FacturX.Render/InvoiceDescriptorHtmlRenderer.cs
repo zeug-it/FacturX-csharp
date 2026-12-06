@@ -25,7 +25,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Scriban;
 
-namespace FacturX.Render
+namespace ZUGFeRD.Render
 {
     public class InvoiceDescriptorHtmlRenderer
     {

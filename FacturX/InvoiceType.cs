@@ -21,10 +21,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
-    /// Type codes for the various kinds of documents that can be represented using FacturX.
+    /// Type codes for the various kinds of documents that can be represented using ZUGFeRD.
     /// </summary>
     public enum InvoiceType
     {

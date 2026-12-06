@@ -20,7 +20,7 @@
 using System.Text;
 using System.Xml;
 
-namespace FacturX.Test
+namespace ZUGFeRD.Test
 {
     [TestClass]
     public class ZUGFeRD20Tests : TestBase

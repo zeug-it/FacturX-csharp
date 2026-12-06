@@ -16,12 +16,12 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-using FacturX;
-using FacturX.PDF;
+using ZUGFeRD;
+using ZUGFeRD.PDF;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.Filters;
 
-namespace FacturX.PDF.Test
+namespace ZUGFeRD.PDF.Test
 {
     [TestClass]
     public sealed class LoadTests : TestBase

@@ -22,7 +22,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 [assembly: Parallelize(Scope = ExecutionScope.MethodLevel)]
 
-namespace FacturX.Render.Test
+namespace ZUGFeRD.Render.Test
 {
     [TestClass]
     public class InvoiceDescriptorHtmlRendererTests

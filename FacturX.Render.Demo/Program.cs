@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-namespace FacturX.Render.Demo
+namespace ZUGFeRD.Render.Demo
 {
     internal class Program
     {

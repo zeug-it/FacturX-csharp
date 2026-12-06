@@ -27,7 +27,7 @@ using System.Xml.Linq;
 using System.Xml.XPath;
 
 
-namespace FacturX
+namespace ZUGFeRD
 {
     internal class InvoiceDescriptor22UBLReader : IInvoiceDescriptorReader
     {

@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
-    <RootNamespace>FacturX.Render</RootNamespace>
+    <RootNamespace>ZUGFeRD.Render</RootNamespace>
     <PreserveCompilationContext>true</PreserveCompilationContext>
     <Version>1.0.0</Version>
     <AssemblyName>FacturX.Render</AssemblyName>

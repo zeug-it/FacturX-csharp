@@ -25,7 +25,7 @@ using System.Text;
 using System.Xml;
 
 
-namespace FacturX
+namespace ZUGFeRD
 {
     internal class InvoiceDescriptor23Writer : IInvoiceDescriptorWriter
     {

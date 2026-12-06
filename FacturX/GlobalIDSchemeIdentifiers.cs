@@ -23,7 +23,7 @@ using System.Text;
 
 // see http://iso6523.info/icd_list.pdf
 //
-namespace FacturX
+namespace ZUGFeRD
 {
     public enum GlobalIDSchemeIdentifiers
     {

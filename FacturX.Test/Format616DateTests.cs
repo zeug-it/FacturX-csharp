@@ -18,7 +18,7 @@
  */
 using System.Text;
 
-namespace FacturX.Test
+namespace ZUGFeRD.Test
 {
     [TestClass]
     public class Format616DateTests

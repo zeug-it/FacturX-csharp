@@ -20,7 +20,7 @@
 using System.ComponentModel;
 
 
-namespace FacturX
+namespace ZUGFeRD
 {
     /// <summary>
     /// Delivery term codes according to UNTDID 4053 + INCOTERMS code lists

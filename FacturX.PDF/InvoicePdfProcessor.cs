@@ -30,10 +30,10 @@ using PdfSharp.Diagnostics;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.Advanced;
 using PdfSharp.Pdf.IO;
-using FacturX;
+using ZUGFeRD;
 using static PdfSharp.Pdf.PdfDictionary;
 
-namespace FacturX.PDF
+namespace ZUGFeRD.PDF
 {
     public class InvoicePdfProcessor
     {

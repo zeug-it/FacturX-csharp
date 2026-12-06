@@ -17,13 +17,13 @@
  * under the License.
  */
 using OfficeOpenXml;
-using FacturX;
+using ZUGFeRD;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
-namespace FacturX.Excel
+namespace ZUGFeRD.Excel
 {
     public class InvoiceConverter
     {

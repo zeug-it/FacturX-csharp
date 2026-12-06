@@ -22,7 +22,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace FacturX
+namespace ZUGFeRD
 {
     internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
     {

@@ -17,7 +17,7 @@
  * under the License.
  */
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using FacturX;
+using ZUGFeRD;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -27,7 +27,7 @@ using System.Xml;
 using System.Xml.Linq;
 using System.Xml.Schema;
 
-namespace FacturX.Test
+namespace ZUGFeRD.Test
 {
     [TestClass]
     public class XRechnungUBLTests : TestBase
