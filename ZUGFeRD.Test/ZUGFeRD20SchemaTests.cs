@@ -194,5 +194,27 @@ namespace ZUGFeRD.Test
             Assert.AreEqual("seller@example.org", loaded.SellerElectronicAddress?.Address);
             Assert.AreEqual("buyer@example.org", loaded.BuyerElectronicAddress?.Address);
         } // !TestWritesBusinessTermsMissingBefore()
+
+
+        /// <summary>
+        /// Basic and Extended are read by the 2.0 reader (Comfort goes to the 2.3 reader); BT-30 must survive the round trip.
+        /// </summary>
+        [TestMethod]
+        [DataRow(Profile.Basic)]
+        [DataRow(Profile.Extended)]
+        public void TestLegalOrganizationRoundTrip(Profile profile)
+        {
+            InvoiceDescriptor descriptor = _InvoiceProvider.CreateInvoice();
+            _addMissingBusinessTerms(descriptor);
+
+            using MemoryStream stream = new MemoryStream();
+            descriptor.Save(stream, ZUGFeRDVersion.Version20, profile);
+            stream.Position = 0;
+            InvoiceDescriptor loaded = InvoiceDescriptor.Load(stream);
+
+            Assert.AreEqual(Profile.Extended == profile ? Profile.Extended : Profile.Basic, loaded.Profile);
+            Assert.AreEqual("4000001000005", loaded.Seller.SpecifiedLegalOrganization?.ID?.ID);
+            Assert.AreEqual(descriptor.Seller.SpecifiedLegalOrganization.ID.SchemeID, loaded.Seller.SpecifiedLegalOrganization?.ID?.SchemeID);
+        } // !TestLegalOrganizationRoundTrip()
     }
 }
