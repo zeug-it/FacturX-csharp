@@ -1191,6 +1191,31 @@ namespace FacturX.Test
         } // !TestInvoiceWithAttachmentXRechnung()
 
 
+        /// <summary>
+        /// Supporting documents (BG-24) keep URIID and Name in XRechnung1 and with a ReferenceTypeCode; type 130 with a scheme stays BT-18 (issue 21).
+        /// </summary>
+        [TestMethod]
+        [DataRow(Profile.XRechnung, AdditionalReferencedDocumentTypeCode.ReferenceDocument, true, true)]
+        [DataRow(Profile.XRechnung1, AdditionalReferencedDocumentTypeCode.ReferenceDocument, false, true)]
+        [DataRow(Profile.Comfort, AdditionalReferencedDocumentTypeCode.ReferenceDocument, true, true)]
+        [DataRow(Profile.XRechnung, AdditionalReferencedDocumentTypeCode.InvoiceDataSheet, true, false)]
+        public void TestSupportingDocumentKeepsUriAndName(Profile profile, AdditionalReferencedDocumentTypeCode typeCode, bool withReferenceTypeCode, bool expectUriAndName)
+        {
+            InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
+            desc.AddAdditionalReferencedDocument("DOC1", typeCode, name: "Timesheet", uriID: "https://example.org/ts.pdf",
+                referenceTypeCode: withReferenceTypeCode ? ReferenceTypeCodes.AAB : null);
+
+            using MemoryStream stream = new MemoryStream();
+            desc.Save(stream, FacturXVersion.Version23, profile);
+            stream.Position = 0;
+
+            AdditionalReferencedDocument document = InvoiceDescriptor.Load(stream).AdditionalReferencedDocuments.Single();
+            Assert.AreEqual(expectUriAndName ? "https://example.org/ts.pdf" : null, document.URIID);
+            Assert.AreEqual(expectUriAndName ? "Timesheet" : String.Empty, document.Name ?? String.Empty);
+            Assert.AreEqual(typeCode == AdditionalReferencedDocumentTypeCode.InvoiceDataSheet ? ReferenceTypeCodes.AAB : null, document.ReferenceTypeCode);
+        } // !TestSupportingDocumentKeepsUriAndName()
+
+
         [TestMethod]
         public void TestInvoiceWithAttachmentExtended()
         {
