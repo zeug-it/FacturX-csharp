@@ -35,5 +35,29 @@ namespace FacturX.Test
 
             return path.Replace('\\', System.IO.Path.DirectorySeparatorChar);
         } // !_makeSurePathIsCrossPlatformCompatible()
+
+
+        protected static InvoiceDescriptor _LoadFromString(string xml)
+        {
+            using MemoryStream ms = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+            return InvoiceDescriptor.Load(ms);
+        } // !_LoadFromString()
+
+
+        /// <summary>
+        /// Minimal CII D16B (Factur-X EN 16931) document with the given ExchangedDocument and SupplyChainTradeTransaction content.
+        /// </summary>
+        protected static string _MinimalCii(string exchangedDocument, string transaction)
+        {
+            return "<rsm:CrossIndustryInvoice xmlns:rsm=\"urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100\" " +
+                "xmlns:ram=\"urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100\" " +
+                "xmlns:qdt=\"urn:un:unece:uncefact:data:standard:QualifiedDataType:100\" " +
+                "xmlns:udt=\"urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100\">" +
+                "<rsm:ExchangedDocumentContext><ram:GuidelineSpecifiedDocumentContextParameter><ram:ID>urn:cen.eu:en16931:2017</ram:ID>" +
+                "</ram:GuidelineSpecifiedDocumentContextParameter></rsm:ExchangedDocumentContext>" +
+                "<rsm:ExchangedDocument>" + exchangedDocument + "</rsm:ExchangedDocument>" +
+                "<rsm:SupplyChainTradeTransaction>" + transaction + "</rsm:SupplyChainTradeTransaction>" +
+                "</rsm:CrossIndustryInvoice>";
+        } // !_MinimalCii()
     }
 }

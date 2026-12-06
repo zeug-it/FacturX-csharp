@@ -17,6 +17,7 @@
  * under the License.
  */
 using System;
+using System.Globalization;
 using System.Xml;
 using System.Xml.XPath;
 
@@ -143,7 +144,14 @@ namespace FacturX
 
 
         /// <summary>
-        ///  reads the value from given xpath and interprets the value as date time
+        ///  reads the value from given xpath and interprets the value as date time.
+        ///
+        ///  If the selected element carries no format attribute but has a udt/qdt DateTimeString or DateString child
+        ///  (e.g. ram:FormattedIssueDateTime), that child is read, so its format attribute is honoured.
+        ///  CII formats 102 (yyyyMMdd), 610 (yyyyMM, first day of month) and 616 (yyyyWW, Monday of the ISO week) are
+        ///  supported; without a format, yyyyMMdd and xs:date / xs:dateTime (with optional fraction and time zone, which
+        ///  is kept as written, not converted) are accepted.
+        ///  An unparseable or impossible value returns null; this method does not throw for invalid content.
         /// </summary>
         internal static DateTime? NodeAsDateTime(XmlNode node, string xpath, XmlNamespaceManager nsmgr = null, DateTime? defaultValue = null)
         {
@@ -152,18 +160,24 @@ namespace FacturX
                 return defaultValue;
             }
 
-            string format = String.Empty;
             XmlNode dateNode = node.SelectSingleNode(xpath, nsmgr);
             if (dateNode == null)
             {
                 return defaultValue;
             }
 
-            if (((XmlElement)dateNode).HasAttribute("format"))
+            XmlElement dateElement = dateNode as XmlElement;
+            if (dateElement != null && !dateElement.HasAttribute("format"))
             {
-                format = dateNode.Attributes["format"].InnerText;
+                XmlElement child = dateElement.SelectSingleNode("*[local-name()='DateTimeString' or local-name()='DateString']") as XmlElement;
+                if (child != null)
+                {
+                    dateElement = child;
+                    dateNode = child;
+                }
             }
 
+            string format = dateElement?.GetAttribute("format") ?? String.Empty;
             string rawValue = dateNode.InnerText;
 
             if (String.IsNullOrWhiteSpace(rawValue)) // we have to deal with real-life ZUGFeRD files :(
@@ -177,105 +191,76 @@ namespace FacturX
             switch (format)
             {
                 case "102":
-                    {
-                        if (rawValue.Length != 8)
-                        {
-                            throw new Exception("Wrong length of datetime element (format 102)");
-                        }
-
-                        string year = rawValue.Substring(0, 4);
-                        string month = rawValue.Substring(4, 2);
-                        string day = rawValue.Substring(6, 2);
-
-                        return _safeParseDateTime(year, month, day);
-                    }
+                    return _ParseExact(rawValue, "yyyyMMdd");
                 case "610":
-                    {
-                        if (rawValue.Length != 6)
-                        {
-                            throw new Exception("Wrong length of datetime element (format 610)");
-                        }
-
-                        string year = rawValue.Substring(0, 4);
-                        string month = rawValue.Substring(4, 2);
-                        string day = "1";
-
-                        return _safeParseDateTime(year, month, day);
-                    }
+                    return _ParseExact(rawValue, "yyyyMM");
                 case "616":
-                    {
-                        if (rawValue.Length != 6)
-                        {
-                            throw new Exception("Wrong length of datetime element (format 616)");
-                        }
-
-                        string year = rawValue.Substring(0, 4);
-                        string week = rawValue.Substring(4, 2);
-                        int yearNumber = Int32.Parse(year);
-                        int weekNumber = Int32.Parse(week);
-                        if (weekNumber < 1 || weekNumber > 53)
-                        {
-                            return null;
-                        }
-
-                        // code from https://capens.net/content/get-first-day-given-week-iso-8601
-                        DateTime jan4 = new DateTime(yearNumber, 1, 4, 0, 0, 0, DateTimeKind.Unspecified);
-                        DateTime day = jan4.AddDays((weekNumber - 1) * 7); // get a day in the requested week
-                        int dayOfWeek = ((int)day.DayOfWeek + 6) % 7; // get day of week, with [mon = 0 ... sun = 6] instead of [sun = 0 ... sat = 6]
-                        DateTime monday = day.AddDays(-dayOfWeek);
-                        // An ISO week belongs to the year of its Thursday. Week 53 of 2024 is not a week of 2024.
-                        if (monday.AddDays(3).Year != yearNumber)
-                        {
-                            return null;
-                        }
-
-                        return monday;
-                    }
+                    return _ParseIsoWeek(rawValue);
             }
 
             // if none of the codes above is present, use fallback approach
-            if (rawValue.Length == 8) // yyyyMMdd
+            DateTime? compact = rawValue.Length == 8 ? _ParseExact(rawValue, "yyyyMMdd") : null;
+            if (compact.HasValue)
             {
-                string year = rawValue.Substring(0, 4);
-                string month = rawValue.Substring(4, 2);
-                string day = rawValue.Substring(6, 2);
-
-                return _safeParseDateTime(year, month, day);
+                return compact;
             }
-            else if ((rawValue.Length == 10) && (rawValue[4] == '-') && (rawValue[7] == '-')) // yyyy-mm-dd
+
+            // xs:date / xs:dateTime; DateTimeOffset keeps the clock time as written (DateTime would convert offsets to local time)
+            if (DateTimeOffset.TryParseExact(rawValue, _XsdDateFormats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset parsed))
             {
-                string year = rawValue.Substring(0, 4);
-                string month = rawValue.Substring(5, 2);
-                string day = rawValue.Substring(8, 2);
-
-                return _safeParseDateTime(year, month, day);
+                return DateTime.SpecifyKind(parsed.DateTime, DateTimeKind.Unspecified);
             }
-            else if (rawValue.Length == 16 && rawValue[4] == '-' && rawValue[7] == '-' && rawValue[10] == '+') // yyyy-mm-dd+hh:mm
-            {
-                string year = rawValue.Substring(0, 4);
-                string month = rawValue.Substring(5, 2);
-                string day = rawValue.Substring(8, 2);
 
-                return _safeParseDateTime(year, month, day);
-            }
-            else if (rawValue.Length == 19) // yyyy-mm-ddThh:mm:ss
-            {
-                string year = rawValue.Substring(0, 4);
-                string month = rawValue.Substring(5, 2);
-                string day = rawValue.Substring(8, 2);
-
-                string hour = rawValue.Substring(11, 2);
-                string minute = rawValue.Substring(14, 2);
-                string second = rawValue.Substring(17, 2);
-
-
-                return _safeParseDateTime(year, month, day, hour, minute, second);
-            }
-            else
-            {
-                throw new UnsupportedException("Invalid length of datetime value");
-            }
+            return null;
         } // !NodeAsDateTime()
+
+
+        private static readonly string[] _XsdDateFormats =
+        {
+            "yyyy-MM-ddK",
+            "yyyy-MM-ddTHH:mm:ssK",
+            "yyyy-MM-ddTHH:mm:ss.FFFFFFFK"
+        };
+
+
+        private static DateTime? _ParseExact(string value, string format)
+        {
+            if (DateTime.TryParseExact(value, format, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime result))
+            {
+                return result;
+            }
+
+            return null;
+        } // !_ParseExact()
+
+
+        private static DateTime? _ParseIsoWeek(string value)
+        {
+            if (value.Length != 6 ||
+                !Int32.TryParse(value.Substring(0, 4), NumberStyles.None, CultureInfo.InvariantCulture, out int yearNumber) ||
+                !Int32.TryParse(value.Substring(4, 2), NumberStyles.None, CultureInfo.InvariantCulture, out int weekNumber))
+            {
+                return null;
+            }
+
+            if (yearNumber < 1 || yearNumber > 9998 || weekNumber < 1 || weekNumber > 53)
+            {
+                return null;
+            }
+
+            // code from https://capens.net/content/get-first-day-given-week-iso-8601
+            DateTime jan4 = new DateTime(yearNumber, 1, 4, 0, 0, 0, DateTimeKind.Unspecified);
+            DateTime day = jan4.AddDays((weekNumber - 1) * 7); // get a day in the requested week
+            int dayOfWeek = ((int)day.DayOfWeek + 6) % 7; // get day of week, with [mon = 0 ... sun = 6] instead of [sun = 0 ... sat = 6]
+            DateTime monday = day.AddDays(-dayOfWeek);
+            // An ISO week belongs to the year of its Thursday. Week 53 of 2024 is not a week of 2024.
+            if (monday.AddDays(3).Year != yearNumber)
+            {
+                return null;
+            }
+
+            return monday;
+        } // !_ParseIsoWeek()
 
 
         internal static T NodeAsEnum<T>(XmlNode node, string xpath, XmlNamespaceManager nsmgr = null, T defaultValue = default(T)) where T : Enum
@@ -290,41 +275,5 @@ namespace FacturX
                 return defaultValue;
             }
         } // !NodeAsEnum<T>()
-
-
-        private static DateTime? _safeParseDateTime(string year, string month, string day, string hour = "0", string minute = "0", string second = "0")
-        {
-            if (!Int32.TryParse(year, out int yearParsed))
-            {
-                return null;
-            }
-
-            if (!Int32.TryParse(month, out int monthParsed))
-            {
-                return null;
-            }
-
-            if (!Int32.TryParse(day, out int dayParsed))
-            {
-                return null;
-            }
-
-            if (!Int32.TryParse(hour, out int hourParsed))
-            {
-                return null;
-            }
-
-            if (!Int32.TryParse(minute, out int minuteParsed))
-            {
-                return null;
-            }
-
-            if (!Int32.TryParse(second, out int secondParsed))
-            {
-                return null;
-            }
-
-            return new DateTime(yearParsed, monthParsed, dayParsed, hourParsed, minuteParsed, secondParsed);
-        } // !_safeParseDateTime()
     }
 }

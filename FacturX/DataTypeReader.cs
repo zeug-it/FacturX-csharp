@@ -29,23 +29,18 @@ namespace FacturX
     /// </summary>
     internal class DataTypeReader
     {
+        /// <summary>
+        /// Reads the udt/qdt DateTimeString below the element at xpath. Invalid dates yield null, as in <see cref="XmlUtils.NodeAsDateTime"/>.
+        /// </summary>
         internal static DateTime? ReadFormattedIssueDateTime(XmlNode node, string xpath, XmlNamespaceManager nsmgr, DateTime? defaultValue = null)
         {
-            try
+            XmlNode selectedNode = node?.SelectSingleNode(xpath, nsmgr);
+            if (selectedNode == null)
             {
-                XmlNode selectedNode = node.SelectSingleNode(xpath, nsmgr);
-                if (selectedNode == null)
-                {
-                    return defaultValue;
-                }
-
-                return XmlUtils.NodeAsDateTime(selectedNode, "./*[local-name()='DateTimeString']", nsmgr, defaultValue);
-            }
-            catch
-            {
+                return defaultValue;
             }
 
-            return defaultValue;
+            return XmlUtils.NodeAsDateTime(selectedNode, "./*[local-name()='DateTimeString']", nsmgr, defaultValue);
         } // !ReadFormattedIssueDateTime()
 
 
