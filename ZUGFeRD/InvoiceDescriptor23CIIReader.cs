@@ -509,7 +509,7 @@ namespace ZUGFeRD
         } // !Load()
 
 
-        public override bool IsReadableByThisReaderVersion(Stream stream)
+        public override bool IsReadableByThisReaderVersion(RootInfo root)
         {
             List<string> validURIs = new List<string>()
                 {
@@ -528,7 +528,7 @@ namespace ZUGFeRD
                     "urn.cpro.gouv.fr:1p0:ereporting" //Factur-X E-reporting
                 };
 
-            return _IsReadableByThisReaderVersion(stream, validURIs);
+            return _IsReadableByThisReaderVersion(root, "CrossIndustryInvoice", _Namespaces["rsm"], validURIs);
         } // !IsReadableByThisReaderVersion()
 
 
