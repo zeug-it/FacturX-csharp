@@ -2253,13 +2253,15 @@ namespace ZUGFeRD.Test
                                   taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.O, taxPercent: 0m);
             desc.AddTradeAllowance(100m, CurrencyCodes.EUR, 10m, "Rabatt", TaxTypes.VAT, TaxCategoryCodes.O, 0m);
 
-            foreach (Profile profile in new[] { Profile.Comfort, Profile.Extended })
+            // 2.0: https://github.com/zeug-it/zugferd-dotnet/issues/131
+            foreach ((ZUGFeRDVersion version, Profile profile) in new[] { (ZUGFeRDVersion.Version23, Profile.Comfort), (ZUGFeRDVersion.Version23, Profile.Extended),
+                                                                         (ZUGFeRDVersion.Version20, Profile.Comfort), (ZUGFeRDVersion.Version20, Profile.Extended) })
             {
                 XmlDocument cii = new();
-                cii.LoadXml(_saveToString(desc, ZUGFeRDVersion.Version23, profile));
-                Assert.IsNull(cii.SelectSingleNode("//*[local-name()='IncludedSupplyChainTradeLineItem']//*[local-name()='RateApplicablePercent']"), profile.ToString());
-                Assert.IsNull(cii.SelectSingleNode("//*[local-name()='CategoryTradeTax']/*[local-name()='RateApplicablePercent']"), profile.ToString());
-                Assert.IsNull(cii.SelectSingleNode("//*[local-name()='IncludedSupplyChainTradeLineItem']//*[local-name()='ExemptionReason']"), profile.ToString());
+                cii.LoadXml(_saveToString(desc, version, profile));
+                Assert.IsNull(cii.SelectSingleNode("//*[local-name()='IncludedSupplyChainTradeLineItem']//*[local-name()='RateApplicablePercent']"), $"{version} {profile}");
+                Assert.IsNull(cii.SelectSingleNode("//*[local-name()='CategoryTradeTax']/*[local-name()='RateApplicablePercent']"), $"{version} {profile}");
+                Assert.IsNull(cii.SelectSingleNode("//*[local-name()='IncludedSupplyChainTradeLineItem']//*[local-name()='ExemptionReason']"), $"{version} {profile}");
             }
 
             XmlDocument ubl = new();

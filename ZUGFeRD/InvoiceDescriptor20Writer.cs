@@ -389,8 +389,11 @@ namespace ZUGFeRD
                 {
                     _Writer.WriteElementString("ram", "CategoryCode", tradeLineItem.TaxCategoryCode.EnumToString());
                 }
-                
-                _Writer.WriteElementString("ram", "RateApplicablePercent", _formatAdaptiveDecimal(tradeLineItem.TaxPercent));
+
+                if (tradeLineItem.TaxCategoryCode != TaxCategoryCodes.O) // BR-O-05
+                {
+                    _Writer.WriteElementString("ram", "RateApplicablePercent", _formatAdaptiveDecimal(tradeLineItem.TaxPercent));
+                }
                 _Writer.WriteEndElement(); // !ram:ApplicableTradeTax
 
                 if (tradeLineItem.BillingPeriodStart.HasValue || tradeLineItem.BillingPeriodEnd.HasValue)
@@ -1073,8 +1076,11 @@ namespace ZUGFeRD
                 {
                     _Writer.WriteElementString("ram", "CategoryCode", tradeAllowanceCharge.Tax.CategoryCode.EnumToString());
                 }
-                
-                _Writer.WriteElementString("ram", "RateApplicablePercent", _formatAdaptiveDecimal(tradeAllowanceCharge.Tax.Percent));
+
+                if (tradeAllowanceCharge.Tax.CategoryCode != TaxCategoryCodes.O) // BR-O-06, BR-O-07
+                {
+                    _Writer.WriteElementString("ram", "RateApplicablePercent", _formatAdaptiveDecimal(tradeAllowanceCharge.Tax.Percent));
+                }
                 _Writer.WriteEndElement();
             }
             _Writer.WriteEndElement();
