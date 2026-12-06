@@ -24,6 +24,7 @@ using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using Scriban;
+using Scriban.Runtime;
 
 namespace ZUGFeRD.Render
 {
@@ -33,13 +34,15 @@ namespace ZUGFeRD.Render
         {
             string templateContent = _LoadEmbeddedResource("Simple.scriban");
             var template = Template.Parse(templateContent);
-            var model = new
-            {
-                Invoice = invoice
-            };
+            MemberRenamerDelegate renamer = member => member.Name;
+            var model = new ScriptObject();
+            model.Import(new { Invoice = invoice }, renamer: renamer);
 
-            string result = await template.RenderAsync(model, memberRenamer: member => member.Name);
-            return result;
+            // LoopLimit 0 disables Scriban's default of 1000 iterations: the loops run over the invoice the caller already holds in memory
+            var context = new TemplateContext { MemberRenamer = renamer, LoopLimit = 0 };
+            context.PushGlobal(model);
+
+            return await template.RenderAsync(context);
         } // !RenderAsync()
 
 
