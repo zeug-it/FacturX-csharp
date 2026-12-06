@@ -27,7 +27,6 @@ namespace ZUGFeRD
     internal class InvoiceDescriptor22UBLWriter : IInvoiceDescriptorWriter
     {
         private ProfileAwareXmlTextWriter _Writer;
-        private InvoiceDescriptor _Descriptor;
 
         /// <summary>
         /// cac:OrderReference/cbc:ID when only the sales order reference (BT-14) is known (Peppol BIS Billing 3.0).

@@ -28,7 +28,6 @@ namespace ZUGFeRD
     internal class InvoiceDescriptor20Writer : IInvoiceDescriptorWriter
     {
         private ProfileAwareXmlTextWriter _Writer;
-        private InvoiceDescriptor _Descriptor;
 
 
         private readonly Profile ALL_PROFILES = Profile.Minimum | Profile.BasicWL | Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung;
@@ -390,8 +389,11 @@ namespace ZUGFeRD
                 {
                     _Writer.WriteElementString("ram", "CategoryCode", tradeLineItem.TaxCategoryCode.EnumToString());
                 }
-                
-                _Writer.WriteElementString("ram", "RateApplicablePercent", _formatDecimal(tradeLineItem.TaxPercent));
+
+                if (tradeLineItem.TaxCategoryCode != TaxCategoryCodes.O) // BR-O-05
+                {
+                    _Writer.WriteElementString("ram", "RateApplicablePercent", _formatAdaptiveDecimal(tradeLineItem.TaxPercent));
+                }
                 _Writer.WriteEndElement(); // !ram:ApplicableTradeTax
 
                 if (tradeLineItem.BillingPeriodStart.HasValue || tradeLineItem.BillingPeriodEnd.HasValue)
@@ -822,7 +824,7 @@ namespace ZUGFeRD
                         _Writer.WriteElementString("ram", "CategoryCode", serviceCharge.Tax.CategoryCode.EnumToString());
                     }
 
-                    _Writer.WriteElementString("ram", "RateApplicablePercent", _formatDecimal(serviceCharge.Tax.Percent));
+                    _Writer.WriteElementString("ram", "RateApplicablePercent", _formatAdaptiveDecimal(serviceCharge.Tax.Percent));
                     _Writer.WriteEndElement();
                 }
                 _Writer.WriteEndElement();
@@ -887,7 +889,7 @@ namespace ZUGFeRD
                                 _Writer.WriteStartElement("ram", "ApplicableTradePaymentDiscountTerms");
                                 _writePaymentTermsBasis(_Writer, paymentTerms);
                                 _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount, forceCurrency: false);
-                                _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatDecimal(paymentTerms.Percentage));
+                                _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatAdaptiveDecimal(paymentTerms.Percentage));
                                 _writeOptionalAmount(_Writer, "ram", "ActualDiscountAmount", paymentTerms.ActualAmount, forceCurrency: false);
                                 _Writer.WriteEndElement(); // !ram:ApplicableTradePaymentDiscountTerms
                             }
@@ -896,7 +898,7 @@ namespace ZUGFeRD
                                 _Writer.WriteStartElement("ram", "ApplicableTradePaymentPenaltyTerms");
                                 _writePaymentTermsBasis(_Writer, paymentTerms);
                                 _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount, forceCurrency: false);
-                                _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatDecimal(paymentTerms.Percentage));
+                                _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatAdaptiveDecimal(paymentTerms.Percentage));
                                 _writeOptionalAmount(_Writer, "ram", "ActualPenaltyAmount", paymentTerms.ActualAmount, forceCurrency: false);
                                 _Writer.WriteEndElement(); // !ram:ApplicableTradePaymentPenaltyTerms
                             }
@@ -1035,7 +1037,7 @@ namespace ZUGFeRD
             if (tradeAllowanceCharge.ChargePercentage.HasValue)
             {
                 writer.WriteStartElement("ram", "CalculationPercent"); // allowance: BT-94, charge: BT-101
-                writer.WriteValue(_formatDecimal(tradeAllowanceCharge.ChargePercentage.Value));
+                writer.WriteValue(_formatAdaptiveDecimal(tradeAllowanceCharge.ChargePercentage.Value));
                 writer.WriteEndElement();
             }
 
@@ -1074,8 +1076,11 @@ namespace ZUGFeRD
                 {
                     _Writer.WriteElementString("ram", "CategoryCode", tradeAllowanceCharge.Tax.CategoryCode.EnumToString());
                 }
-                
-                _Writer.WriteElementString("ram", "RateApplicablePercent", _formatDecimal(tradeAllowanceCharge.Tax.Percent));
+
+                if (tradeAllowanceCharge.Tax.CategoryCode != TaxCategoryCodes.O) // BR-O-06, BR-O-07
+                {
+                    _Writer.WriteElementString("ram", "RateApplicablePercent", _formatAdaptiveDecimal(tradeAllowanceCharge.Tax.Percent));
+                }
                 _Writer.WriteEndElement();
             }
             _Writer.WriteEndElement();
@@ -1095,33 +1100,6 @@ namespace ZUGFeRD
                 writer.WriteEndElement(); // !tagName
             }
         } // !_writeOptionalAmount()
-
-
-        private void _writeOptionalAdaptiveAmount(ProfileAwareXmlTextWriter writer, string prefix, string tagName, decimal? value, int numDecimals = 2, int maxNumDecimals = 4, bool forceCurrency = false, Profile profile = Profile.Unknown)
-        {
-            if (!value.HasValue)
-            {
-                return;
-            }
-
-            writer.WriteStartElement(prefix, tagName, profile);
-            if (forceCurrency)
-            {
-                writer.WriteAttributeString("currencyID", this._Descriptor.Currency.EnumToString());
-            }
-
-            decimal rounded = Math.Round(value.Value, numDecimals, MidpointRounding.AwayFromZero);
-            if (value == rounded)
-            {
-                writer.WriteValue(_formatDecimal(value.Value, numDecimals));
-            }
-            else
-            {
-                writer.WriteValue(_formatDecimal(value.Value, maxNumDecimals));
-            }
-
-            writer.WriteEndElement(); // !tagName
-        } // !_writeOptionalAdaptiveAmount()
 
 
         private void _writeElementWithAttribute(ProfileAwareXmlTextWriter writer, string prefix, string tagName, string attributeName, string attributeValue, string nodeValue)
@@ -1205,7 +1183,7 @@ namespace ZUGFeRD
                     _Writer.WriteElementString("ram", "DueDateTypeCode", tax.DueDateTypeCode?.EnumToString());
                 }
 
-                writer.WriteElementString("ram", "RateApplicablePercent", _formatDecimal(tax.Percent));
+                writer.WriteElementString("ram", "RateApplicablePercent", _formatAdaptiveDecimal(tax.Percent));
                 writer.WriteEndElement(); // !ApplicableTradeTax
             }
         } // !_writeOptionalTaxes()
