@@ -28,13 +28,13 @@ namespace ZUGFeRD.Test
     [TestClass]
     public class XmlLoadingSecurityTests : TestBase
     {
-        private const string CiiInvoicePath = @"..\..\..\..\demodata\FacturX22\zugferd_2p2_EXTENDED_Fremdwaehrung-factur-x.xml";
+        private const string CiiInvoicePath = @"..\..\..\..\demodata\zugferd22\zugferd_2p2_EXTENDED_Fremdwaehrung-factur-x.xml";
         private const string CiiInvoiceIdElement = "<ram:ID>47110815</ram:ID>";
 
 
         [TestMethod]
-        [DataRow(@"..\..\..\..\demodata\FacturX10\ZUGFeRD_1p0_COMFORT_Einfach.xml", DisplayName = "Version 1")]
-        [DataRow(@"..\..\..\..\demodata\FacturX20\zugferd_2p0_BASIC_Einfach.xml", DisplayName = "Version 2.0")]
+        [DataRow(@"..\..\..\..\demodata\zugferd10\ZUGFeRD_1p0_COMFORT_Einfach.xml", DisplayName = "Version 1")]
+        [DataRow(@"..\..\..\..\demodata\zugferd20\zugferd_2p0_BASIC_Einfach.xml", DisplayName = "Version 2.0")]
         [DataRow(CiiInvoicePath, DisplayName = "Version 2.3 CII")]
         [DataRow(@"..\..\..\..\demodata\xRechnung\xRechnung UBL.xml", DisplayName = "UBL")]
         public void Load_DocumentWithInternalEntity_IsRejected(string path)

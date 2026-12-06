@@ -28,7 +28,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestReferenceComfortInvoice()
         {
-            string path = @"..\..\..\..\demodata\FacturX10\ZUGFeRD_1p0_COMFORT_Einfach.xml";
+            string path = @"..\..\..\..\demodata\zugferd10\ZUGFeRD_1p0_COMFORT_Einfach.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
             InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
 
@@ -41,7 +41,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestReferenceComfortInvoiceRabattiert()
         {
-            string path = @"..\..\..\..\demodata\FacturX10\ZUGFeRD_1p0_COMFORT_Rabatte.xml";
+            string path = @"..\..\..\..\demodata\zugferd10\ZUGFeRD_1p0_COMFORT_Rabatte.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
@@ -131,7 +131,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestMissingPropertiesAreNull()
         {
-            string path = @"..\..\..\..\demodata\FacturX10\ZUGFeRD_1p0_COMFORT_Einfach.xml";
+            string path = @"..\..\..\..\demodata\zugferd10\ZUGFeRD_1p0_COMFORT_Einfach.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             var invoiceDescriptor = InvoiceDescriptor.Load(path);
@@ -144,7 +144,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestSpecifiedTradePaymentTermsDescription()
         {
-            string path = @"..\..\..\..\demodata\FacturX10\ZUGFeRD_1p0_EXTENDED_Warenrechnung.xml";
+            string path = @"..\..\..\..\demodata\zugferd10\ZUGFeRD_1p0_EXTENDED_Warenrechnung.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
@@ -156,7 +156,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestSpecifiedTradePaymentTermsCalculationPercent()
         {
-            string path = @"..\..\..\..\demodata\FacturX10\ZUGFeRD_1p0_EXTENDED_Warenrechnung.xml";
+            string path = @"..\..\..\..\demodata\zugferd10\ZUGFeRD_1p0_EXTENDED_Warenrechnung.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
@@ -200,7 +200,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestExtendedReadsReferencesAndProductDetails()
         {
-            string path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\demodata\FacturX10\ZUGFeRD_1p0_EXTENDED_Warenrechnung.xml");
+            string path = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\demodata\zugferd10\ZUGFeRD_1p0_EXTENDED_Warenrechnung.xml");
             InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
 
             Assert.AreEqual("A456123", desc.AdditionalReferencedDocuments.Single().ID);

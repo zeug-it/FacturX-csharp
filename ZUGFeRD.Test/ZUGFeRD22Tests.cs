@@ -59,7 +59,7 @@ namespace ZUGFeRD.Test
 
             XmlDocument document = new XmlDocument();
             document.Load(stream);
-            string schemaPath = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\FacturX23de\Schema\0. Factur-X_1.07.2_MINIMUM\Factur-X_1.07.2_MINIMUM.xsd");
+            string schemaPath = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd23de\Schema\0. Factur-X_1.07.2_MINIMUM\Factur-X_1.07.2_MINIMUM.xsd");
             List<string> validationErrors = _ValidateAgainstSchema(document, schemaPath);
             Assert.IsEmpty(validationErrors, String.Join(Environment.NewLine, validationErrors));
 
@@ -489,7 +489,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestLineStatusCode()
         {
-            string path = @"..\..\..\..\demodata\FacturX21\zugferd_2p1_EXTENDED_Warenrechnung-factur-x.xml";
+            string path = @"..\..\..\..\demodata\zugferd21\zugferd_2p1_EXTENDED_Warenrechnung-factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
@@ -645,7 +645,7 @@ namespace ZUGFeRD.Test
             Assert.AreEqual("326", advancePaymentNode.SelectSingleNode("./ram:InvoiceSpecifiedReferencedDocument/ram:TypeCode", namespaceManager)?.InnerText);
             Assert.AreEqual("20250601", advancePaymentNode.SelectSingleNode("./ram:InvoiceSpecifiedReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString", namespaceManager)?.InnerText);
 
-            string schemaPath = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\FacturX23de\Schema\4. Factur-X_1.07.2_EXTENDED\Factur-X_1.07.2_EXTENDED.xsd");
+            string schemaPath = _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd23de\Schema\4. Factur-X_1.07.2_EXTENDED\Factur-X_1.07.2_EXTENDED.xsd");
             List<string> validationErrors = _ValidateAgainstSchema(document, schemaPath);
             Assert.IsEmpty(validationErrors, String.Join(Environment.NewLine, validationErrors));
 
@@ -721,7 +721,7 @@ namespace ZUGFeRD.Test
             XmlDocument document = new XmlDocument();
             document.Load(stream);
 
-            List<string> validationErrors = _ValidateAgainstSchema(document, _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\FacturX23de\Schema\3. Factur-X_1.07.2_EN16931\Factur-X_1.07.2_EN16931.xsd"));
+            List<string> validationErrors = _ValidateAgainstSchema(document, _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd23de\Schema\3. Factur-X_1.07.2_EN16931\Factur-X_1.07.2_EN16931.xsd"));
             Assert.IsEmpty(validationErrors, String.Join(Environment.NewLine, validationErrors));
             Assert.DoesNotContain("ContractReferencedDocument", document.OuterXml);
             Assert.DoesNotContain("IBANID", document.OuterXml);
@@ -807,7 +807,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestExtendedInvoiceWithIncludedItems()
         {
-            string path = @"..\..\..\..\demodata\FacturX21\zugferd_2p1_EXTENDED_Warenrechnung-factur-x.xml";
+            string path = @"..\..\..\..\demodata\zugferd21\zugferd_2p1_EXTENDED_Warenrechnung-factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
@@ -855,7 +855,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestTradeLineItemProductFieldsRoundtrip()
         {
-            string path = @"..\..\..\..\demodata\FacturX21\zugferd_2p1_EXTENDED_Warenrechnung-factur-x.xml";
+            string path = @"..\..\..\..\demodata\zugferd21\zugferd_2p1_EXTENDED_Warenrechnung-factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
@@ -909,7 +909,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestIncludedReferencedProductFieldsRoundtrip()
         {
-            string path = @"..\..\..\..\demodata\FacturX21\zugferd_2p1_EXTENDED_Warenrechnung-factur-x.xml";
+            string path = @"..\..\..\..\demodata\zugferd21\zugferd_2p1_EXTENDED_Warenrechnung-factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
@@ -986,7 +986,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestReferenceEReportingFacturXInvoice()
         {
-            string path = @"..\..\..\..\demodata\FacturX21\zugferd_2p1_EREPORTING-factur-x.xml";
+            string path = @"..\..\..\..\demodata\zugferd21\zugferd_2p1_EREPORTING-factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
@@ -1006,7 +1006,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestReferenceBasicFacturXInvoice()
         {
-            string path = @"..\..\..\..\demodata\FacturX21\zugferd_2p1_BASIC_Einfach-factur-x.xml";
+            string path = @"..\..\..\..\demodata\zugferd21\zugferd_2p1_BASIC_Einfach-factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
@@ -1024,7 +1024,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestStoringReferenceBasicFacturXInvoice()
         {
-            string path = @"..\..\..\..\demodata\FacturX21\zugferd_2p1_BASIC_Einfach-factur-x.xml";
+            string path = @"..\..\..\..\demodata\zugferd21\zugferd_2p1_BASIC_Einfach-factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
@@ -1065,7 +1065,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestReferenceBasicWLInvoice()
         {
-            string path = @"..\..\..\..\demodata\FacturX21\zugferd_2p1_BASIC-WL_Einfach-factur-x.xml";
+            string path = @"..\..\..\..\demodata\zugferd21\zugferd_2p1_BASIC-WL_Einfach-factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
@@ -1083,7 +1083,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestReferenceExtendedInvoice()
         {
-            string path = @"..\..\..\..\documentation\FacturX240en\Examples\4. EXTENDED\EXTENDED_Warenrechnung\EXTENDED_Warenrechnung.xml";
+            string path = @"..\..\..\..\documentation\zugferd240en\Examples\4. EXTENDED\EXTENDED_Warenrechnung\EXTENDED_Warenrechnung.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
@@ -1119,7 +1119,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestReferenceMinimumInvoice()
         {
-            string path = @"..\..\..\..\demodata\FacturX21\zugferd_2p1_MINIMUM_Rechnung-factur-x.xml";
+            string path = @"..\..\..\..\demodata\zugferd21\zugferd_2p1_MINIMUM_Rechnung-factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
@@ -1207,13 +1207,13 @@ namespace ZUGFeRD.Test
         /// ApplicableHeaderTradeDelivery is mandatory and must be written even without delivery data (issue 16).
         /// </summary>
         [TestMethod]
-        [DataRow(ZUGFeRDVersion.Version23, Profile.Minimum, @"FacturX23de\Schema\0. Factur-X_1.07.2_MINIMUM\Factur-X_1.07.2_MINIMUM.xsd")]
-        [DataRow(ZUGFeRDVersion.Version23, Profile.BasicWL, @"FacturX23de\Schema\1. Factur-X_1.07.2_BASICWL\Factur-X_1.07.2_BASICWL.xsd")]
-        [DataRow(ZUGFeRDVersion.Version23, Profile.Basic, @"FacturX23de\Schema\2. Factur-X_1.07.2_BASIC\Factur-X_1.07.2_BASIC.xsd")]
-        [DataRow(ZUGFeRDVersion.Version23, Profile.Comfort, @"FacturX23de\Schema\3. Factur-X_1.07.2_EN16931\Factur-X_1.07.2_EN16931.xsd")]
-        [DataRow(ZUGFeRDVersion.Version23, Profile.XRechnung, @"FacturX23de\Schema\3. Factur-X_1.07.2_EN16931\Factur-X_1.07.2_EN16931.xsd")]
-        [DataRow(ZUGFeRDVersion.Version23, Profile.Extended, @"FacturX23de\Schema\4. Factur-X_1.07.2_EXTENDED\Factur-X_1.07.2_EXTENDED.xsd")]
-        [DataRow(ZUGFeRDVersion.Version20, Profile.Comfort, @"FacturX20\Schema\EN16931\zugferd2p0_en16931.xsd")]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.Minimum, @"zugferd23de\Schema\0. Factur-X_1.07.2_MINIMUM\Factur-X_1.07.2_MINIMUM.xsd")]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.BasicWL, @"zugferd23de\Schema\1. Factur-X_1.07.2_BASICWL\Factur-X_1.07.2_BASICWL.xsd")]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.Basic, @"zugferd23de\Schema\2. Factur-X_1.07.2_BASIC\Factur-X_1.07.2_BASIC.xsd")]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.Comfort, @"zugferd23de\Schema\3. Factur-X_1.07.2_EN16931\Factur-X_1.07.2_EN16931.xsd")]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.XRechnung, @"zugferd23de\Schema\3. Factur-X_1.07.2_EN16931\Factur-X_1.07.2_EN16931.xsd")]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.Extended, @"zugferd23de\Schema\4. Factur-X_1.07.2_EXTENDED\Factur-X_1.07.2_EXTENDED.xsd")]
+        [DataRow(ZUGFeRDVersion.Version20, Profile.Comfort, @"zugferd20\Schema\EN16931\zugferd2p0_en16931.xsd")]
         public void TestEmptyHeaderTradeDeliveryIsWritten(ZUGFeRDVersion version, Profile profile, string schema)
         {
             InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
@@ -1638,7 +1638,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestMissingPropertiesAreNull()
         {
-            var path = @"..\..\..\..\demodata\FacturX21\zugferd_2p1_BASIC_Einfach-factur-x.xml";
+            var path = @"..\..\..\..\demodata\zugferd21\zugferd_2p1_BASIC_Einfach-factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             var invoiceDescriptor = InvoiceDescriptor.Load(path);
@@ -1650,7 +1650,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestMissingPropertiesAreEmpty()
         {
-            var path = @"..\..\..\..\demodata\FacturX21\zugferd_2p1_BASIC_Einfach-factur-x.xml";
+            var path = @"..\..\..\..\demodata\zugferd21\zugferd_2p1_BASIC_Einfach-factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             var invoiceDescriptor = InvoiceDescriptor.Load(path);
@@ -1916,7 +1916,7 @@ namespace ZUGFeRD.Test
             XmlDocument document = new XmlDocument();
             document.Load(stream);
 
-            List<string> validationErrors = _ValidateAgainstSchema(document, _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\FacturX23de\Schema\" + schema));
+            List<string> validationErrors = _ValidateAgainstSchema(document, _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd23de\Schema\" + schema));
             Assert.IsEmpty(validationErrors, String.Join(Environment.NewLine, validationErrors));
 
             XmlNamespaceManager ns = new XmlNamespaceManager(document.NameTable);
@@ -1969,7 +1969,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestLoadingSepaPreNotification()
         {
-            string path = @"..\..\..\..\demodata\FacturX21\zugferd_2p1_EN16931_SEPA_Prenotification.xml";
+            string path = @"..\..\..\..\demodata\zugferd21\zugferd_2p1_EN16931_SEPA_Prenotification.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             var invoiceDescriptor = InvoiceDescriptor.Load(path);
@@ -2250,7 +2250,7 @@ namespace ZUGFeRD.Test
             XmlDocument document = new XmlDocument();
             document.Load(stream);
 
-            List<string> validationErrors = _ValidateAgainstSchema(document, _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\FacturX23de\Schema\" + schema));
+            List<string> validationErrors = _ValidateAgainstSchema(document, _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\zugferd23de\Schema\" + schema));
             Assert.IsEmpty(validationErrors, String.Join(Environment.NewLine, validationErrors));
             Assert.AreEqual(profile == Profile.Extended, document.OuterXml.Contains("ApplicableTradeDeliveryTerms"));
             StringAssert.Contains(document.OuterXml, "<ram:ReferenceTypeCode>AAB</ram:ReferenceTypeCode>");
@@ -2699,7 +2699,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestOrderInformation()
         {
-            string path = @"..\..\..\..\demodata\FacturX21\zugferd_2p1_EXTENDED_Warenrechnung-factur-x.xml";
+            string path = @"..\..\..\..\demodata\zugferd21\zugferd_2p1_EXTENDED_Warenrechnung-factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             DateTime timestamp = DateTime.Now.Date;
@@ -4170,7 +4170,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestBuyerOrderReferenceLineId()
         {
-            string path = @"..\..\..\..\demodata\FacturX22\zugferd_2p2_EXTENDED_Fremdwaehrung-factur-x.xml";
+            string path = @"..\..\..\..\demodata\zugferd22\zugferd_2p2_EXTENDED_Fremdwaehrung-factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
@@ -4379,7 +4379,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestSpecifiedTradePaymentTermsDueDate()
         {
-            string path = @"..\..\..\..\documentation\FacturX23en\Examples\2. BASIC\BASIC_Einfach\factur-x.xml";
+            string path = @"..\..\..\..\documentation\zugferd23en\Examples\2. BASIC\BASIC_Einfach\factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
@@ -4391,7 +4391,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestSpecifiedTradePaymentTermsDescription()
         {
-            string path = @"..\..\..\..\documentation\FacturX23en\Examples\4. EXTENDED\EXTENDED_Warenrechnung\factur-x.xml";
+            string path = @"..\..\..\..\documentation\zugferd23en\Examples\4. EXTENDED\EXTENDED_Warenrechnung\factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
@@ -4403,7 +4403,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestSpecifiedTradePaymentTermsCalculationPercent()
         {
-            string path = @"..\..\..\..\documentation\FacturX23en\Examples\4. EXTENDED\EXTENDED_Warenrechnung\factur-x.xml";
+            string path = @"..\..\..\..\documentation\zugferd23en\Examples\4. EXTENDED\EXTENDED_Warenrechnung\factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
@@ -4414,7 +4414,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestTradeLineItemUnitChargeFreePackageQuantity()
         {
-            string path = @"..\..\..\..\documentation\FacturX23en\Examples\4. EXTENDED\EXTENDED_Warenrechnung\factur-x.xml";
+            string path = @"..\..\..\..\documentation\zugferd23en\Examples\4. EXTENDED\EXTENDED_Warenrechnung\factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
@@ -4472,7 +4472,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestInvoiceExemptions()
         {
-            string path = @"..\..\..\..\documentation\FacturX23de\Beispiele\4. EXTENDED\EXTENDED_InnergemeinschLieferungMehrereBestellungen\factur-x.xml";
+            string path = @"..\..\..\..\documentation\zugferd23de\Beispiele\4. EXTENDED\EXTENDED_InnergemeinschLieferungMehrereBestellungen\factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
@@ -4554,7 +4554,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestLoadingCurrency()
         {
-            string path = @"..\..\..\..\demodata\FacturX21\zugferd_2p1_EXTENDED_Warenrechnung-factur-x.xml";
+            string path = @"..\..\..\..\demodata\zugferd21\zugferd_2p1_EXTENDED_Warenrechnung-factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
@@ -4569,7 +4569,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestLoadingSellerCountry()
         {
-            string path = @"..\..\..\..\demodata\FacturX21\zugferd_2p1_EXTENDED_Warenrechnung-factur-x.xml";
+            string path = @"..\..\..\..\demodata\zugferd21\zugferd_2p1_EXTENDED_Warenrechnung-factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
@@ -4583,7 +4583,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestLoadingBuyerCountry()
         {
-            string path = @"..\..\..\..\demodata\FacturX21\zugferd_2p1_EXTENDED_Warenrechnung-factur-x.xml";
+            string path = @"..\..\..\..\demodata\zugferd21\zugferd_2p1_EXTENDED_Warenrechnung-factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
@@ -4598,14 +4598,14 @@ namespace ZUGFeRD.Test
         public void TestLoadingInvoiceType()
         {
             // load standrd invoice
-            string path = @"..\..\..\..\demodata\FacturX21\zugferd_2p1_EXTENDED_Warenrechnung-factur-x.xml";
+            string path = @"..\..\..\..\demodata\zugferd21\zugferd_2p1_EXTENDED_Warenrechnung-factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
             InvoiceDescriptor desc = InvoiceDescriptor.Load(path);
 
             Assert.AreEqual(desc.Type, InvoiceType.Invoice);
 
             // load correction
-            path = @"..\..\..\..\documentation\FacturX23en\Examples\4. EXTENDED\EXTENDED_Rechnungskorrektur\factur-x.xml";
+            path = @"..\..\..\..\documentation\zugferd23en\Examples\4. EXTENDED\EXTENDED_Rechnungskorrektur\factur-x.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
             desc = InvoiceDescriptor.Load(path);
 
@@ -4665,7 +4665,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestAlternateNamespace()
         {
-            string path = @"..\..\..\..\demodata\FacturX22\zugferd_23_namespace.xml";
+            string path = @"..\..\..\..\demodata\zugferd22\zugferd_23_namespace.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             InvoiceDescriptor invoice = InvoiceDescriptor.Load(path);
@@ -4679,7 +4679,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestLocalNamespace()
         {
-            string path = @"..\..\..\..\demodata\FacturX22\zugferd_23_local_namespaces.xml";
+            string path = @"..\..\..\..\demodata\zugferd22\zugferd_23_local_namespaces.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             InvoiceDescriptor invoice = InvoiceDescriptor.Load(path);
@@ -4765,7 +4765,7 @@ namespace ZUGFeRD.Test
             xml.LoadXml(Encoding.UTF8.GetString(output.ToArray()));
 
             Assert.AreEqual("10.00", xml.SelectSingleNode("//*[local-name()='GrossPriceProductTradePrice']/*[local-name()='ChargeAmount']")?.InnerText);
-            List<string> errors = _ValidateAgainstSchema(xml, Path.Combine("..", "..", "..", "..", "documentation", "FacturX233de", "Schema", schemaFolder, schemaFile));
+            List<string> errors = _ValidateAgainstSchema(xml, Path.Combine("..", "..", "..", "..", "documentation", "zugferd233de", "Schema", schemaFolder, schemaFile));
             Assert.IsEmpty(errors, String.Join(Environment.NewLine, errors));
         } // !TestGrossPriceIsWrittenAndSchemaValid()
     }

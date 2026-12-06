@@ -34,14 +34,14 @@ namespace ZUGFeRD.Test
         /// </summary>
         private IEnumerable<string> _schemaPaths(Profile profile, bool only201)
         {
-            foreach (string release in only201 ? new[] { @"FacturXi201\Schema" } : new[] { @"FacturX20\Schema", @"FacturXi201\Schema" })
+            foreach (string release in only201 ? new[] { @"zugferdi201\Schema" } : new[] { @"zugferd20\Schema", @"zugferdi201\Schema" })
             {
                 string file;
                 switch (profile)
                 {
                     case Profile.Minimum:
                     case Profile.BasicWL:
-                        file = (release.StartsWith("FacturX20") ? @"BASIC und MINIMUM" : @"BASICWL und MINIMUM") + @"\zugferd2p0_basicwl_minimum.xsd";
+                        file = (release.StartsWith("zugferd20") ? @"BASIC und MINIMUM" : @"BASICWL und MINIMUM") + @"\zugferd2p0_basicwl_minimum.xsd";
                         break;
                     case Profile.Extended:
                         file = @"EXTENDED\zugferd2p0_extended.xsd";

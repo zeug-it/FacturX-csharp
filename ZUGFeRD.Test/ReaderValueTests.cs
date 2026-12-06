@@ -163,7 +163,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void ZUGFeRD20AllowanceWithoutReasonCodeHasNoReasonCode()
         {
-            InvoiceDescriptor desc = _LoadFromString(_ReadDemo(@"FacturX20\zugferd_2p0_EXTENDED_Warenrechnung.xml"));
+            InvoiceDescriptor desc = _LoadFromString(_ReadDemo(@"zugferd20\zugferd_2p0_EXTENDED_Warenrechnung.xml"));
 
             Assert.IsNotEmpty(desc.GetTradeAllowances());
             Assert.IsTrue(desc.GetTradeAllowances().All(a => a.ReasonCode == null));

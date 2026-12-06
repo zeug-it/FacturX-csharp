@@ -105,7 +105,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestLineStatusCode()
         {
-            string path = @"..\..\..\..\demodata\FacturX20\zugferd_2p0_EXTENDED_Warenrechnung.xml";
+            string path = @"..\..\..\..\demodata\zugferd20\zugferd_2p0_EXTENDED_Warenrechnung.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
@@ -164,7 +164,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestReferenceBasicInvoice()
         {
-            string path = @"..\..\..\..\demodata\FacturX20\zugferd_2p0_BASIC_Einfach.xml";
+            string path = @"..\..\..\..\demodata\zugferd20\zugferd_2p0_BASIC_Einfach.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
@@ -183,7 +183,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestReferenceExtendedInvoice()
         {
-            string path = @"..\..\..\..\demodata\FacturX20\zugferd_2p0_EXTENDED_Warenrechnung.xml";
+            string path = @"..\..\..\..\demodata\zugferd20\zugferd_2p0_EXTENDED_Warenrechnung.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
@@ -234,7 +234,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestMissingPropertiesAreNull()
         {
-            string path = @"..\..\..\..\demodata\FacturX20\zugferd_2p0_BASIC_Einfach.xml";
+            string path = @"..\..\..\..\demodata\zugferd20\zugferd_2p0_BASIC_Einfach.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             var invoiceDescriptor = InvoiceDescriptor.Load(path);
@@ -247,7 +247,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestMissingPropertListsEmpty()
         {
-            string path = @"..\..\..\..\demodata\FacturX20\zugferd_2p0_BASIC_Einfach.xml";
+            string path = @"..\..\..\..\demodata\zugferd20\zugferd_2p0_BASIC_Einfach.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             var invoiceDescriptor = InvoiceDescriptor.Load(path);
@@ -259,7 +259,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestLoadingSepaPreNotification()
         {
-            string path = @"..\..\..\..\demodata\FacturX20\zugferd_2p0_EN16931_SEPA_Prenotification.xml";
+            string path = @"..\..\..\..\demodata\zugferd20\zugferd_2p0_EN16931_SEPA_Prenotification.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             var invoiceDescriptor = InvoiceDescriptor.Load(path);
@@ -382,7 +382,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestPartyExtensions()
         {
-            string path = @"..\..\..\..\demodata\FacturX20\zugferd_2p0_BASIC_Einfach.xml";
+            string path = @"..\..\..\..\demodata\zugferd20\zugferd_2p0_BASIC_Einfach.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
@@ -420,7 +420,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestMimetypeOfEmbeddedAttachment()
         {
-            string path = @"..\..\..\..\demodata\FacturX20\zugferd_2p0_EXTENDED_Warenrechnung.xml";
+            string path = @"..\..\..\..\demodata\zugferd20\zugferd_2p0_EXTENDED_Warenrechnung.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
@@ -481,7 +481,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestOrderInformation()
         {
-            string path = @"..\..\..\..\demodata\FacturX20\zugferd_2p0_EXTENDED_Warenrechnung.xml";
+            string path = @"..\..\..\..\demodata\zugferd20\zugferd_2p0_EXTENDED_Warenrechnung.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             DateTime timestamp = DateTime.Now.Date;
@@ -510,7 +510,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void TestSellerOrderReferencedDocument()
         {
-            string path = @"..\..\..\..\demodata\FacturX20\zugferd_2p0_EXTENDED_Warenrechnung.xml";
+            string path = @"..\..\..\..\demodata\zugferd20\zugferd_2p0_EXTENDED_Warenrechnung.xml";
             path = _makeSurePathIsCrossPlatformCompatible(path);
 
             Stream s = File.Open(path, FileMode.Open);
