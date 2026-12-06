@@ -277,6 +277,60 @@ namespace ZUGFeRD
 
 
         /// <summary>
+        /// Reads a CII D16B trade party (ZUGFeRD 2.x), including its legal organization (BT-30, BT-47, BT-61).
+        /// </summary>
+        protected static Party _ReadCiiParty(XmlNode baseNode, string xpath, XmlNamespaceManager nsmgr = null)
+        {
+            if (baseNode == null)
+            {
+                return null;
+            }
+
+            XmlNode node = baseNode.SelectSingleNode(xpath, nsmgr);
+            if (node == null)
+            {
+                return null;
+            }
+
+            Party retval = new Party()
+            {
+                ID = _ReadGlobalID(node, "./ram:ID", nsmgr),
+                GlobalID = _ReadGlobalID(node, "./ram:GlobalID", nsmgr),
+                Name = XmlUtils.NodeAsString(node, "./ram:Name", nsmgr),
+                Description = XmlUtils.NodeAsString(node, "./ram:Description", nsmgr), // BT-33 Seller only
+                Postcode = XmlUtils.NodeAsString(node, "./ram:PostalTradeAddress/ram:PostcodeCode", nsmgr),
+                City = XmlUtils.NodeAsString(node, "./ram:PostalTradeAddress/ram:CityName", nsmgr),
+                Country = EnumExtensions.StringToNullableEnum<CountryCodes>(XmlUtils.NodeAsString(node, "./ram:PostalTradeAddress/ram:CountryID", nsmgr)),
+                SpecifiedLegalOrganization = _ReadCiiLegalOrganization(node, "./ram:SpecifiedLegalOrganization", nsmgr),
+            };
+
+            retval.Street = XmlUtils.NodeAsString(node, "./ram:PostalTradeAddress/ram:LineOne", nsmgr); // BT-35
+            retval.Street2 = XmlUtils.NodeAsString(node, "./ram:PostalTradeAddress/ram:LineTwo", nsmgr); // BT-36
+
+            retval.AddressLine3 = XmlUtils.NodeAsString(node, "./ram:PostalTradeAddress/ram:LineThree", nsmgr);
+            retval.CountrySubdivisionName = XmlUtils.NodeAsString(node, "./ram:PostalTradeAddress/ram:CountrySubDivisionName", nsmgr);
+
+            return retval;
+        } // !_ReadCiiParty()
+
+
+        private static LegalOrganization _ReadCiiLegalOrganization(XmlNode baseNode, string xpath, XmlNamespaceManager nsmgr)
+        {
+            XmlNode node = baseNode.SelectSingleNode(xpath, nsmgr);
+            if (node == null)
+            {
+                return null;
+            }
+
+            return new LegalOrganization()
+            {
+                ID = _ReadGlobalID(node, "ram:ID", nsmgr),
+                TradingBusinessName = XmlUtils.NodeAsString(node, "ram:TradingBusinessName", nsmgr),
+            };
+        } // !_ReadCiiLegalOrganization()
+
+
+        /// <summary>
         /// Parses untrusted invoice XML: rejects any DTD (internal or external entities), never resolves external
         /// resources and enforces <see cref="InvoiceDescriptor.MaxXmlSizeInBytes"/>.
         /// The stream is not closed.
