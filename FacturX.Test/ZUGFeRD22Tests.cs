@@ -1298,11 +1298,50 @@ namespace FacturX.Test
 
             desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung1);
             ms.Seek(0, SeekOrigin.Begin);
-            Assert.AreEqual(desc.Profile, Profile.XRechnung1);
+            Assert.AreEqual(Profile.Basic, desc.Profile); // Save does not change Profile
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
             Assert.AreEqual(loadedInvoice.Profile, Profile.XRechnung1);
         } // !TestXRechnung1()
+
+
+        [TestMethod]
+        public void TestSaveKeepsProfileAndValidatesStreamAndFileAlike()
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            using MemoryStream extended = new MemoryStream();
+            desc.Save(extended, FacturXVersion.Version23, Profile.Extended);
+            Assert.AreEqual(Profile.Basic, desc.Profile);
+
+            // without a profile argument the descriptor's own profile is written, so a round trip keeps Extended
+            extended.Position = 0;
+            InvoiceDescriptor loaded = InvoiceDescriptor.Load(extended);
+            using MemoryStream roundTrip = new MemoryStream();
+            loaded.Save(roundTrip, FacturXVersion.Version23);
+            Assert.AreEqual(Profile.Extended, loaded.Profile);
+            roundTrip.Position = 0;
+            Assert.AreEqual(Profile.Extended, InvoiceDescriptor.Load(roundTrip).Profile);
+
+            // BasicWL is a valid 2.x profile for both overloads
+            string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xml");
+            try
+            {
+                desc.Save(path, FacturXVersion.Version23, Profile.BasicWL);
+                Assert.AreEqual(Profile.BasicWL, InvoiceDescriptor.Load(path).Profile);
+                using MemoryStream basicWL = new MemoryStream();
+                desc.Save(basicWL, FacturXVersion.Version20, Profile.BasicWL);
+
+                // both overloads reject the same invalid input, and Profile is restored after the failure
+                desc.TradeLineItems.ForEach(i => i.TaxType = TaxTypes.AAA);
+                Assert.ThrowsExactly<UnsupportedException>(() => desc.Save(new MemoryStream(), FacturXVersion.Version23, Profile.Comfort));
+                Assert.ThrowsExactly<UnsupportedException>(() => desc.Save(path, FacturXVersion.Version23, Profile.Comfort));
+                Assert.AreEqual(Profile.Basic, desc.Profile);
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        } // !TestSaveKeepsProfileAndValidatesStreamAndFileAlike()
 
 
         [TestMethod]
@@ -1313,7 +1352,7 @@ namespace FacturX.Test
             MemoryStream ms = new MemoryStream();
 
             desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung);
-            Assert.AreEqual(desc.Profile, Profile.XRechnung);
+            Assert.AreEqual(Profile.Basic, desc.Profile); // Save does not change Profile
 
             ms.Seek(0, SeekOrigin.Begin);
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -1329,7 +1368,7 @@ namespace FacturX.Test
             MemoryStream ms = new MemoryStream();
 
             desc.Save(ms, FacturXVersion.Version23, Profile.EReporting);
-            Assert.AreEqual(desc.Profile, Profile.EReporting);
+            Assert.AreEqual(Profile.Basic, desc.Profile); // Save does not change Profile
 
             ms.Seek(0, SeekOrigin.Begin);
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
@@ -1350,7 +1389,7 @@ namespace FacturX.Test
 
             desc.Save(ms, FacturXVersion.Version23, Profile.Extended);
             ms.Seek(0, SeekOrigin.Begin);
-            Assert.AreEqual(desc.Profile, Profile.Extended);
+            Assert.AreEqual(Profile.Basic, desc.Profile); // Save does not change Profile
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
             Assert.AreEqual(loadedInvoice.OrderNo, uuid);
@@ -1371,7 +1410,7 @@ namespace FacturX.Test
 
             desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung);
             ms.Seek(0, SeekOrigin.Begin);
-            Assert.AreEqual(desc.Profile, Profile.XRechnung);
+            Assert.AreEqual(Profile.Basic, desc.Profile); // Save does not change Profile
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
             Assert.AreEqual(loadedInvoice.OrderNo, uuid);
@@ -1397,7 +1436,7 @@ namespace FacturX.Test
 
             desc.Save(ms, FacturXVersion.Version23, Profile.XRechnung);
             ms.Seek(0, SeekOrigin.Begin);
-            Assert.AreEqual(desc.Profile, Profile.XRechnung);
+            Assert.AreEqual(Profile.Basic, desc.Profile); // Save does not change Profile
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
             Assert.AreEqual(loadedInvoice.ContractReferencedDocument.ID, uuid);
@@ -1423,7 +1462,7 @@ namespace FacturX.Test
 
             desc.Save(ms, FacturXVersion.Version23, Profile.Extended);
             ms.Seek(0, SeekOrigin.Begin);
-            Assert.AreEqual(desc.Profile, Profile.Extended);
+            Assert.AreEqual(Profile.Basic, desc.Profile); // Save does not change Profile
 
             InvoiceDescriptor loadedInvoice = InvoiceDescriptor.Load(ms);
             Assert.AreEqual(loadedInvoice.ContractReferencedDocument.ID, uuid);
@@ -1961,16 +2000,6 @@ namespace FacturX.Test
                 Assert.Fail();
             }
 
-            invoice.TradeLineItems.ForEach(i => i.TaxType = TaxTypes.AAA);
-            try
-            {
-                invoice.Save(ms, version: FacturXVersion.Version23, profile: Profile.XRechnung);
-            }
-            catch (UnsupportedException)
-            {
-                Assert.Fail();
-            }
-
             // extended profile supports other tax types as well:
             invoice.TradeLineItems.ForEach(i => i.TaxType = TaxTypes.AAA);
             try
@@ -1990,61 +2019,11 @@ namespace FacturX.Test
             InvoiceDescriptor invoice = _InvoiceProvider.CreateInvoice();
             invoice.TradeLineItems.ForEach(i => i.TaxType = TaxTypes.AAA);
 
-            MemoryStream ms = new MemoryStream();
-            try
+            // only the extended profile allows tax types other than VAT; the stream overload validates like the file overload
+            foreach (Profile profile in new[] { Profile.Basic, Profile.BasicWL, Profile.Comfort, Profile.XRechnung1, Profile.XRechnung })
             {
-                invoice.Save(ms, version: FacturXVersion.Version23, profile: Profile.Basic);
-            }
-            catch (UnsupportedException)
-            {
-                Assert.Fail();
-            }
-
-            try
-            {
-                invoice.Save(ms, version: FacturXVersion.Version23, profile: Profile.BasicWL);
-            }
-            catch (UnsupportedException)
-            {
-                Assert.Fail();
-            }
-
-            try
-            {
-                invoice.Save(ms, version: FacturXVersion.Version23, profile: Profile.Comfort);
-            }
-            catch (UnsupportedException)
-            {
-                Assert.Fail();
-            }
-
-            try
-            {
-                invoice.Save(ms, version: FacturXVersion.Version23, profile: Profile.Comfort);
-            }
-            catch (UnsupportedException)
-            {
-                Assert.Fail();
-            }
-
-            // allowed in extended profile
-
-            try
-            {
-                invoice.Save(ms, version: FacturXVersion.Version23, profile: Profile.XRechnung1);
-            }
-            catch (UnsupportedException)
-            {
-                Assert.Fail();
-            }
-
-            try
-            {
-                invoice.Save(ms, version: FacturXVersion.Version23, profile: Profile.XRechnung);
-            }
-            catch (UnsupportedException)
-            {
-                Assert.Fail();
+                using MemoryStream ms = new MemoryStream();
+                Assert.ThrowsExactly<UnsupportedException>(() => invoice.Save(ms, version: FacturXVersion.Version23, profile: profile), profile.ToString());
             }
         } // !TestInvalidTaxTypes()
 
@@ -4092,6 +4071,7 @@ namespace FacturX.Test
                 street: "Lieferantenstraße 20",
                 country: CountryCodes.DE,
                 legalOrganization: new LegalOrganization(GlobalIDSchemeIdentifiers.GLN, "4000001123452", "Lieferant GmbH"));
+            d.SetSellerContact(name: "Max Mustermann", emailAddress: "max@example.com", phoneno: "+49891234567"); // BR-DE-2, BR-DE-5..7
             d.SetBuyer(
                 id: "GE2020211",
                 globalID: new GlobalID(GlobalIDSchemeIdentifiers.GLN, "4000001987658"),
@@ -4178,6 +4158,7 @@ namespace FacturX.Test
                 street: "Lieferantenstraße 20",
                 country: CountryCodes.DE,
                 legalOrganization: new LegalOrganization(GlobalIDSchemeIdentifiers.GLN, "4000001123452", "Lieferant GmbH"));
+            d.SetSellerContact(name: "Max Mustermann", emailAddress: "max@example.com", phoneno: "+49891234567"); // BR-DE-2, BR-DE-5..7
             d.SetBuyer(
                 id: "GE2020211",
                 globalID: new GlobalID(GlobalIDSchemeIdentifiers.GLN, "4000001987658"),

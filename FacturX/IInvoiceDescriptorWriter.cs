@@ -43,7 +43,15 @@ namespace FacturX
         } // !Save()
 
 
-        internal abstract bool Validate(InvoiceDescriptor descriptor, bool throwExceptions = true);
+        /// <summary>
+        /// Checks the descriptor against the rules of the target version and profile. Returns false or, with
+        /// <paramref name="throwExceptions"/>, throws on the first violation. The syntax writers that a version writer
+        /// delegates to (CII, UBL) are validated by that version writer, so they keep this default.
+        /// </summary>
+        internal virtual bool Validate(InvoiceDescriptor descriptor, bool throwExceptions = true)
+        {
+            return true;
+        } // !Validate()
 
 
         protected void _WriteHeaderComments(ProfileAwareXmlTextWriter writer, InvoiceFormatOptions options)

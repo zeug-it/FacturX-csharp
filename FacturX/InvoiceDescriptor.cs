@@ -1569,14 +1569,16 @@ namespace FacturX
         /// </summary>
         /// <param name="stream">Target stream</param>
         /// <param name="version">ZUGFeRD version to use</param>
-        /// <param name="profile">ZUGFeRD profile to use</param>
+        /// <param name="profile">ZUGFeRD profile to use; null uses <see cref="Profile"/>. <see cref="Profile"/> itself is not changed.</param>
         /// <param name="format">Output format (CII or UBL)</param>
         /// <param name="options">Optional `InvoiceFormatOptions`</param>
-        public void Save(Stream stream, FacturXVersion version = FacturXVersion.Version23, Profile profile = Profile.Basic, FacturXFormats format = FacturXFormats.CII, InvoiceFormatOptions options = null)
+        public void Save(Stream stream, FacturXVersion version = FacturXVersion.Version23, Profile? profile = null, FacturXFormats format = FacturXFormats.CII, InvoiceFormatOptions options = null)
         {
-            this.Profile = profile;
-            IInvoiceDescriptorWriter writer = _SelectInvoiceDescriptorWriter(version);
-            writer.Save(this, stream, format, options);
+            _SaveWithProfile(version, profile, writer =>
+            {
+                writer.Validate(this, true); // the filename overload validates inside the writer
+                writer.Save(this, stream, format, options);
+            });
         } // !Save()
 
 
@@ -1585,15 +1587,32 @@ namespace FacturX
         /// </summary>
         /// <param name="filename">Target filename</param>
         /// <param name="version">ZUGFeRD version to use</param>
-        /// <param name="profile">ZUGFeRD profile to use</param>
+        /// <param name="profile">ZUGFeRD profile to use; null uses <see cref="Profile"/>. <see cref="Profile"/> itself is not changed.</param>
         /// <param name="format">Output format (CII or UBL)</param>
         /// <param name="options">Optional `InvoiceFormatOptions`</param>
-        public void Save(string filename, FacturXVersion version = FacturXVersion.Version23, Profile profile = Profile.Basic, FacturXFormats format = FacturXFormats.CII, InvoiceFormatOptions options = null)
+        public void Save(string filename, FacturXVersion version = FacturXVersion.Version23, Profile? profile = null, FacturXFormats format = FacturXFormats.CII, InvoiceFormatOptions options = null)
         {
-            this.Profile = profile;
-            IInvoiceDescriptorWriter writer = _SelectInvoiceDescriptorWriter(version);
-            writer.Save(this, filename, format, options);
+            _SaveWithProfile(version, profile, writer => writer.Save(this, filename, format, options));
         } // !Save()
+
+
+        /// <summary>
+        /// The writers read the target profile from <see cref="Profile"/>, so it is set for the duration of the save and
+        /// restored afterwards, also when the save fails.
+        /// </summary>
+        private void _SaveWithProfile(FacturXVersion version, Profile? profile, Action<IInvoiceDescriptorWriter> save)
+        {
+            Profile originalProfile = this.Profile;
+            this.Profile = profile ?? originalProfile;
+            try
+            {
+                save(_SelectInvoiceDescriptorWriter(version));
+            }
+            finally
+            {
+                this.Profile = originalProfile;
+            }
+        } // !_SaveWithProfile()
 
 
         /// <summary>

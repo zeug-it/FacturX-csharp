@@ -786,7 +786,7 @@ namespace FacturX
             {
                 if (throwExceptions)
                 {
-                    throw new UnsupportedException("Invalid profile used for ZUGFeRD 2.0 invoice.");
+                    throw new UnsupportedException("Invalid profile used for ZUGFeRD 1.0 invoice.");
                 }
                 return false;
             }

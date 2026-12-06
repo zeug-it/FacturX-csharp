@@ -1236,12 +1236,6 @@ namespace FacturX
         } // !_writeOptionalAmount()
 
 
-        internal override bool Validate(InvoiceDescriptor descriptor, bool throwExceptions = true)
-        {
-            throw new NotImplementedException();
-        }
-
-
         private bool _IsInvoiceAccordingToUBLSpecification(InvoiceType type)
         {
             switch (type)
