@@ -761,8 +761,9 @@ namespace FacturX
             {
                 foreach (var document in this._Descriptor.AdditionalReferencedDocuments)
                 {
-                    _writeAdditionalReferencedDocument(document, PROFILE_COMFORT_EXTENDED_XRECHNUNG,
-                        document.ReferenceTypeCode.HasValue ? "BT-18-00" : "BG-24");
+                    // BT-18 (invoiced object) is type 130 with its scheme (BT-18-1); every other document is a supporting document (BG-24)
+                    bool isInvoicedObject = (document.TypeCode == AdditionalReferencedDocumentTypeCode.InvoiceDataSheet) && document.ReferenceTypeCode.HasValue;
+                    _writeAdditionalReferencedDocument(document, PROFILE_COMFORT_EXTENDED_XRECHNUNG, isInvoicedObject ? "BT-18-00" : "BG-24");
                 }
             }
             #endregion
@@ -1597,7 +1598,7 @@ namespace FacturX
             {
                 case "BT-18-00":
                 case "BG-24":
-                    subProfile = Profile.Comfort | Profile.Extended | Profile.XRechnung;
+                    subProfile = PROFILE_COMFORT_EXTENDED_XRECHNUNG;
                     break;
                 case "BG-X-3":
                     subProfile = Profile.Extended;
