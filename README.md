@@ -9,16 +9,16 @@ C# library for reading and writing ZUGFeRD, Factur-X and XRechnung invoice XML. 
 | Format | Read | Write |
 | --- | --- | --- |
 | ZUGFeRD 1.0 | Basic, Comfort, Extended | Same profiles via `Version1` |
-| ZUGFeRD 2.0 | Minimum, Basic WL, Basic, EN 16931, Extended | Same profile selections via `Version20`, with known issues in guideline IDs, profile filtering and element mappings |
+| ZUGFeRD 2.0 | Minimum, Basic WL, Basic, EN 16931, Extended | Same profile selections via `Version20`. The tested scenarios validate against the bundled 2.0 and 2.0.1 XSDs. |
 | ZUGFeRD 2.1/2.1.1, 2.2, 2.3 and Factur-X 1.0.x | Samples of the five shared profiles read via a common CII reader | `Version23` writes the shared CII form for Minimum, Basic WL, Basic, EN 16931 and Extended. The API has no patch-version selector. |
 | XRechnung CII | Recognizes guideline IDs for 1.2, 2.0–2.3 and 3.0. The 3.0 extension can return `Profile.Unknown`. | `Version23` with `XRechnung1` emits the 1.2 ID. With `XRechnung`, it emits the 3.0 ID on current dates. |
-| UBL | Invoice and CreditNote input, with partial field coverage. Parsed documents report `Profile.XRechnung`. | Use `Version23`, `Profile.XRechnung` and `ZUGFeRDFormats.UBL`. Mappings and output have known defects. |
+| UBL | Invoice and CreditNote input, with partial field coverage. The profile comes from `cbc:CustomizationID`: XRechnung IDs give `Profile.XRechnung`, the Peppol BIS ID gives `Profile.Comfort`, other IDs give `Profile.Unknown`. | Use `Version23`, `Profile.XRechnung` and `ZUGFeRDFormats.UBL`. |
 
-For ZUGFeRD 2.x and Factur-X, choose `Profile.Comfort` for EN 16931. Minimum and Basic WL are header-level profiles. The EReporting reader recognizes a dedicated ID, but the writer drops invoice data, including seller and lines.
+For ZUGFeRD 2.x and Factur-X, choose `Profile.Comfort` for EN 16931. Minimum and Basic WL are header-level profiles. The EReporting reader recognizes a dedicated ID. Saving with `Profile.EReporting` throws `UnsupportedException`.
 
 Selected ZUGFeRD 2.4 / Factur-X 1.08 samples also load through the shared reader. The library has no dedicated writer for that release.
 
-A successful read or write can still lose fields or produce invalid output. Check production XML against the target schema and business rules. In particular, the CII writer can omit mandatory delivery markup and the PDF output needs independent PDF/A validation. The [audit backlog](https://github.com/zeug-it/zugferd-dotnet/issues/77) tracks known problems.
+A successful read or write can still lose fields or produce invalid output. Check production XML against the target schema and business rules. In particular, the PDF output needs independent PDF/A validation. The [audit backlog](https://github.com/zeug-it/zugferd-dotnet/issues/77) tracks known problems.
 
 ## Installation
 
@@ -98,6 +98,8 @@ dotnet test ZUGFeRD.PDF.Test/ZUGFeRD.PDF.Test.csproj
 For bug reports and contributions, start with the [issue tracker](https://github.com/zeug-it/zugferd-dotnet/issues). Include the version and profile, a minimal sample you can share, and any validator errors. Use the [pull request template](.github/pull_request_template.md) for patches.
 
 ## Licence and attribution
+
+The strong-name key files (`*.snk`) are committed on purpose, as usual for open-source .NET libraries: strong naming gives the assemblies a stable identity and is not a security feature, so anyone can build compatible assemblies.
 
 The library source is licensed under [Apache-2.0](LICENSE.txt). Stephan Stapel / STwo Industries GmbH created [ZUGFeRD-csharp](https://github.com/stephanstapel/ZUGFeRD-csharp). This fork descends from Hervé Cadroy's fork of that project. The rights holder for changes in this fork is zeug.it.
 
