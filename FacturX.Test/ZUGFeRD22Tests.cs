@@ -721,7 +721,7 @@ namespace FacturX.Test
             XmlDocument document = new XmlDocument();
             document.Load(stream);
 
-            List<string> validationErrors = _validateAgainstSchema(document, _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\FacturX23de\Schema\3. Factur-X_1.07.2_EN16931\Factur-X_1.07.2_EN16931.xsd"));
+            List<string> validationErrors = _ValidateAgainstSchema(document, _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\FacturX23de\Schema\3. Factur-X_1.07.2_EN16931\Factur-X_1.07.2_EN16931.xsd"));
             Assert.IsEmpty(validationErrors, String.Join(Environment.NewLine, validationErrors));
             Assert.DoesNotContain("ContractReferencedDocument", document.OuterXml);
             Assert.DoesNotContain("IBANID", document.OuterXml);
@@ -1225,7 +1225,7 @@ namespace FacturX.Test
             XmlDocument document = new XmlDocument();
             document.Load(stream);
 
-            List<string> validationErrors = _validateAgainstSchema(document, _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\" + schema));
+            List<string> validationErrors = _ValidateAgainstSchema(document, _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\" + schema));
             Assert.IsEmpty(validationErrors, String.Join(Environment.NewLine, validationErrors));
             XmlNodeList delivery = document.GetElementsByTagName("ApplicableHeaderTradeDelivery", "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100");
             Assert.HasCount(1, delivery);
@@ -1725,7 +1725,7 @@ namespace FacturX.Test
 
             using (var memoryStream = new MemoryStream())
             {
-                originalInvoiceDescriptor.Save(memoryStream, FacturXVersion.Version23, Profile.Basic);
+                originalInvoiceDescriptor.Save(memoryStream, FacturXVersion.Version23, Profile.Comfort); // BG-32 is not part of Basic
                 originalInvoiceDescriptor.Save(@"xrechnung with trade line settlement filled.xml", FacturXVersion.Version23);
 
                 // Load Invoice and compare to expected
@@ -1883,6 +1883,52 @@ namespace FacturX.Test
                 Assert.AreEqual(25, invoiceDescriptor.TradeLineItems[0].NetUnitPrice);
             }
         } // !TestWriteTradeLineNetUnitPrice()
+
+
+        /// <summary>
+        /// Extended-only elements stay out of the lower profiles, and 0..1 elements are written once (issue 14).
+        /// </summary>
+        [TestMethod]
+        [DataRow(Profile.BasicWL, @"1. Factur-X_1.07.2_BASICWL\Factur-X_1.07.2_BASICWL.xsd")]
+        [DataRow(Profile.Basic, @"2. Factur-X_1.07.2_BASIC\Factur-X_1.07.2_BASIC.xsd")]
+        [DataRow(Profile.Comfort, @"3. Factur-X_1.07.2_EN16931\Factur-X_1.07.2_EN16931.xsd")]
+        [DataRow(Profile.XRechnung, @"3. Factur-X_1.07.2_EN16931\Factur-X_1.07.2_EN16931.xsd")]
+        [DataRow(Profile.Extended, @"4. Factur-X_1.07.2_EXTENDED\Factur-X_1.07.2_EXTENDED.xsd")]
+        public void TestProfileFiltersAndCardinalitiesValidateAgainstSchema(Profile profile, string schema)
+        {
+            InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
+            TradeLineItem line = desc.TradeLineItems[0];
+            line.AddApplicableProductCharacteristic("Farbe", "rot");
+            line.AssociatedDocument.Notes.Add(new Note("Note 1"));
+            line.AssociatedDocument.Notes.Add(new Note("Note 2"));
+            line.AddTradeAllowance(CurrencyCodes.EUR, 9.9m, 0.1m, "a1", AllowanceReasonCodes.Discount);
+            line.AddTradeAllowance(CurrencyCodes.EUR, 9.9m, 0.2m, "a2", AllowanceReasonCodes.Discount);
+            desc.Payer = new Party { Name = "Payer", Country = CountryCodes.DE };
+            desc.AddLogisticsServiceCharge(10m, "Fracht", TaxTypes.VAT, TaxCategoryCodes.S, 19m);
+            desc.AddDebitorFinancialAccount("DE02120300000000202051", "BYLADEM1001", id: "PROP1");
+            desc.AddTradePaymentTerms("Second term", new DateTime(2018, 4, 4));
+            desc.AddReceivableSpecifiedTradeAccountingAccount("A1");
+            desc.AddReceivableSpecifiedTradeAccountingAccount("A2");
+
+            using MemoryStream stream = new MemoryStream();
+            desc.Save(stream, FacturXVersion.Version23, profile);
+            stream.Position = 0;
+            XmlDocument document = new XmlDocument();
+            document.Load(stream);
+
+            List<string> validationErrors = _ValidateAgainstSchema(document, _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\FacturX23de\Schema\" + schema));
+            Assert.IsEmpty(validationErrors, String.Join(Environment.NewLine, validationErrors));
+
+            XmlNamespaceManager ns = new XmlNamespaceManager(document.NameTable);
+            ns.AddNamespace("ram", "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100");
+            int expectedPaymentTerms = profile == Profile.Extended ? 2 : 1;
+            Assert.AreEqual(expectedPaymentTerms, document.SelectNodes("//ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradePaymentTerms", ns)!.Count);
+            if (profile != Profile.BasicWL)
+            {
+                XmlNodeList lineNotes = document.SelectNodes("//ram:IncludedSupplyChainTradeLineItem[1]/ram:AssociatedDocumentLineDocument/ram:IncludedNote/ram:Content", ns)!;
+                Assert.AreEqual(profile == Profile.Extended ? "Note 1" : "Note 1\nNote 2", lineNotes[0]!.InnerText);
+            }
+        } // !TestProfileFiltersAndCardinalitiesValidateAgainstSchema()
 
 
         [TestMethod]
@@ -2204,7 +2250,7 @@ namespace FacturX.Test
             XmlDocument document = new XmlDocument();
             document.Load(stream);
 
-            List<string> validationErrors = _validateAgainstSchema(document, _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\FacturX23de\Schema\" + schema));
+            List<string> validationErrors = _ValidateAgainstSchema(document, _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\FacturX23de\Schema\" + schema));
             Assert.IsEmpty(validationErrors, String.Join(Environment.NewLine, validationErrors));
             Assert.AreEqual(profile == Profile.Extended, document.OuterXml.Contains("ApplicableTradeDeliveryTerms"));
             StringAssert.Contains(document.OuterXml, "<ram:ReferenceTypeCode>AAB</ram:ReferenceTypeCode>");
@@ -2276,14 +2322,7 @@ namespace FacturX.Test
             Assert.AreEqual(loadedInvoice.Payee.CountrySubdivisionName, String.Empty);
             Assert.IsNull(loadedInvoice.Payee.Country);
 
-            Assert.AreEqual("Payer", loadedInvoice.Payer.Name);
-            Assert.IsNull(loadedInvoice.Payer.ContactName);
-            Assert.AreEqual(String.Empty, loadedInvoice.Payer.Postcode);
-            Assert.AreEqual(String.Empty, loadedInvoice.Payer.City);
-            Assert.AreEqual(String.Empty, loadedInvoice.Payer.Street);
-            Assert.AreEqual(String.Empty, loadedInvoice.Payer.AddressLine3);
-            Assert.AreEqual(String.Empty, loadedInvoice.Payer.CountrySubdivisionName);
-            Assert.IsNull(loadedInvoice.Payer.Country);
+            Assert.IsNull(loadedInvoice.Payer); // PayerTradeParty is Extended only
 
             // test with Extended
             ms = new MemoryStream();
@@ -2365,21 +2404,11 @@ namespace FacturX.Test
                 ?.Element(ram + "PayeeTradeParty")
                 ?.Element(ram + "PostalTradeAddress")); // !!!
 
-            Assert.AreEqual("SL1002", doc.Root
-                ?.Element(rsm + "SupplyChainTradeTransaction")
-                ?.Element(ram + "ApplicableHeaderTradeSettlement")
-                ?.Element(ram + "PayerTradeParty")
-                ?.Element(ram + "ID")?.Value);
-            Assert.AreEqual("Max Mustermann", doc.Root
-                ?.Element(rsm + "SupplyChainTradeTransaction")
-                ?.Element(ram + "ApplicableHeaderTradeSettlement")
-                ?.Element(ram + "PayerTradeParty")
-                ?.Element(ram + "Name")?.Value);
+            // PayerTradeParty is Extended only
             Assert.IsNull(doc.Root
                 ?.Element(rsm + "SupplyChainTradeTransaction")
                 ?.Element(ram + "ApplicableHeaderTradeSettlement")
-                ?.Element(ram + "PayerTradeParty")
-                ?.Element(ram + "PostalTradeAddress"));
+                ?.Element(ram + "PayerTradeParty"));
 
         } // !TestMinimumInvoice()
 
@@ -3783,17 +3812,12 @@ namespace FacturX.Test
             // PaymentTerms
             var paymentTerms = loadedInvoice.GetTradePaymentTerms();
             Assert.IsNotNull(paymentTerms);
-            Assert.HasCount(2, paymentTerms);
-            var paymentTerm = loadedInvoice.GetTradePaymentTerms().FirstOrDefault(i => i.Description.StartsWith("Zahlbar"));
-            Assert.IsNotNull(paymentTerm);
+            // BT-20 is 0..1 in Basic: both terms are joined into one element, the first due date wins
+            Assert.HasCount(1, paymentTerms);
+            var paymentTerm = paymentTerms[0];
             Assert.IsNull(paymentTerm.PaymentTermsType);
-            Assert.AreEqual("Zahlbar innerhalb 30 Tagen netto bis 04.04.2018", paymentTerm.Description);
+            Assert.AreEqual("Zahlbar innerhalb 30 Tagen netto bis 04.04.2018\n3% Skonto innerhalb 10 Tagen bis 15.03.2018", paymentTerm.Description);
             Assert.AreEqual(timestamp.AddDays(14), paymentTerm.DueDate);
-
-            paymentTerm = loadedInvoice.GetTradePaymentTerms().LastOrDefault();
-            Assert.IsNotNull(paymentTerm);
-            Assert.IsNull(paymentTerm.PaymentTermsType);
-            Assert.AreEqual("3% Skonto innerhalb 10 Tagen bis 15.03.2018", paymentTerm.Description);
             Assert.IsNull(paymentTerm.Percentage);
         } // !TestPaymentTermsMultiCardinalityWithBasic()
 
