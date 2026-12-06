@@ -1340,6 +1340,7 @@ namespace FacturX.Test
                 street: "Lieferantenstraße 20",
                 country: CountryCodes.DE,
                 legalOrganization: new LegalOrganization(GlobalIDSchemeIdentifiers.GLN, "4000001123452", "Lieferant GmbH"));
+            d.SetSellerContact(name: "Max Mustermann", emailAddress: "max@example.com", phoneno: "+49891234567"); // BR-DE-2, BR-DE-5..7
             d.SetBuyer(
                 id: "GE2020211",
                 globalID: new GlobalID(GlobalIDSchemeIdentifiers.GLN, "4000001987658"),
@@ -1426,6 +1427,7 @@ namespace FacturX.Test
                 street: "Lieferantenstraße 20",
                 country: CountryCodes.DE,
                 legalOrganization: new LegalOrganization(GlobalIDSchemeIdentifiers.GLN, "4000001123452", "Lieferant GmbH"));
+            d.SetSellerContact(name: "Max Mustermann", emailAddress: "max@example.com", phoneno: "+49891234567"); // BR-DE-2, BR-DE-5..7
             d.SetBuyer(
                 id: "GE2020211",
                 globalID: new GlobalID(GlobalIDSchemeIdentifiers.GLN, "4000001987658"),
@@ -1511,6 +1513,7 @@ namespace FacturX.Test
                 street: "Lieferantenstraße 20",
                 country: CountryCodes.DE,
                 legalOrganization: new LegalOrganization(GlobalIDSchemeIdentifiers.GLN, "4000001123452", "Lieferant GmbH"));
+            d.SetSellerContact(name: "Max Mustermann", emailAddress: "max@example.com", phoneno: "+49891234567"); // BR-DE-2, BR-DE-5..7
             d.SetBuyer(
                 id: "GE2020211",
                 globalID: new GlobalID(GlobalIDSchemeIdentifiers.GLN, "4000001987658"),

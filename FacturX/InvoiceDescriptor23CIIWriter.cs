@@ -2171,14 +2171,6 @@ namespace FacturX
             return EnumExtensions.EnumToInt<InvoiceType>(type);
         } // !_translateInvoiceType()
 
-
-        /// <summary>
-        /// This function is implemented in class InvoiceDescriptor23Writer.
-        /// </summary>
-        internal override bool Validate(InvoiceDescriptor descriptor, bool throwExceptions = true)
-        {
-            return false;
-        } // !Validate()
     }
 }
 
