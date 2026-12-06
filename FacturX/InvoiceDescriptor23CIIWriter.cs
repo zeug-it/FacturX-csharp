@@ -524,7 +524,7 @@ namespace FacturX
                     _Writer.WriteElementString("ram", "TypeCode", tradeLineItem.TaxType.EnumToString()); // BT-151-0
                 }
 
-                _Writer.WriteOptionalElementString("ram", "ExemptionReason", string.IsNullOrEmpty(tradeLineItem.TaxExemptionReason) ? _TranslateTaxCategoryCode(tradeLineItem.TaxCategoryCode) : tradeLineItem.TaxExemptionReason, Profile.Extended); // BT-X-96
+                _Writer.WriteOptionalElementString("ram", "ExemptionReason", tradeLineItem.TaxExemptionReason, Profile.Extended); // BT-X-96
 
                 if (tradeLineItem.TaxCategoryCode.HasValue)
                 {
@@ -1498,7 +1498,10 @@ namespace FacturX
                     writer.WriteElementString("ram", "CategoryCode", tradeAllowanceCharge.Tax.CategoryCode.EnumToString());
                 }
 
-                writer.WriteElementString("ram", "RateApplicablePercent", _formatAdaptiveDecimal(tradeAllowanceCharge.Tax.Percent));
+                if (tradeAllowanceCharge.Tax.CategoryCode != TaxCategoryCodes.O) // BR-O-06, BR-O-07
+                {
+                    writer.WriteElementString("ram", "RateApplicablePercent", _formatAdaptiveDecimal(tradeAllowanceCharge.Tax.Percent));
+                }
                 writer.WriteEndElement();
             }
             writer.WriteEndElement();
@@ -2098,63 +2101,6 @@ namespace FacturX
 
             writer.WriteEndElement();
         } // !_writeOptionalContact()
-
-
-        private string _TranslateTaxCategoryCode(TaxCategoryCodes? taxCategoryCode)
-        {
-            if (!taxCategoryCode.HasValue)
-            {
-                return null;
-            }
-
-            switch (taxCategoryCode)
-            {
-                case TaxCategoryCodes.A:
-                    break;
-                case TaxCategoryCodes.AA:
-                    break;
-                case TaxCategoryCodes.AB:
-                    break;
-                case TaxCategoryCodes.AC:
-                    break;
-                case TaxCategoryCodes.AD:
-                    break;
-                case TaxCategoryCodes.AE:
-                    return "Umkehrung der Steuerschuldnerschaft";
-                case TaxCategoryCodes.B:
-                    break;
-                case TaxCategoryCodes.C:
-                    break;
-                case TaxCategoryCodes.E:
-                    return "steuerbefreit";
-                case TaxCategoryCodes.G:
-                    return "freier Ausfuhrartikel, Steuer nicht erhoben";
-                case TaxCategoryCodes.H:
-                    break;
-                case TaxCategoryCodes.O:
-                    return "Dienstleistungen außerhalb des Steueranwendungsbereichs";
-                case TaxCategoryCodes.S:
-                    return null; // don't write exemption reason for standard tax category code
-                case TaxCategoryCodes.Z:
-                    return "nach dem Nullsatz zu versteuernde Waren";
-                case TaxCategoryCodes.D:
-                    break;
-                case TaxCategoryCodes.F:
-                    break;
-                case TaxCategoryCodes.I:
-                    break;
-                case TaxCategoryCodes.J:
-                    break;
-                case TaxCategoryCodes.K:
-                    return "Kein Ausweis der Umsatzsteuer bei innergemeinschaftlichen Lieferungen";
-                case TaxCategoryCodes.L:
-                    return "IGIC (Kanarische Inseln)";
-                case TaxCategoryCodes.M:
-                    return "IPSI (Ceuta/Melilla)";
-            }
-
-            return null;
-        }
 
 
         private string _translateInvoiceType(InvoiceType type)

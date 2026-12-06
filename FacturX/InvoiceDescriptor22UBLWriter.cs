@@ -670,7 +670,10 @@ namespace FacturX
             {
                 _Writer.WriteStartElement("cac", "TaxCategory");
                 _Writer.WriteElementString("cbc", "ID", tradeAllowanceCharge.Tax.CategoryCode.EnumToString());
-                _Writer.WriteElementString("cbc", "Percent", _formatAdaptiveDecimal(tradeAllowanceCharge.Tax.Percent));
+                if (tradeAllowanceCharge.Tax.CategoryCode != TaxCategoryCodes.O) // BR-O-06, BR-O-07
+                {
+                    _Writer.WriteElementString("cbc", "Percent", _formatAdaptiveDecimal(tradeAllowanceCharge.Tax.Percent));
+                }
                 _Writer.WriteStartElement("cac", "TaxScheme");
                 _Writer.WriteElementString("cbc", "ID", tradeAllowanceCharge.Tax.TypeCode.EnumToString());
                 _Writer.WriteEndElement(); // cac:TaxScheme
@@ -835,7 +838,10 @@ namespace FacturX
             //[UBL-SR-48] - Invoice lines shall have one and only one classified tax category.
             _Writer.WriteStartElement("cac", "ClassifiedTaxCategory");
             _Writer.WriteElementString("cbc", "ID", tradeLineItem.TaxCategoryCode.EnumToString());
-            _Writer.WriteElementString("cbc", "Percent", _formatAdaptiveDecimal(tradeLineItem.TaxPercent));
+            if (tradeLineItem.TaxCategoryCode != TaxCategoryCodes.O) // BR-O-05
+            {
+                _Writer.WriteElementString("cbc", "Percent", _formatAdaptiveDecimal(tradeLineItem.TaxPercent));
+            }
 
             _Writer.WriteStartElement("cac", "TaxScheme");
             _Writer.WriteElementString("cbc", "ID", tradeLineItem.TaxType.EnumToString());
