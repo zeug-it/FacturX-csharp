@@ -35,7 +35,7 @@ namespace ZUGFeRD.Test
         [TestMethod]
         public void WriteGoldenOutput()
         {
-            string outDir = Environment.GetEnvironmentVariable("GOLDEN_OUT");
+            string? outDir = Environment.GetEnvironmentVariable("GOLDEN_OUT");
             if (string.IsNullOrEmpty(outDir))
             {
                 return;
@@ -89,7 +89,7 @@ namespace ZUGFeRD.Test
             }
 
             File.WriteAllLines(Path.Combine(outDir, "_failures.txt"), failures.Distinct().OrderBy(f => f, StringComparer.Ordinal));
-            Assert.IsTrue(written > 0, "no golden output written");
+            Assert.IsGreaterThan(0, written, "no golden output written");
         }
     }
 }
