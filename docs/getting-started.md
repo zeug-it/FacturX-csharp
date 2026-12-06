@@ -253,6 +253,8 @@ InvoiceDescriptor desc = await InvoicePdfProcessor.LoadFromPdfAsync("invoice.pdf
 InvoiceDescriptor desc = InvoicePdfProcessor.LoadFromPdf("invoice.pdf");
 ```
 
+Loading checks untrusted input before PDFsharp parses it: PDFs larger than `InvoicePdfProcessor.MaxPdfSize` (100 MiB) or with FlateDecode streams that decode to more than `InvoicePdfProcessor.MaxDecodedPdfSize` (100 MiB in total) throw an `InvalidDataException`; encrypted PDFs and PDFs with LZWDecode, ASCIIHexDecode or ASCII85Decode filters throw a `NotSupportedException`, because those streams cannot be checked (PDF/A-3 forbids encryption and LZWDecode; the ASCII filters are allowed there but rare). Both limits can be changed. Peak memory while loading can still be a few times the decoded size, so run PDFs from untrusted sources in a memory-limited process.
+
 Converting a PDF file to a ZUGFeRD PDF/A is almost as simple:
 
 ```csharp

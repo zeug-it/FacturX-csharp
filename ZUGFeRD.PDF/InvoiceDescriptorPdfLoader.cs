@@ -57,7 +57,8 @@ namespace ZUGFeRD.PDF
 
         private static InvoiceDescriptor _Load(Stream pdfStream)
         {
-            using (var pdfDocument = PdfReader.Open(pdfStream, PdfDocumentOpenMode.Import))
+            byte[] pdf = PdfInputGuard.ReadChecked(pdfStream);
+            using (var pdfDocument = PdfReader.Open(new MemoryStream(pdf, writable: false), PdfDocumentOpenMode.Import))
             {                
                 return _LoadXml(pdfDocument);
             }
@@ -119,19 +120,15 @@ namespace ZUGFeRD.PDF
             }
 
             // DeflateStream reads raw deflate data only, so skip a zlib header (RFC 1950) if present
-            int offset = raw.Length >= 2 && (raw[0] & 0x0F) == 8 && ((raw[0] << 8) | raw[1]) % 31 == 0 ? 2 : 0;
+            int offset = raw.Length >= 2 && PdfInputGuard.IsZlibHeader(raw[0], raw[1]) ? 2 : 0;
             using (var deflate = new DeflateStream(new MemoryStream(raw, offset, raw.Length - offset), CompressionMode.Decompress))
             using (var result = new MemoryStream())
             {
-                byte[] buffer = new byte[81920];
-                int read;
-                while ((read = deflate.Read(buffer, 0, buffer.Length)) > 0)
+                long remaining = maxSize;
+                PdfInputGuard.CopyBounded(deflate, result, ref remaining);
+                if (remaining < 0)
                 {
-                    if (result.Length + read > maxSize)
-                    {
-                        throw new EmbeddedXmlTooLargeException(maxSize);
-                    }
-                    result.Write(buffer, 0, read);
+                    throw new EmbeddedXmlTooLargeException(maxSize);
                 }
                 return result.ToArray();
             }
