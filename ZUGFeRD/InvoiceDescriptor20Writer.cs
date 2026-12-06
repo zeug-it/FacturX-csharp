@@ -1395,6 +1395,11 @@ namespace ZUGFeRD
 
         internal override bool Validate(InvoiceDescriptor descriptor, bool throwExceptions = true)
         {
+            if (!_ValidateProfile(descriptor, ZUGFeRDVersion.Version20, throwExceptions))
+            {
+                return false;
+            }
+
             if (descriptor.Profile != Profile.Extended) // check tax types, only extended profile allows tax types other than vat
             {
                 if (!descriptor.GetTradeLineItems().All(l => !l.TaxType.HasValue || l.TaxType.Equals(TaxTypes.VAT)))

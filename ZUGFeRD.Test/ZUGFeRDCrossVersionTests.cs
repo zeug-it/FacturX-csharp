@@ -492,6 +492,29 @@ namespace ZUGFeRD.Test
         } // !UBLNonAvailability()
 
 
+        /// <summary>
+        /// A profile that the version cannot write is rejected with UnsupportedException before anything is written
+        /// (https://github.com/zeug-it/zugferd-dotnet/issues/137).
+        /// </summary>
+        [TestMethod]
+        [DataRow(ZUGFeRDVersion.Version1, Profile.Minimum)]
+        [DataRow(ZUGFeRDVersion.Version1, Profile.BasicWL)]
+        [DataRow(ZUGFeRDVersion.Version1, Profile.XRechnung)]
+        [DataRow(ZUGFeRDVersion.Version1, Profile.XRechnung1)]
+        [DataRow(ZUGFeRDVersion.Version1, Profile.EReporting)]
+        [DataRow(ZUGFeRDVersion.Version20, Profile.XRechnung)]
+        [DataRow(ZUGFeRDVersion.Version20, Profile.XRechnung1)]
+        [DataRow(ZUGFeRDVersion.Version20, Profile.EReporting)]
+        [DataRow(ZUGFeRDVersion.Version23, Profile.Unknown)]
+        public void TestUnsupportedProfileIsRejectedBeforeWriting(ZUGFeRDVersion version, Profile profile)
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            using MemoryStream ms = new MemoryStream();
+            Assert.ThrowsExactly<UnsupportedException>(() => desc.Save(ms, version, profile));
+            Assert.AreEqual(0, ms.Length);
+        } // !TestUnsupportedProfileIsRejectedBeforeWriting()
+
+
         [TestMethod]
         public void UBLAvailability()
         {

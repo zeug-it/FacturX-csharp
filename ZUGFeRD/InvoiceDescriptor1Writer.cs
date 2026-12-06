@@ -64,12 +64,6 @@ namespace ZUGFeRD
                 throw new UnsupportedException("UBL format is not supported for ZUGFeRD 1");
             }
 
-            // validate data
-            if ((descriptor.Profile == Profile.BasicWL) || (descriptor.Profile == Profile.Minimum))
-            {
-                throw new UnsupportedException("Invalid profile used for ZUGFeRD 1.x invoice.");
-            }
-
             // write data
             // Non-seekable targets (HTTP response, pipe) are written without rewinding.
             long streamPosition = stream.CanSeek ? stream.Position : 0;
@@ -769,12 +763,8 @@ namespace ZUGFeRD
 
         internal override bool Validate(InvoiceDescriptor descriptor, bool throwExceptions = true)
         {
-            if (descriptor.Profile == Profile.BasicWL)
+            if (!_ValidateProfile(descriptor, ZUGFeRDVersion.Version1, throwExceptions))
             {
-                if (throwExceptions)
-                {
-                    throw new UnsupportedException("Invalid profile used for ZUGFeRD 1.0 invoice.");
-                }
                 return false;
             }
 
