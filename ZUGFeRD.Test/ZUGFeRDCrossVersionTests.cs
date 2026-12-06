@@ -2274,6 +2274,47 @@ namespace ZUGFeRD.Test
         } // !TestLoadStreamContract()
 
 
+        /// <summary>
+        /// Save writes with the requested profile without changing the descriptor's Profile, so concurrent saves
+        /// of one descriptor with different profiles do not race (https://github.com/zeug-it/zugferd-dotnet/issues/136).
+        /// </summary>
+        [TestMethod]
+        public void TestSaveLeavesProfileUnchangedWhileWriting()
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            Profile original = desc.Profile;
+            List<Profile> seen = new();
+            using ObservingStream stream = new(() => seen.Add(desc.Profile));
+
+            desc.Save(stream, ZUGFeRDVersion.Version23, Profile.Extended);
+
+            Assert.IsNotEmpty(seen);
+            Assert.IsTrue(seen.All(p => p == original), string.Join(",", seen));
+            Assert.AreEqual(original, desc.Profile);
+            StringAssert.Contains(Encoding.UTF8.GetString(stream.ToArray()), "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended");
+        } // !TestSaveLeavesProfileUnchangedWhileWriting()
+
+
+        private sealed class ObservingStream : MemoryStream
+        {
+            private readonly Action _OnWrite;
+
+            public ObservingStream(Action onWrite) => _OnWrite = onWrite;
+
+            public override void Write(byte[] buffer, int offset, int count)
+            {
+                _OnWrite();
+                base.Write(buffer, offset, count);
+            }
+
+            public override void Write(ReadOnlySpan<byte> buffer)
+            {
+                _OnWrite();
+                base.Write(buffer);
+            }
+        }
+
+
         private sealed class CountingNonSeekableStream(byte[] data) : MemoryStream(data)
         {
             public long BytesRead { get; private set; }
