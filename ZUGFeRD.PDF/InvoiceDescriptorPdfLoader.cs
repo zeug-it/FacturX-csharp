@@ -140,7 +140,7 @@ namespace ZUGFeRD.PDF
 
         private static PdfDictionary _GetEmbeddedXmlFile(PdfDocument document, string xmlFileName = null)
         {
-            List<string> potentialFilenames = new List<string>() { "FacturX.xml", "zugferd-invoice.xml", "factur-x.xml", "xrechnung.xml" };
+            List<string> potentialFilenames = new List<string>() { "zugferd.xml", "zugferd-invoice.xml", "factur-x.xml", "xrechnung.xml" };
             if (!String.IsNullOrWhiteSpace(xmlFileName))
             {
                 potentialFilenames.Add(xmlFileName);
