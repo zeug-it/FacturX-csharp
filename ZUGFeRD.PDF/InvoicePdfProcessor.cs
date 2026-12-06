@@ -73,15 +73,15 @@ namespace ZUGFeRD.PDF
         } // !LoadFromPdf()
 
 
-        public static async Task SaveToPdfAsync(Stream targetPdfStream, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor, string password = null)
+        public static async Task SaveToPdfAsync(Stream targetPdfStream, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor)
         {
-            await InvoiceDescriptorPdfSaver.SaveAsync(targetPdfStream, version, profile, format, pdfSourceStream, descriptor, password);
+            await InvoiceDescriptorPdfSaver.SaveAsync(targetPdfStream, version, profile, format, pdfSourceStream, descriptor);
         } // !SaveToPdfAsync()
 
 
-        public static void SaveToPdf(Stream targetPdfStream, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor, string password = null)
+        public static void SaveToPdf(Stream targetPdfStream, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, Stream pdfSourceStream, InvoiceDescriptor descriptor)
         {
-            InvoiceDescriptorPdfSaver.SaveAsync(targetPdfStream, version, profile, format, pdfSourceStream, descriptor, password)
+            InvoiceDescriptorPdfSaver.SaveAsync(targetPdfStream, version, profile, format, pdfSourceStream, descriptor)
                 .GetAwaiter()
                 .GetResult();
         } // !SaveToPdf()
@@ -91,8 +91,7 @@ namespace ZUGFeRD.PDF
         /// Saves the invoice to a file.
         ///
         /// The invoice PDF is saved to the targetPath. The ZUGFeRD/ Factur-X or XRechnung invoice is embedded into the source PDF file.
-        /// 
-        /// Optionally, you can pass a password. This password is used for securing the output file.
+        /// The output is never encrypted (PDF/A forbids it); source PDFs that need a password to open throw a <see cref="SaveFailedException"/>.
         /// </summary>
         /// <param name="targetPdfPath"></param>
         /// <param name="version"></param>
@@ -100,11 +99,10 @@ namespace ZUGFeRD.PDF
         /// <param name="format"></param>
         /// <param name="pdfSourcePath"></param>
         /// <param name="descriptor"></param>
-        /// <param name="password"></param>
         /// <returns></returns>
-        public static async Task SaveToPdfAsync(string targetPdfPath, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, string pdfSourcePath, InvoiceDescriptor descriptor, string password = null)
+        public static async Task SaveToPdfAsync(string targetPdfPath, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, string pdfSourcePath, InvoiceDescriptor descriptor)
         {
-            await InvoiceDescriptorPdfSaver.SaveAsync(targetPdfPath, version, profile, format, pdfSourcePath, descriptor, password);
+            await InvoiceDescriptorPdfSaver.SaveAsync(targetPdfPath, version, profile, format, pdfSourcePath, descriptor);
         } // !SaveToPdfAsync()
 
 
@@ -112,8 +110,7 @@ namespace ZUGFeRD.PDF
         /// Saves the invoice to a file.
         ///
         /// The invoice PDF is saved to the targetPath. The ZUGFeRD/ Factur-X or XRechnung invoice is embedded into the source PDF file.
-        /// 
-        /// Optionally, you can pass a password. This password is used for securing the output file.
+        /// The output is never encrypted (PDF/A forbids it); source PDFs that need a password to open throw a <see cref="SaveFailedException"/>.
         /// </summary>
         /// <param name="targetPdfPath"></param>
         /// <param name="version"></param>
@@ -121,11 +118,10 @@ namespace ZUGFeRD.PDF
         /// <param name="format"></param>
         /// <param name="pdfSourcePath"></param>
         /// <param name="descriptor"></param>
-        /// <param name="password"></param>
         /// <returns></returns>
-        public static void SaveToPdf(string targetPdfPath, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, string pdfSourcePath, InvoiceDescriptor descriptor, string password = null)
+        public static void SaveToPdf(string targetPdfPath, ZUGFeRDVersion version, Profile profile, ZUGFeRDFormats format, string pdfSourcePath, InvoiceDescriptor descriptor)
         {
-            InvoiceDescriptorPdfSaver.SaveAsync(targetPdfPath, version, profile, format, pdfSourcePath, descriptor, password)
+            InvoiceDescriptorPdfSaver.SaveAsync(targetPdfPath, version, profile, format, pdfSourcePath, descriptor)
                 .GetAwaiter()
                 .GetResult();
         } // !SaveToPdf()

@@ -266,17 +266,39 @@ namespace ZUGFeRD.PDF.Test
 
 
         [TestMethod]
-        public async Task TestFileWithPassword()
+        public async Task TestFileWithOwnerPasswordIsSavedUnencrypted()
         {
+            // the source has an owner password only, so it opens without one; PDF/A forbids encrypting the output
             string sourcePath = @"..\..\..\PDFWithPassword.pdf";
             sourcePath = _makeSurePathIsCrossPlatformCompatible(sourcePath);
 
-            string targetPath = @"output.pdf";
-            targetPath = _makeSurePathIsCrossPlatformCompatible(targetPath);
+            InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
+            MemoryStream targetStream = new MemoryStream();
+            using (FileStream sourceStream = File.OpenRead(sourcePath))
+            {
+                await InvoicePdfProcessor.SaveToPdfAsync(targetStream, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourceStream, descriptor);
+            }
+
+            Assert.IsFalse(System.Text.Encoding.ASCII.GetString(targetStream.ToArray()).Contains("/Encrypt"));
+        } // !TestFileWithOwnerPasswordIsSavedUnencrypted()
+
+
+        [TestMethod]
+        public async Task TestFileWithUserPasswordIsRejected()
+        {
+            MemoryStream sourceStream = new MemoryStream();
+            using (PdfDocument source = new PdfDocument())
+            {
+                source.AddPage();
+                source.SecuritySettings.UserPassword = "secret";
+                source.Save(sourceStream, false);
+            }
+            sourceStream.Position = 0;
 
             InvoiceDescriptor descriptor = new InvoiceProvider().CreateInvoice();
-            await InvoicePdfProcessor.SaveToPdfAsync(targetPath, ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourcePath, descriptor, password: "SecretPassw.rd");
-        } // !TestFileWithPassword()
+            var ex = await Assert.ThrowsExceptionAsync<SaveFailedException>(() => InvoicePdfProcessor.SaveToPdfAsync(new MemoryStream(), ZUGFeRDVersion.Version23, Profile.Comfort, ZUGFeRDFormats.CII, sourceStream, descriptor));
+            StringAssert.Contains(ex.GetBaseException().Message, "password");
+        } // !TestFileWithUserPasswordIsRejected()
 
 
         [TestMethod]
