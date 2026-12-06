@@ -95,7 +95,7 @@ namespace ZUGFeRD
             #endregion
 
 
-            _Writer.WriteElementString("cbc", "CustomizationID", Profile.XRechnung.EnumToString(ZUGFeRDVersion.Version23));
+            _Writer.WriteElementString("cbc", "CustomizationID", this._Descriptor.Profile.EnumToString(ZUGFeRDVersion.Version23));
             _Writer.WriteElementString("cbc", "ProfileID", "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0");
 
             _Writer.WriteElementString("cbc", "ID", this._Descriptor.InvoiceNo); //Rechnungsnummer
