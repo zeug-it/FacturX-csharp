@@ -2001,10 +2001,8 @@ namespace FacturX
             {
                 writer.WriteStartElement("ram", "PostalTradeAddress");
                 writer.WriteOptionalElementString("ram", "PostcodeCode", party.Postcode, ALL_PROFILES ^ Profile.Minimum); // buyer: BT-53
-                string lineOneValue = !string.IsNullOrWhiteSpace(party.Street2) ? party.Street2 : (!string.IsNullOrWhiteSpace(party.ContactName) ? party.ContactName : party.Street);
-                string lineTwoValue = (!string.IsNullOrWhiteSpace(party.Street2) || !string.IsNullOrWhiteSpace(party.ContactName)) ? party.Street : null;
-                writer.WriteOptionalElementString("ram", "LineOne", lineOneValue, ALL_PROFILES ^ Profile.Minimum); // buyer: BT-50
-                writer.WriteOptionalElementString("ram", "LineTwo", lineTwoValue, ALL_PROFILES ^ Profile.Minimum); // buyer: BT-51
+                writer.WriteOptionalElementString("ram", "LineOne", party.Street, ALL_PROFILES ^ Profile.Minimum); // buyer: BT-50
+                writer.WriteOptionalElementString("ram", "LineTwo", party.Street2, ALL_PROFILES ^ Profile.Minimum); // buyer: BT-51
                 writer.WriteOptionalElementString("ram", "LineThree", party.AddressLine3, ALL_PROFILES ^ Profile.Minimum); // buyer: BT-163
                 writer.WriteOptionalElementString("ram", "CityName", party.City, ALL_PROFILES ^ Profile.Minimum); // buyer: BT-52
 
