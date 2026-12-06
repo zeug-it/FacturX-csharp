@@ -215,6 +215,74 @@ namespace FacturX.Test
         }
 
 
+        [TestMethod]
+        [DataRow(InvoiceType.Invoice)]
+        [DataRow(InvoiceType.CreditNote)]
+        public void TestUblWriterRoundTripsPreviouslyOmittedTerms(InvoiceType type)
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.Type = type;
+            desc.Payee = new Party
+            {
+                Name = "Factoring AG",
+                ID = new GlobalID(null, "PAYEE-1"),
+                SpecifiedLegalOrganization = new LegalOrganization(GlobalIDSchemeIdentifiers.GLN, "4000001987658")
+            }; // BG-10
+            desc.Taxes[0].TaxPointDate = new DateTime(2018, 3, 1); // BT-7
+            desc.SellerOrderReferencedDocument = new SellerOrderReferencedDocument { ID = "SO-1" }; // BT-14 without BT-13
+            desc.AddAdditionalReferencedDocument("ATT-1", AdditionalReferencedDocumentTypeCode.ReferenceDocument,
+                name: "Timesheet", uriID: "https://example.com/timesheet.pdf"); // BT-124
+            TradeLineItem line = desc.TradeLineItems[0];
+            line.SetOrderReferencedDocument(null, null, "7"); // BT-132
+            line.AddReceivableSpecifiedTradeAccountingAccount("LINE-COST"); // BT-133
+            line.NetUnitPrice = 9m;
+            line.AddTradeAllowance(CurrencyCodes.EUR, null, 0.9m, "Rabatt", AllowanceReasonCodes.Discount); // BT-148 only on the line
+            line.OriginTradeCountry = CountryCodes.CN; // BT-159
+
+            XDocument document = _SaveUblDocument(desc);
+            _AssertUblSchemaValid(document);
+            Assert.AreEqual("#REG#", ((string?)document.Root!.Elements(Cbc + "Note").ElementAt(1))?.Substring(0, 5)); // BT-21/22
+            Assert.AreEqual("NA", (string?)document.Root!.Element(Cac + "OrderReference")?.Element(Cbc + "ID"));
+
+            using MemoryStream stream = new MemoryStream(Encoding.UTF8.GetBytes(document.ToString()));
+            InvoiceDescriptor loaded = InvoiceDescriptor.Load(stream);
+
+            Assert.AreEqual("Factoring AG", loaded.Payee?.Name);
+            Assert.AreEqual("PAYEE-1", loaded.Payee?.ID?.ID);
+            Assert.AreEqual("4000001987658", loaded.Payee?.SpecifiedLegalOrganization?.ID?.ID);
+            Assert.AreEqual(new DateTime(2018, 3, 1), loaded.Taxes[0].TaxPointDate);
+            Assert.AreEqual("SO-1", loaded.SellerOrderReferencedDocument?.ID);
+            Assert.IsTrue(string.IsNullOrEmpty(loaded.OrderNo));
+            Assert.AreEqual(SubjectCodes.REG, loaded.Notes[1].SubjectCode);
+            Assert.AreEqual("https://example.com/timesheet.pdf", loaded.AdditionalReferencedDocuments.Single(d => d.ID == "ATT-1").URIID);
+            TradeLineItem loadedLine = loaded.TradeLineItems[0];
+            Assert.AreEqual("7", loadedLine.BuyerOrderReferencedDocument?.LineID);
+            Assert.AreEqual("LINE-COST", loadedLine.ReceivableSpecifiedTradeAccountingAccounts.Single().TradeAccountID);
+            Assert.AreEqual(9.9m, loadedLine.GrossUnitPrice);
+            Assert.AreEqual("4012345001235", loadedLine.GlobalID?.ID); // BT-157
+            Assert.AreEqual(GlobalIDSchemeIdentifiers.EAN, loadedLine.GlobalID?.SchemeID);
+            Assert.AreEqual(CountryCodes.CN, loadedLine.OriginTradeCountry);
+        }
+
+
+        [TestMethod]
+        [DataRow(DateTypeCodes.InvoiceDate, "3")]
+        [DataRow(DateTypeCodes.DeliveryDate, "35")]
+        [DataRow(DateTypeCodes.PaymentDate, "432")]
+        public void TestUblWriterRoundTripsVatPointDateCode(DateTypeCodes code, string ublCode)
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.Taxes[0].DueDateTypeCode = code; // BT-8
+
+            XDocument document = _SaveUblDocument(desc);
+            _AssertUblSchemaValid(document);
+            Assert.AreEqual(ublCode, (string?)document.Root!.Element(Cac + "InvoicePeriod")?.Element(Cbc + "DescriptionCode"));
+
+            using MemoryStream stream = new MemoryStream(Encoding.UTF8.GetBytes(document.ToString()));
+            Assert.AreEqual(code, InvoiceDescriptor.Load(stream).Taxes[0].DueDateTypeCode);
+        }
+
+
         private XDocument _SaveUblDocument(InvoiceDescriptor descriptor)
         {
             using MemoryStream stream = new MemoryStream();

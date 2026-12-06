@@ -291,9 +291,10 @@ namespace FacturX
             }
 
             DateTime? taxPointDate = XmlUtils.NodeAsDateTime(baseNode, "./cbc:TaxPointDate", nsmgr); // BT-7, same target as CII
+            DateTypeCodes? dueDateTypeCode = UBLDateTypeCodeMapper.Map(XmlUtils.NodeAsString(baseNode, "./cac:InvoicePeriod/cbc:DescriptionCode", nsmgr)); // BT-8
             foreach (XmlNode node in doc.SelectNodes("/*/cac:TaxTotal/cac:TaxSubtotal", nsmgr))
             {
-                retval._AddApplicableTradeTax(XmlUtils.NodeAsDecimal(node, "cbc:TaxableAmount", nsmgr, 0).Value,
+                Tax tax = retval._AddApplicableTradeTax(XmlUtils.NodeAsDecimal(node, "cbc:TaxableAmount", nsmgr, 0).Value,
                                              XmlUtils.NodeAsDecimal(node, "cac:TaxCategory/cbc:Percent", nsmgr, 0).Value,
                                              XmlUtils.NodeAsDecimal(node, "cbc:TaxAmount", nsmgr, 0).Value,
                                              EnumExtensions.StringToNullableEnum<TaxTypes>(XmlUtils.NodeAsString(node, "cac:TaxCategory/cac:TaxScheme/cbc:ID", nsmgr)),
@@ -301,7 +302,9 @@ namespace FacturX
                                              null,
                                              EnumExtensions.StringToNullableEnum<TaxExemptionReasonCodes>(XmlUtils.NodeAsString(node, "cac:TaxCategory/cbc:TaxExemptionReasonCode", nsmgr)),
                                              XmlUtils.NodeAsString(node, "cac:TaxCategory/cbc:TaxExemptionReason", nsmgr)
-                                             ).TaxPointDate = taxPointDate;
+                                             );
+                tax.TaxPointDate = taxPointDate;
+                tax.DueDateTypeCode = dueDateTypeCode;
             }
 
             // As both document level and document item level element have same name
@@ -423,6 +426,11 @@ namespace FacturX
 
             // TODO: Find value //retval.OrderDate = XmlUtils.NodeAsDateTime(doc.DocumentElement, "//cac:OrderReference/ram:BuyerOrderReferencedDocument/ram:FormattedIssueDateTime/qdt:DateTimeString", nsmgr);
             retval.OrderNo = XmlUtils.NodeAsString(doc.DocumentElement, "//cac:OrderReference/cbc:ID", nsmgr);
+            if (retval.OrderNo == InvoiceDescriptor22UBLWriter.NoOrderReference &&
+                !string.IsNullOrWhiteSpace(XmlUtils.NodeAsString(doc.DocumentElement, "//cac:OrderReference/cbc:SalesOrderID", nsmgr)))
+            {
+                retval.OrderNo = string.Empty; // placeholder for a missing BT-13 (Peppol BIS Billing 3.0)
+            }
 
             // Read SellerOrderReferencedDocument
             if (doc.SelectSingleNode("//cac:OrderReference/cbc:SalesOrderID", nsmgr) != null)
@@ -570,6 +578,7 @@ namespace FacturX
                 UnitCode = unitCode,
                 BillingPeriodStart = XmlUtils.NodeAsDateTime(tradeLineItem, "./cac:InvoicePeriod/cbc:StartDate", nsmgr),
                 BillingPeriodEnd = XmlUtils.NodeAsDateTime(tradeLineItem, "./cac:InvoicePeriod/cbc:EndDate", nsmgr),
+                OriginTradeCountry = EnumExtensions.StringToNullableEnum<CountryCodes>(XmlUtils.NodeAsString(tradeLineItem, "./cac:Item/cac:OriginCountry/cbc:IdentificationCode", nsmgr)), // BT-159
             };
 
             if (!String.IsNullOrWhiteSpace(parentLineId))
