@@ -18,6 +18,7 @@
  */
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -1190,7 +1191,7 @@ namespace FacturX
                                 }
                                 if (paymentTerms.DueDays.HasValue)
                                 {
-                                    _writeElementWithAttribute(_Writer, "ram", "BasisPeriodMeasure", "unitCode", "DAY", paymentTerms.DueDays.Value.ToString());
+                                    _writeElementWithAttribute(_Writer, "ram", "BasisPeriodMeasure", "unitCode", "DAY", paymentTerms.DueDays.Value.ToString(CultureInfo.InvariantCulture));
                                 }
                                 _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount, forceCurrency: false);
                                 _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatAdaptiveDecimal(paymentTerms.Percentage));
@@ -1208,7 +1209,7 @@ namespace FacturX
                                 }
                                 if (paymentTerms.DueDays.HasValue)
                                 {
-                                    _writeElementWithAttribute(_Writer, "ram", "BasisPeriodMeasure", "unitCode", "DAY", paymentTerms.DueDays.Value.ToString());
+                                    _writeElementWithAttribute(_Writer, "ram", "BasisPeriodMeasure", "unitCode", "DAY", paymentTerms.DueDays.Value.ToString(CultureInfo.InvariantCulture));
                                 }
                                 _writeOptionalAmount(_Writer, "ram", "BasisAmount", paymentTerms.BaseAmount, forceCurrency: false);
                                 _Writer.WriteOptionalElementString("ram", "CalculationPercent", _formatAdaptiveDecimal(paymentTerms.Percentage));
