@@ -73,37 +73,18 @@ namespace FacturX
             decimal lineTotal = 0m;
             foreach (TradeLineItem item in descriptor.GetTradeLineItems())
             {
-                // A top-level DETAIL line is a regular invoice line.
-                LineStatusReasonCodes? reason = item.AssociatedDocument?.LineStatusReasonCode;
-                if (reason == LineStatusReasonCodes.INFORMATION ||
-                    (reason == LineStatusReasonCodes.DETAIL && !String.IsNullOrWhiteSpace(item.AssociatedDocument?.ParentLineID)))
+                if (!item._CountsTowardsLineTotal())
                 {
                     continue;
                 }
 
-                // BT-146 is stated per price base quantity BT-149; an absent base quantity means 1.
-                decimal priceBaseQuantity = item.NetQuantity.GetValueOrDefault(1m);
-                if (priceBaseQuantity <= 0m)
+                if (item.NetQuantity <= 0m)
                 {
                     retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "BT-149: Price base quantity for line item [{0}] must be greater than 0", item.Name));
                     retval.IsValid = false;
-                    priceBaseQuantity = 1m;
                 }
 
-                decimal total;
-                if (item.LineTotalAmount.HasValue)
-                {
-                    total = item.LineTotalAmount.Value;
-                }
-                else
-                {
-                    total = item.NetUnitPrice * item.BilledQuantity / priceBaseQuantity;
-                    // BT-131 includes BG-28 line charges and excludes BG-27 line allowances.
-                    total -= item.GetSpecifiedTradeAllowances().Sum(allowance => allowance.ActualAmount);
-                    total += item.GetSpecifiedTradeCharges().Sum(charge => charge.ActualAmount);
-                }
-
-                total = IInvoiceDescriptorWriter.RoundAmount(total);
+                decimal total = IInvoiceDescriptorWriter.RoundAmount(item._CalculateLineTotalAmount());
                 lineTotal += total;
 
                 retval.Messages.Add(String.Format(CultureInfo.InvariantCulture, "{0};{1};{2}", ++lineCounter, item.Name, total));

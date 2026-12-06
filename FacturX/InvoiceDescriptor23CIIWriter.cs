@@ -584,19 +584,7 @@ namespace FacturX
                 //Detailinformationen zu Positionssummen
                 _WriteComment(_Writer, options, InvoiceCommentConstants.SpecifiedTradeSettlementLineMonetarySummationComment);
                 _Writer.WriteStartElement("ram", "SpecifiedTradeSettlementLineMonetarySummation");
-                decimal lineTotalAmount = 0m;
-                if (tradeLineItem.LineTotalAmount.HasValue)
-                {
-                    lineTotalAmount = tradeLineItem.LineTotalAmount.Value;
-                }
-                else
-                {
-                    lineTotalAmount = tradeLineItem.NetUnitPrice * tradeLineItem.BilledQuantity;
-                    if (tradeLineItem.NetQuantity.HasValue && (tradeLineItem.NetQuantity.Value != 0))
-                    {
-                        lineTotalAmount /= tradeLineItem.NetQuantity.Value;
-                    }
-                }
+                decimal lineTotalAmount = tradeLineItem._CalculateLineTotalAmount();
 
                 _Writer.WriteStartElement("ram", "LineTotalAmount", Profile.Basic | Profile.Comfort | Profile.Extended | Profile.XRechnung1 | Profile.XRechnung);
                 _Writer.WriteValue(_formatDecimal(lineTotalAmount));
@@ -1259,7 +1247,7 @@ namespace FacturX
             //Gesamtsummen auf Dokumentenebene
             _WriteComment(_Writer, options, InvoiceCommentConstants.SpecifiedTradeSettlementHeaderMonetarySummationComment);
             _Writer.WriteStartElement("ram", "SpecifiedTradeSettlementHeaderMonetarySummation");
-            _writeAmount(_Writer, "ram", "LineTotalAmount", this._Descriptor.LineTotalAmount, profile: ALL_PROFILES ^ Profile.Minimum);   // Summe der Nettobeträge aller Rechnungspositionen
+            _writeAmount(_Writer, "ram", "LineTotalAmount", this._Descriptor.LineTotalAmount ?? this._Descriptor._CalculateLineTotalAmount(), profile: ALL_PROFILES ^ Profile.Minimum);   // Summe der Nettobeträge aller Rechnungspositionen
             _writeOptionalAmount(_Writer, "ram", "ChargeTotalAmount", this._Descriptor.ChargeTotalAmount, profile: ALL_PROFILES ^ Profile.Minimum);       // Summe der Zuschläge auf Dokumentenebene, BT-108
             _writeOptionalAmount(_Writer, "ram", "AllowanceTotalAmount", this._Descriptor.AllowanceTotalAmount, profile: ALL_PROFILES ^ Profile.Minimum); // Summe der Abschläge auf Dokumentenebene, BT-107
                                                                                                                                                           // both fields are mandatory according to BR-FXEXT-CO-11

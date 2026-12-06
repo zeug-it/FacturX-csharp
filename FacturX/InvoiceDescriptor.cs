@@ -344,6 +344,16 @@ namespace FacturX
         /// </summary>
         public decimal? LineTotalAmount { get; set; } = null;
 
+
+        /// <summary>
+        /// Sum of the rounded invoice line net amounts (BT-131) of all lines that count towards BT-106 (BR-CO-10).
+        /// </summary>
+        internal decimal _CalculateLineTotalAmount()
+        {
+            return this.TradeLineItems.Where(item => item._CountsTowardsLineTotal())
+                                      .Sum(item => IInvoiceDescriptorWriter.RoundAmount(item._CalculateLineTotalAmount()));
+        } // !_CalculateLineTotalAmount()
+
         /// <summary>
         /// Sum of all surcharges on document level in the invoice
         ///

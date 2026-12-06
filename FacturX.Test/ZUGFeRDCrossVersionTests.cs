@@ -2170,6 +2170,37 @@ namespace FacturX.Test
 
 
         /// <summary>
+        /// BT-131 subtracts line allowances when LineTotalAmount is not set, and a missing BT-106 is computed from the lines (issue 12).
+        /// </summary>
+        [TestMethod]
+        [DataRow(FacturXVersion.Version1, FacturXFormats.CII)]
+        [DataRow(FacturXVersion.Version20, FacturXFormats.CII)]
+        [DataRow(FacturXVersion.Version23, FacturXFormats.CII)]
+        [DataRow(FacturXVersion.Version23, FacturXFormats.UBL)]
+        public void TestLineNetAmountSubtractsLineAllowances(FacturXVersion version, FacturXFormats format)
+        {
+            InvoiceDescriptor desc = this._InvoiceProvider.CreateInvoice();
+            desc.TradeLineItems.Clear();
+            TradeLineItem line = desc.AddTradeLineItem(name: "A", netUnitPrice: 9.9m, billedQuantity: 20, unitCode: QuantityCodes.H87,
+                                                       categoryCode: TaxCategoryCodes.S, taxPercent: 19m, taxType: TaxTypes.VAT);
+            line.AddSpecifiedTradeAllowance(CurrencyCodes.EUR, 198m, 18m, "Rabatt");
+            desc.LineTotalAmount = null;
+
+            XmlDocument xml = new();
+            xml.LoadXml(_saveToString(desc, version, format == FacturXFormats.UBL ? Profile.XRechnung : Profile.Comfort, format));
+            string lineAmount = format == FacturXFormats.UBL
+                ? "//*[local-name()='InvoiceLine']/*[local-name()='LineExtensionAmount']"
+                : "//*[local-name()='IncludedSupplyChainTradeLineItem']//*[local-name()='LineTotalAmount']";
+            Assert.AreEqual("180.00", xml.SelectSingleNode(lineAmount)!.InnerText);
+
+            if (version == FacturXVersion.Version23 && format == FacturXFormats.CII)
+            {
+                Assert.AreEqual("180.00", xml.SelectSingleNode("//*[local-name()='SpecifiedTradeSettlementHeaderMonetarySummation']/*[local-name()='LineTotalAmount']")!.InnerText);
+            }
+        } // !TestLineNetAmountSubtractsLineAllowances()
+
+
+        /// <summary>
         /// Pretty-printed guideline IDs and the XRechnung extension URN are detected and mapped (issue #47).
         /// </summary>
         [TestMethod]
