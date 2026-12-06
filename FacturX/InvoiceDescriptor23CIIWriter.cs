@@ -385,39 +385,44 @@ namespace FacturX
                     } // !foreach(document)
                     #endregion
 
-                    #region GrossPriceProductTradePrice (Comfort, Extended, XRechnung)
-                    bool needToWriteGrossUnitPrice = false;
-                    bool hasGrossUnitPrice = tradeLineItem.GrossUnitPrice.HasValue;
-                    bool hasAllowanceCharges = tradeLineItem.GetTradeAllowanceCharges().Count > 0;
-
-                    if ((descriptor.Profile == Profile.XRechnung) || (descriptor.Profile == Profile.XRechnung1) || (descriptor.Profile == Profile.Comfort))
+                    #region GrossPriceProductTradePrice (Basic, Comfort, Extended, XRechnung)
+                    IList<AbstractTradeAllowanceCharge> priceAllowanceCharges = tradeLineItem.GetTradeAllowanceCharges();
+                    bool hasAllowanceCharges = priceAllowanceCharges.Count > 0;
+                    decimal? grossUnitPrice = tradeLineItem.GrossUnitPrice;
+                    decimal? grossQuantity = tradeLineItem.GrossQuantity;
+                    if (!grossUnitPrice.HasValue && hasAllowanceCharges)
                     {
-                        // PEPPOL-EN16931-R046: For XRechnung, both must be present
-                        needToWriteGrossUnitPrice = hasGrossUnitPrice && hasAllowanceCharges;
+                        // ChargeAmount is mandatory: derive BT-148 from the net price (BT-146) and the price allowances/charges (BT-147)
+                        grossUnitPrice = tradeLineItem.NetUnitPrice
+                                         + priceAllowanceCharges.Where(ac => !ac.ChargeIndicator).Sum(ac => ac.ActualAmount)
+                                         - priceAllowanceCharges.Where(ac => ac.ChargeIndicator).Sum(ac => ac.ActualAmount);
+                        grossQuantity = grossQuantity ?? tradeLineItem.NetQuantity;
                     }
-                    else
+
+                    bool needToWriteGrossUnitPrice = grossUnitPrice.HasValue;
+                    if (descriptor.Profile.In(Profile.XRechnung, Profile.XRechnung1))
                     {
-                        // For other profiles, either is sufficient
-                        needToWriteGrossUnitPrice = hasGrossUnitPrice || hasAllowanceCharges;
+                        // PEPPOL-EN16931-R046 (part of the XRechnung rules): net price must equal gross price minus allowance
+                        needToWriteGrossUnitPrice &= hasAllowanceCharges;
                     }
 
                     if (needToWriteGrossUnitPrice)
                     {
-                        _Writer.WriteStartElement("ram", "GrossPriceProductTradePrice", PROFILE_COMFORT_EXTENDED_XRECHNUNG);
-                        _writeOptionalAdaptiveAmount(_Writer, "ram", "ChargeAmount", tradeLineItem.GrossUnitPrice, 2, 4);   // BT-148
-                        if (tradeLineItem.GrossQuantity.HasValue)
+                        _Writer.WriteStartElement("ram", "GrossPriceProductTradePrice", Profile.Basic | PROFILE_COMFORT_EXTENDED_XRECHNUNG);
+                        _writeOptionalAdaptiveAmount(_Writer, "ram", "ChargeAmount", grossUnitPrice, 2, 4);   // BT-148
+                        if (grossQuantity.HasValue)
                         {
-                            _writeElementWithAttributeWithPrefix(_Writer, "ram", "BasisQuantity", "unitCode", tradeLineItem.UnitCode.EnumToString(), _formatDecimal(tradeLineItem.GrossQuantity.Value, 4));
+                            _writeElementWithAttributeWithPrefix(_Writer, "ram", "BasisQuantity", "unitCode", tradeLineItem.UnitCode.EnumToString(), _formatDecimal(grossQuantity.Value, 4));
                         }
 
-                        foreach (AbstractTradeAllowanceCharge tradeAllowanceCharge in tradeLineItem.GetTradeAllowanceCharges()) // BT-147
+                        foreach (AbstractTradeAllowanceCharge tradeAllowanceCharge in priceAllowanceCharges) // BT-147
                         {
                             _WriteItemLevelAppliedTradeAllowanceCharge(_Writer, tradeAllowanceCharge);
                         }
 
-                        _Writer.WriteEndElement(); // ram:GrossPriceProductTradePrice(Comfort|Extended|XRechnung)
+                        _Writer.WriteEndElement(); // ram:GrossPriceProductTradePrice(Basic|Comfort|Extended|XRechnung)
                     }
-                    #endregion // !GrossPriceProductTradePrice(Comfort|Extended|XRechnung)
+                    #endregion // !GrossPriceProductTradePrice(Basic|Comfort|Extended|XRechnung)
 
                     #region NetPriceProductTradePrice
                     //Im Nettopreis sind alle Zu- und Abschläge enthalten, jedoch nicht die Umsatzsteuer.
