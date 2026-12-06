@@ -682,6 +682,54 @@ namespace FacturX.Test
 
 
         /// <summary>
+        /// Missing mandatory values raise MissingDataException naming the business term (issue 20).
+        /// </summary>
+        [TestMethod]
+        [DataRow("BT-112")]
+        [DataRow("BT-151")]
+        [DataRow("BT-91")]
+        public void TestMissingMandatoryValueThrows(string businessTerm)
+        {
+            InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
+            switch (businessTerm)
+            {
+                case "BT-112": desc.GrandTotalAmount = null; break;
+                case "BT-151": desc.TradeLineItems[0].TaxCategoryCode = null; break;
+                case "BT-91": desc.AddDebitorFinancialAccount(null, null); break;
+            }
+
+            using MemoryStream stream = new MemoryStream();
+            MissingDataException exception = Assert.ThrowsExactly<MissingDataException>(() => desc.Save(stream, FacturXVersion.Version23, Profile.Comfort));
+            StringAssert.Contains(exception.Message, businessTerm);
+        } // !TestMissingMandatoryValueThrows()
+
+
+        /// <summary>
+        /// Optional references without a value are skipped instead of producing empty tags (issue 20).
+        /// </summary>
+        [TestMethod]
+        public void TestEmptyOptionalReferencesAreNotWritten()
+        {
+            InvoiceDescriptor desc = _InvoiceProvider.CreateInvoice();
+            desc.ContractReferencedDocument = new ContractReferencedDocument { ID = null };
+            desc.GetCreditorFinancialAccounts().Clear();
+            desc.AddCreditorFinancialAccount(iban: null, bic: null, id: "PROP-1");
+
+            using MemoryStream stream = new MemoryStream();
+            desc.Save(stream, FacturXVersion.Version23, Profile.Comfort);
+            stream.Position = 0;
+            XmlDocument document = new XmlDocument();
+            document.Load(stream);
+
+            List<string> validationErrors = _validateAgainstSchema(document, _makeSurePathIsCrossPlatformCompatible(@"..\..\..\..\documentation\FacturX23de\Schema\3. Factur-X_1.07.2_EN16931\Factur-X_1.07.2_EN16931.xsd"));
+            Assert.IsEmpty(validationErrors, String.Join(Environment.NewLine, validationErrors));
+            Assert.DoesNotContain("ContractReferencedDocument", document.OuterXml);
+            Assert.DoesNotContain("IBANID", document.OuterXml);
+            StringAssert.Contains(document.OuterXml, "<ram:ProprietaryID>PROP-1</ram:ProprietaryID>");
+        } // !TestEmptyOptionalReferencesAreNotWritten()
+
+
+        /// <summary>
         /// An incomplete BG-X-45 is read as far as present and reported by the validator instead of aborting Load (issue 36).
         /// </summary>
         [TestMethod]
@@ -1569,12 +1617,12 @@ namespace FacturX.Test
             fileStream.Close();
 
             // Modifiy trade line settlement data
-            TradeLineItem item0 = originalInvoiceDescriptor.AddTradeLineItem(name: String.Empty, 20.0m, QuantityCodes.C62);
+            TradeLineItem item0 = originalInvoiceDescriptor.AddTradeLineItem(name: String.Empty, 20.0m, QuantityCodes.C62, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
 
             item0.AddApplicableProductCharacteristic("Description_1_1", "Value_1_1");
             item0.AddApplicableProductCharacteristic("Description_1_2", "Value_1_2");
 
-            TradeLineItem item1 = originalInvoiceDescriptor.AddTradeLineItem(name: String.Empty, 30.0m, QuantityCodes.C62);
+            TradeLineItem item1 = originalInvoiceDescriptor.AddTradeLineItem(name: String.Empty, 30.0m, QuantityCodes.C62, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
             item1.AddApplicableProductCharacteristic("Description_2_1", "Value_2_1");
             item1.AddApplicableProductCharacteristic("Description_2_2", "Value_2_2");
 
@@ -1617,14 +1665,14 @@ namespace FacturX.Test
             originalInvoiceDescriptor.AddTradeLineItem(
                 name: String.Empty,
                 netUnitPrice: 0m,
-                QuantityCodes.C62,
+                QuantityCodes.C62, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m,
                 billingPeriodStart: new DateTime(2020, 1, 1),
                 billingPeriodEnd: new DateTime(2021, 1, 1));
 
             originalInvoiceDescriptor.AddTradeLineItem(
                 name: String.Empty,
                 netUnitPrice: 0m,
-                QuantityCodes.C62,
+                QuantityCodes.C62, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m,
                 billingPeriodStart: new DateTime(2021, 1, 1),
                 billingPeriodEnd: new DateTime(2022, 1, 1));
 
@@ -1664,7 +1712,7 @@ namespace FacturX.Test
             originalInvoiceDescriptor.AddTradeLineItem(
                 name: String.Empty,
                 netUnitPrice: 0m,
-                QuantityCodes.C62,
+                QuantityCodes.C62, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m,
                 billedQuantity: 10);
 
             originalInvoiceDescriptor.IsTest = false;
@@ -1693,7 +1741,7 @@ namespace FacturX.Test
             fileStream.Close();
 
             // Modifiy trade line settlement data
-            originalInvoiceDescriptor.AddTradeLineItem(name: String.Empty, netUnitPrice: 0m, QuantityCodes.C62)
+            originalInvoiceDescriptor.AddTradeLineItem(name: String.Empty, netUnitPrice: 0m, QuantityCodes.C62, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m)
                 .SetChargeFreeQuantity(10, QuantityCodes.C62)
                 .SetPackageQuantity(20, QuantityCodes.C62);
 
@@ -1726,7 +1774,7 @@ namespace FacturX.Test
             fileStream.Close();
 
             // Modifiy trade line settlement data
-            originalInvoiceDescriptor.AddTradeLineItem(name: String.Empty, netUnitPrice: 25, QuantityCodes.C62);
+            originalInvoiceDescriptor.AddTradeLineItem(name: String.Empty, netUnitPrice: 25, QuantityCodes.C62, taxType: TaxTypes.VAT, categoryCode: TaxCategoryCodes.S, taxPercent: 19m);
 
             originalInvoiceDescriptor.IsTest = false;
 
